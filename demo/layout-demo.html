@@ -1,0 +1,496 @@
+<title>Data & AI Playground</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Layout: one column, one idea per screen. Home → Map → Lesson (8 steps, Next/Back) → Done → Map */
+:root {
+  --bg: #f4f8f7;
+  --surface: #ffffff;
+  --ink: #15302b;
+  --muted: #5b6f6a;
+  --line: #d7e3e0;
+  --accent: #0e8574;
+  --accent-soft: #dff1ed;
+  --sun: #f2b21f;
+  --sun-soft: #fff3d1;
+  --good: #1f8a4c;
+  --bad: #c9503a;
+  --note: #7a5cc2;
+  --on-accent: #ffffff;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a18; --surface: #172623; --ink: #e5f1ee; --muted: #9bb3ad; --line: #2a3d39;
+    --accent: #3cc2ab; --accent-soft: #1d3a35; --sun: #f5c652; --sun-soft: #3a3220;
+    --good: #5fd08f; --bad: #f08a74; --note: #b9a2f2; --on-accent: #0b1513; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a18; --surface: #172623; --ink: #e5f1ee; --muted: #9bb3ad; --line: #2a3d39;
+  --accent: #3cc2ab; --accent-soft: #1d3a35; --sun: #f5c652; --sun-soft: #3a3220;
+  --good: #5fd08f; --bad: #f08a74; --note: #b9a2f2; --on-accent: #0b1513; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 720px; margin: 0 auto; padding-block: 16px 48px; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* Top bar */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { font-family: var(--display); font-weight: 600; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; color: var(--ink); background: none; border: 0; padding: 0; }
+.brand .logo { width: 30px; height: 30px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; color: var(--on-accent); font-size: .9rem; }
+.pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { font-size: .85rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
+.toggle { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; border: 1px dashed var(--note); color: var(--note); background: transparent; }
+
+/* Buttons */
+.btn { border: 0; border-radius: 14px; padding: 12px 20px; font-weight: 700; background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform .1s; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.btn.big { font-size: 1.1rem; padding: 14px 26px; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Layout notes (for Arindam, not learners) */
+.note { border: 1.5px dashed var(--note); color: var(--note); border-radius: 12px; padding: 8px 12px; font-size: .85rem; font-weight: 600; }
+.note b { font-weight: 800; }
+body.hide-notes .note { display: none; }
+
+/* Guide */
+.guide { display: flex; gap: 12px; align-items: flex-start; }
+.avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--sun-soft); border: 2px solid var(--sun); display: grid; place-items: center; }
+.bubble { background: var(--sun-soft); border-radius: 4px 16px 16px 16px; padding: 10px 14px; min-width: 0; }
+
+/* Home */
+.hero { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.steps3 > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
+.steps3 .n { font-family: var(--display); font-size: 1.4rem; color: var(--accent); }
+@media (max-width: 560px) { .steps3 { grid-template-columns: 1fr; } }
+
+/* Dot toy */
+.toy svg { width: 100%; height: auto; display: block; touch-action: none; }
+.toy .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 3; cursor: grab; }
+.toy .dot:focus { outline: none; stroke: var(--sun); stroke-width: 5; }
+.toy .axis { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+.toy .tick { fill: var(--muted); font: 600 12px var(--body); }
+.toy .mean { fill: var(--sun); }
+.toy .meanline { stroke: var(--sun); stroke-width: 3; stroke-dasharray: 5 5; }
+.toy .meanlabel { fill: var(--ink); font: 700 15px var(--body); }
+.toy .vlabel { fill: var(--muted); font: 700 11px var(--body); }
+.readout { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Map */
+.track { display: flex; flex-direction: column; gap: 10px; }
+.track-head { display: flex; align-items: center; gap: 12px; }
+.badge-num { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-family: var(--display); font-weight: 600; background: var(--accent); color: var(--on-accent); }
+.locked .badge-num { background: var(--line); color: var(--muted); }
+.path { list-style: none; margin: 0; padding: 0 0 0 17px; border-left: 3px dotted var(--line); display: flex; flex-direction: column; gap: 10px; }
+.lesson { margin-left: -29px; display: flex; align-items: center; gap: 12px; width: calc(100% + 29px); text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 10px 10px; color: var(--ink); }
+.lesson .st { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; border: 3px solid var(--line); background: var(--bg); color: var(--muted); }
+.lesson.done .st { background: var(--good); border-color: var(--good); color: var(--on-accent); }
+.lesson.now { border: 2px solid var(--accent); box-shadow: 0 4px 0 var(--accent-soft); }
+.lesson.now .st { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lesson.later { opacity: .6; }
+.lesson .t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.lesson .t small { color: var(--muted); font-weight: 600; }
+.go { font-weight: 800; color: var(--accent); white-space: nowrap; }
+.locked-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.locked-list > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; gap: 10px; align-items: center; opacity: .75; }
+
+/* Lesson */
+.progress { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.progress span { height: 8px; border-radius: 99px; background: var(--line); }
+.progress span.on { background: var(--accent); }
+.steplabel { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.navrow { display: flex; justify-content: space-between; gap: 12px; position: sticky; bottom: 0; padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg) 30%); }
+.navrow .btn { flex: 1; max-width: 220px; }
+.story-scene { background: var(--accent-soft); border-radius: 14px; padding: 16px; display: flex; gap: 14px; align-items: center; }
+.cups { font-family: var(--display); font-size: 1.05rem; display: flex; gap: 8px; flex-wrap: wrap; }
+.cups span { background: var(--surface); border-radius: 10px; padding: 4px 10px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.explain-frames { display: flex; flex-direction: column; gap: 10px; }
+.frame { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; background: var(--bg); transition: opacity .3s; }
+.frame[aria-hidden="true"] { opacity: .25; }
+.frame .k { font-family: var(--display); font-size: 1.3rem; color: var(--accent); width: 28px; flex: none; text-align: center; }
+.code { font: 14px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; background: #10201d; color: #d8efe9; border-radius: 12px; padding: 14px; border: 0; width: 100%; min-height: 96px; resize: vertical; }
+.output { font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; background: var(--bg); border-radius: 12px; padding: 10px 14px; min-height: 44px; white-space: pre-wrap; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { text-align: left; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; color: var(--ink); font-weight: 600; }
+.opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+.fb { font-weight: 700; min-height: 1.5em; }
+.fb.ok { color: var(--good); } .fb.no { color: var(--bad); }
+.reel { align-self: center; width: 210px; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 18px; background: linear-gradient(160deg, var(--accent), #0a4a41); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 16px; }
+.reel .play { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; }
+.recap { border-radius: 20px; padding: 24px; background: var(--accent); color: var(--on-accent); display: flex; flex-direction: column; gap: 12px; }
+.recap .eq { font-family: var(--display); font-size: 1.5rem; line-height: 1.3; }
+.recap small { opacity: .85; font-weight: 600; }
+.realcase { border-left: 4px solid var(--sun); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 6px; }
+.done-hero { text-align: center; align-items: center; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; max-width: calc(100% - 32px); z-index: 20; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="topbar">
+    <button class="brand" id="brand" aria-label="Go to home"><span class="logo">▲</span> Data &amp; AI Playground</button>
+    <div class="pills">
+      <span class="pill" title="Days in a row">🔥 3-day streak</span>
+      <button class="toggle" id="noteToggle" aria-pressed="true">Hide layout notes</button>
+    </div>
+  </header>
+
+  <!-- ============ HOME ============ -->
+  <main id="view-home" class="wrap" style="padding:0">
+    <p class="note"><b>HOME PAGE.</b> One promise, one live toy, one button. No sign-up. The learner touches something in the first 5 seconds.</p>
+    <section class="hero">
+      <h1>Learn data and AI by playing with it.</h1>
+      <p class="muted">Start from zero. Five minutes a day. No maths or coding needed to begin.</p>
+    </section>
+
+    <section class="card toy">
+      <div class="guide">
+        <div class="avatar" aria-hidden="true">🙂</div>
+        <p class="bubble">Try it now: <b>drag any dot</b>. Watch the yellow line follow. That line is the <b>average</b>.</p>
+      </div>
+      <svg id="homeToy" viewBox="0 0 600 150" role="group" aria-label="Five draggable dots on a number line with their average"></svg>
+      <p class="readout" id="homeRead"></p>
+    </section>
+
+    <div class="row"><button class="btn big" data-go="map">Start learning →</button></div>
+
+    <section class="steps3" aria-label="How it works">
+      <div><span class="n">1</span><h3>Follow the map</h3><p class="muted">One path, start to finish. Always one clear next step.</p></div>
+      <div><span class="n">2</span><h3>Play, then code</h3><p class="muted">Drag, slide, run real Python and SQL in the browser.</p></div>
+      <div><span class="n">3</span><h3>Build real things</h3><p class="muted">End with AI projects you can show in interviews.</p></div>
+    </section>
+    <p class="note"><b>BELOW THIS:</b> track preview, latest reels from the channel, link to Pinnedrole, footer.</p>
+  </main>
+
+  <!-- ============ MAP ============ -->
+  <main id="view-map" class="wrap" style="padding:0" hidden>
+    <p class="note"><b>PROGRESS MAP.</b> The whole course is one path. Done lessons are green, the next one glows, later ones are faded. Learners never wonder "what do I do now?"</p>
+    <div class="card">
+      <div class="guide">
+        <div class="avatar" aria-hidden="true">🙂</div>
+        <div class="bubble"><b>Welcome back!</b> You're 2 of 5 lessons into Track 0. Next: <b>Averages</b>.</div>
+      </div>
+      <div class="row"><button class="btn big" data-go="lesson">Continue: Averages →</button></div>
+    </div>
+
+    <section class="track">
+      <div class="track-head"><span class="badge-num">0</span><div><h2>Data thinking</h2><p class="muted">What data is, and how to read it</p></div></div>
+      <ul class="path">
+        <li><button class="lesson done" data-demo><span class="st">✓</span><span class="t">What is data?<small>6 min · done</small></span></button></li>
+        <li><button class="lesson done" data-demo><span class="st">✓</span><span class="t">Questions vs answers<small>5 min · done</small></span></button></li>
+        <li><button class="lesson now" data-go="lesson"><span class="st">3</span><span class="t">Averages: finding the middle<small>7 min · up next</small></span><span class="go">Start →</span></button></li>
+        <li><button class="lesson later" data-demo><span class="st">4</span><span class="t">Spread: how far apart?<small>6 min</small></span></button></li>
+        <li><button class="lesson later" data-demo><span class="st">5</span><span class="t">Probability by playing<small>8 min</small></span></button></li>
+      </ul>
+    </section>
+
+    <section class="track locked">
+      <h3>Coming after Track 0</h3>
+      <div class="locked-list">
+        <div><span class="badge-num">1</span>Data skills: Excel → SQL → Python</div>
+        <div><span class="badge-num">2</span>Machine learning</div>
+        <div><span class="badge-num">3</span>Deep learning</div>
+        <div><span class="badge-num">4</span>LLMs &amp; GenAI</div>
+        <div><span class="badge-num">5</span>AI agents</div>
+        <div><span class="badge-num">6</span>Data engineering</div>
+        <div><span class="badge-num">7</span>Projects</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ LESSON ============ -->
+  <main id="view-lesson" class="wrap" style="padding:0" hidden>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <button class="btn ghost" data-go="map">← Map</button>
+      <span class="muted" style="font-weight:700">Track 0 · Lesson 3</span>
+    </div>
+    <h2>Averages: finding the middle</h2>
+    <div class="progress" id="progress" aria-hidden="true"></div>
+    <p class="note" id="stepNote"></p>
+
+    <!-- Step 1: Story -->
+    <section class="card step" data-label="Story" data-note="STEP 1 · STORY HOOK. A real problem first, no theory yet. Short, local, relatable.">
+      <span class="steplabel">1 · The problem</span>
+      <div class="story-scene">
+        <div class="avatar" aria-hidden="true">☕</div>
+        <p><b>Ravi runs a chai stall.</b> He wants to know how much milk to buy each morning. Last week he sold:</p>
+      </div>
+      <div class="cups"><span>Mon 42</span><span>Tue 38</span><span>Wed 51</span><span>Thu 45</span><span>Fri 40</span></div>
+      <p>The numbers jump around. <b>What is one number that describes a "normal" day?</b></p>
+    </section>
+
+    <!-- Step 2: Explain -->
+    <section class="card step" data-label="Explain" data-note="STEP 2 · EXPLAIN. An animated graphic that reveals one idea at a time. Tap to reveal the next line.">
+      <span class="steplabel">2 · How it works</span>
+      <div class="explain-frames" id="frames">
+        <div class="frame"><span class="k">+</span><p>Add up every day: 42 + 38 + 51 + 45 + 40 = <b>216 cups</b></p></div>
+        <div class="frame" aria-hidden="true"><span class="k">÷</span><p>Divide by the number of days: 216 ÷ 5 = <b>43.2</b></p></div>
+        <div class="frame" aria-hidden="true"><span class="k">=</span><p>So a normal day is about <b>43 cups</b>. That's the <b>average</b> (also called the <b>mean</b>).</p></div>
+      </div>
+      <div class="row"><button class="btn ghost" id="revealBtn">Show next line</button></div>
+    </section>
+
+    <!-- Step 3: Play -->
+    <section class="card step toy" data-label="Play" data-note="STEP 3 · PLAY. The interactive toy. The learner moves things and sees the concept change. Works with touch, mouse and keyboard (arrow keys).">
+      <span class="steplabel">3 · Play with it</span>
+      <p><b>Drag the days.</b> Try making Wednesday a festival day with 95 cups. What happens to the average?</p>
+      <svg id="lessonToy" viewBox="0 0 600 150" role="group" aria-label="Five draggable days on a number line, cups 0 to 100, with their average"></svg>
+      <p class="readout" id="lessonRead"></p>
+      <div class="row"><button class="btn ghost" id="resetToy">Reset</button></div>
+    </section>
+
+    <!-- Step 4: Code -->
+    <section class="card step" data-label="Code" data-note="STEP 4 · TRY THE CODE. Real Python (Pyodide) or SQL (DuckDB) runs in the browser. In this demo, Run is faked with JavaScript.">
+      <span class="steplabel">4 · Try the code</span>
+      <p>Same idea in Python. Change the numbers and press <b>Run</b>.</p>
+      <label for="codeBox" class="muted" style="font-size:.85rem;font-weight:700">Python</label>
+      <textarea id="codeBox" class="code" spellcheck="false">cups = [42, 38, 51, 45, 40]
+average = sum(cups) / len(cups)
+print(average)</textarea>
+      <div class="row">
+        <button class="btn" id="runBtn">▶ Run</button>
+        <button class="btn ghost" id="resetCode">Reset</button>
+        <button class="btn ghost" id="hintBtn">Hint</button>
+      </div>
+      <div class="output" id="out" aria-live="polite">Output appears here</div>
+    </section>
+
+    <!-- Step 5: Quiz -->
+    <section class="card step" data-label="Check" data-note="STEP 5 · QUICK CHECK. 2–3 playful questions with instant feedback. Wrong answers explain why, no penalty.">
+      <span class="steplabel">5 · Quick check</span>
+      <p><b>Predict:</b> A wedding order arrives and one day Ravi sells 300 cups. The other days stay the same. What happens to the average?</p>
+      <div class="opts" data-quiz>
+        <button class="opt" data-ok="0" data-why="It moves a lot. One big day adds 300 to the total.">It barely moves</button>
+        <button class="opt" data-ok="1" data-why="Right! It jumps to about 86 cups, double a normal day. One huge value pulls the average.">It jumps up a lot</button>
+        <button class="opt" data-ok="0" data-why="Adding a bigger number can only push the average up.">It goes down</button>
+      </div>
+      <p class="fb" aria-live="polite"></p>
+    </section>
+
+    <!-- Step 6: Real world -->
+    <section class="card step" data-label="Real world" data-note="STEP 6 · REAL WORLD. Where this is used for real. Links to a portfolio project or the Pinnedrole case study.">
+      <span class="steplabel">6 · In the real world</span>
+      <div class="realcase">
+        <h3>Pinnedrole: "What does this job pay?"</h3>
+        <p>Pinnedrole collects salaries from thousands of job posts. A few very high salaries would pull the average up and mislead job seekers. So it shows the <b>middle value</b> (the median) as well. You'll meet the median in the next lesson.</p>
+      </div>
+      <p class="muted">Also used for: shop stock planning, average delivery time, exam results.</p>
+    </section>
+
+    <!-- Step 7: Watch -->
+    <section class="card step" data-label="Watch" data-note="STEP 7 · WATCH. The matching 60–120 s reel from the channel, embedded here.">
+      <span class="steplabel">7 · Watch the reel</span>
+      <div class="reel"><div class="play">▶</div><b>Averages in 60 seconds</b><small>Your reel plays here</small></div>
+    </section>
+
+    <!-- Step 8: Recap -->
+    <section class="card step" data-label="Recap" data-note="STEP 8 · RECAP CARD. One image that sums up the lesson. Save it or share it on WhatsApp or Instagram.">
+      <span class="steplabel">8 · Your recap card</span>
+      <div class="recap">
+        <small>DATA &amp; AI PLAYGROUND · TRACK 0 · LESSON 3</small>
+        <div class="eq">Average = add everything up ÷ how many there are</div>
+        <p>It tells you what a normal day looks like. But one huge value can pull it far away.</p>
+        <small>☕ Ravi's chai stall: 216 ÷ 5 = 43 cups a day</small>
+      </div>
+      <div class="row"><button class="btn ghost" data-demo>Save image</button><button class="btn ghost" data-demo>Share</button></div>
+    </section>
+
+    <nav class="navrow" aria-label="Lesson steps">
+      <button class="btn ghost" id="backBtn">← Back</button>
+      <button class="btn" id="nextBtn">Next →</button>
+    </nav>
+  </main>
+
+  <!-- ============ DONE ============ -->
+  <main id="view-done" class="wrap" style="padding:0" hidden>
+    <p class="note"><b>LESSON COMPLETE.</b> Celebrate, show progress, point to exactly one next step.</p>
+    <section class="card done-hero">
+      <div class="avatar" style="width:72px;height:72px;font-size:2rem" aria-hidden="true">🎉</div>
+      <h2>Lesson complete!</h2>
+      <p class="muted">You can now find the average of anything. Track 0 is 3 of 5 done.</p>
+      <div class="pills" style="justify-content:center"><span class="pill">🔥 4-day streak</span><span class="pill">🏅 Badge: Number Cruncher</span></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn big" data-demo>Next: Spread →</button>
+        <button class="btn ghost" data-go="map">Back to map</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* ---------- toast ---------- */
+  let tId;
+  function toast(msg) {
+    let t = $(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(tId); tId = setTimeout(() => (t.hidden = true), 2200);
+  }
+
+  /* ---------- notes toggle ---------- */
+  const nt = $("#noteToggle");
+  nt.addEventListener("click", () => {
+    const hide = document.body.classList.toggle("hide-notes");
+    nt.textContent = hide ? "Show layout notes" : "Hide layout notes";
+    nt.setAttribute("aria-pressed", String(!hide));
+  });
+
+  /* ---------- routing ---------- */
+  const views = ["home", "map", "lesson", "done"];
+  function show(v) {
+    if (!views.includes(v)) v = "home";
+    views.forEach(n => ($("#view-" + n).hidden = n !== v));
+    if (v === "lesson") setStep(0);
+    window.scrollTo(0, 0);
+  }
+  function go(v) { if (location.hash === "#" + v) show(v); else location.hash = v; }
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  document.addEventListener("click", e => {
+    const g = e.target.closest("[data-go]");
+    if (g) { go(g.dataset.go); return; }
+    if (e.target.closest("[data-demo]")) toast("Demo: only Lesson 3 is built here");
+  });
+  $("#brand").addEventListener("click", () => go("home"));
+
+  /* ---------- dot toy (number line, 0–100 cups) ---------- */
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; }
+  function dotToy(svg, start, labels, readout, fmt) {
+    const X0 = 40, X1 = 560, Y = 95;
+    const sx = v => X0 + (v / 100) * (X1 - X0);
+    let vals = start.slice();
+    svg.innerHTML = "";
+    el("line", { x1: X0, y1: Y, x2: X1, y2: Y, class: "axis" }, svg);
+    for (let v = 0; v <= 100; v += 20) { const t = el("text", { x: sx(v), y: Y + 30, "text-anchor": "middle", class: "tick" }, svg); t.textContent = v; }
+    const mline = el("line", { y1: 22, y2: Y, class: "meanline" }, svg);
+    const mtri = el("path", { class: "mean" }, svg);
+    const mlab = el("text", { y: 16, "text-anchor": "middle", class: "meanlabel" }, svg);
+    const dots = vals.map((v, i) => {
+      const g = el("g", {}, svg);
+      const c = el("circle", { r: 14, cy: Y, class: "dot", tabindex: 0, role: "slider", "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": labels[i] }, g);
+      const lab = el("text", { y: Y - 22, "text-anchor": "middle", class: "vlabel" }, g);
+      lab.textContent = labels[i];
+      return { c, lab };
+    });
+    function draw() {
+      const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+      dots.forEach((d, i) => { d.c.setAttribute("cx", sx(vals[i])); d.lab.setAttribute("x", sx(vals[i])); d.c.setAttribute("aria-valuenow", Math.round(vals[i])); });
+      const mx = sx(m);
+      mline.setAttribute("x1", mx); mline.setAttribute("x2", mx);
+      mtri.setAttribute("d", `M${mx - 8},24 L${mx + 8},24 L${mx},34 Z`);
+      mlab.setAttribute("x", Math.min(Math.max(mx, 70), 530));
+      mlab.textContent = "average " + m.toFixed(1);
+      readout.textContent = fmt(vals, m);
+    }
+    dots.forEach((d, i) => {
+      let drag = false;
+      const toVal = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return Math.max(0, Math.min(100, Math.round(((q.x - X0) / (X1 - X0)) * 100))); };
+      d.c.addEventListener("pointerdown", e => { drag = true; d.c.setPointerCapture(e.pointerId); d.c.focus(); });
+      d.c.addEventListener("pointermove", e => { if (drag) { vals[i] = toVal(e); draw(); } });
+      d.c.addEventListener("pointerup", () => (drag = false));
+      d.c.addEventListener("keydown", e => {
+        const step = e.shiftKey ? 10 : 1;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") vals[i] = Math.min(100, vals[i] + step);
+        else if (e.key === "ArrowLeft" || e.key === "ArrowDown") vals[i] = Math.max(0, vals[i] - step);
+        else return;
+        e.preventDefault(); draw();
+      });
+    });
+    draw();
+    return { reset() { vals = start.slice(); draw(); } };
+  }
+
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  const base = [42, 38, 51, 45, 40];
+  dotToy($("#homeToy"), [20, 35, 50, 62, 80], ["A", "B", "C", "D", "E"], $("#homeRead"),
+    (v, m) => "Values: " + v.join(", ") + "  →  average " + m.toFixed(1));
+  const lt = dotToy($("#lessonToy"), base, days, $("#lessonRead"),
+    (v, m) => {
+      const s = v.reduce((a, b) => a + b, 0);
+      return `Total ${s} cups ÷ 5 days = ${m.toFixed(1)} cups on a normal day` + (Math.max(...v) >= 90 ? "  · See how one big day pulls it up?" : "");
+    });
+  $("#resetToy").addEventListener("click", () => lt.reset());
+
+  /* ---------- explain frames ---------- */
+  const frames = $$("#frames .frame");
+  let shown = 1;
+  function resetFrames() { shown = 1; frames.forEach((f, i) => f.setAttribute("aria-hidden", i >= 1 ? "true" : "false")); $("#revealBtn").disabled = false; $("#revealBtn").textContent = "Show next line"; }
+  $("#revealBtn").addEventListener("click", () => {
+    if (shown < frames.length) { frames[shown].setAttribute("aria-hidden", "false"); shown++; }
+    if (shown === frames.length) { $("#revealBtn").disabled = true; $("#revealBtn").textContent = "All shown ✓"; }
+  });
+
+  /* ---------- fake code runner ---------- */
+  const codeBox = $("#codeBox"), out = $("#out"), startCode = codeBox.value;
+  $("#runBtn").addEventListener("click", () => {
+    const m = codeBox.value.match(/cups\s*=\s*\[([^\]]*)\]/);
+    if (!m) { out.textContent = "NameError: name 'cups' is not defined\nHint: keep the line that starts with  cups = [ ... ]"; return; }
+    const nums = m[1].split(",").map(s => s.trim()).filter(Boolean).map(Number);
+    if (!nums.length || nums.some(isNaN)) { out.textContent = "Error: put only numbers inside the brackets, separated by commas."; return; }
+    if (!/print\s*\(/.test(codeBox.value)) { out.textContent = "(nothing printed — add print(average) to see the answer)"; return; }
+    out.textContent = String(nums.reduce((a, b) => a + b, 0) / nums.length);
+  });
+  $("#resetCode").addEventListener("click", () => { codeBox.value = startCode; out.textContent = "Output appears here"; });
+  $("#hintBtn").addEventListener("click", () => { out.textContent = "Hint: add a 6th day, e.g. 300 for the wedding order, and run again."; });
+
+  /* ---------- quiz ---------- */
+  $$("[data-quiz]").forEach(q => {
+    const fb = q.nextElementSibling;
+    q.addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b) return;
+      $$(".opt", q).forEach(o => o.classList.remove("right", "wrong"));
+      const ok = b.dataset.ok === "1";
+      b.classList.add(ok ? "right" : "wrong");
+      fb.textContent = (ok ? "✓ " : "✗ Not quite. ") + b.dataset.why;
+      fb.className = "fb " + (ok ? "ok" : "no");
+    });
+  });
+
+  /* ---------- lesson stepper ---------- */
+  const steps = $$("#view-lesson .step");
+  const prog = $("#progress");
+  steps.forEach(() => prog.appendChild(document.createElement("span")));
+  let cur = 0;
+  function setStep(i) {
+    cur = i;
+    steps.forEach((s, k) => (s.hidden = k !== i));
+    $$("span", prog).forEach((p, k) => p.classList.toggle("on", k <= i));
+    $("#stepNote").innerHTML = "<b>" + steps[i].dataset.note.replace(". ", ".</b> ");
+    $("#backBtn").disabled = i === 0;
+    $("#backBtn").style.visibility = i === 0 ? "hidden" : "visible";
+    $("#nextBtn").textContent = i === steps.length - 1 ? "Finish lesson ✓" : "Next: " + steps[i + 1].dataset.label + " →";
+    if (i === 1) resetFrames();
+    window.scrollTo(0, 0);
+  }
+  $("#nextBtn").addEventListener("click", () => (cur < steps.length - 1 ? setStep(cur + 1) : go("done")));
+  $("#backBtn").addEventListener("click", () => cur > 0 && setStep(cur - 1));
+
+  show(location.hash.slice(1) || "home");
+})();
+</script>
