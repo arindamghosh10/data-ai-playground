@@ -1,4 +1,5 @@
 /** Small files available to Python lessons at /data/… (written into Python's virtual disk). */
+import { COFFEE_ORDERS, LONDON_DAYS } from "../lib/statdata";
 import { cities, customers, orders, sales, SALES_COLUMNS, CUSTOMER_COLUMNS } from "./datasets";
 
 export const ORDERS_CSV = ["order_id,city,product,amount", ...orders.map((o) => `${o.order_id},${o.city},${o.product},${o.amount}`)].join("\n") + "\n";
@@ -33,6 +34,10 @@ export const MESSY_CSV = [
   "7,New York ,coffee,70,not recorded",
 ].join("\n") + "\n";
 
+/** Statistics track: 600 orders (the "population") and 30 London days. */
+export const COFFEE_ORDERS_CSV = csv(["order_id", "city", "amount", "wait_min"], COFFEE_ORDERS as unknown as Record<string, number | string>[]);
+export const LONDON_DAYS_CSV = csv(["day", "temp_c", "hot_drinks", "iced_drinks", "park_visitors"], LONDON_DAYS as unknown as Record<string, number>[]);
+
 export const FILES: Record<string, string> = {
   "/data/orders.csv": ORDERS_CSV,
   "/data/cities.json": JSON.stringify(cities, null, 2),
@@ -40,4 +45,6 @@ export const FILES: Record<string, string> = {
   "/data/sales.csv": SALES_CSV,
   "/data/customers.csv": CUSTOMERS_CSV,
   "/data/messy_orders.csv": MESSY_CSV,
+  "/data/coffee_orders.csv": COFFEE_ORDERS_CSV,
+  "/data/london_days.csv": LONDON_DAYS_CSV,
 };

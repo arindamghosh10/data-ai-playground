@@ -1,0 +1,154 @@
+---
+title: "Correlation vs causation"
+description: "Learn correlation from zero: the correlation coefficient r, scatter plots, hidden third variables (confounders) and why correlation doesn't prove causation. Explore real-looking London data and run the code in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["stats/distributions", "charts/choosing-a-chart"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { CorrelationLab } from "../../../components/islands/StatsWidgets.tsx";
+import { ST } from "../../../data/statistics";
+import { correlationSteps } from "../../../data/animations/stats";
+import { F } from "../../../lib/statlab";
+export const t = ST.correlation;
+
+<Why>businesses constantly see two numbers moving together and want to act on it: "customers who use feature X spend more, so let's push feature X". Telling a real cause from a coincidence or a hidden third factor saves money and bad decisions, and interviewers love asking about it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Correlation** measures how strongly two numbers move together, from −1 (perfectly opposite) through 0 (no straight-line link) to +1 (perfectly together). In London, on 30 days, iced drinks sold and visitors to the park next door have **r = {F.rIcedPark}**: strongly linked. But giving away iced drinks won't fill the park. **Warm weather** drives both. That hidden third variable is called a **confounder**.
+
+<StepAnimation client:idle steps={correlationSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to read a correlation">
+
+<OrderSteps steps={[
+  ["Plot it", "A scatter plot first: one dot per day (or customer, or store)."],
+  ["Compute r", "The sign gives the direction, the size the strength: about 0.7 or more (either sign) is strong."],
+  ["Check for outliers and curves", "One extreme point can create or hide a correlation; r misses curved relationships."],
+  ["Look for third variables", "What else could drive both? Weather, season, size, income, age…"],
+  ["Test causation properly", "Run an experiment (an A/B test) or use careful causal methods."],
+]} />
+
+**Try it.** Pick a pair. Hover over or tab to the dots to see each day.
+
+<CorrelationLab client:visible />
+
+<Deeper summary="Go deeper: when can you claim causation?">
+
+The gold standard is a **randomized experiment**: assign the cause at random (like an A/B test), so nothing else differs between groups. Without one, causation needs a believable mechanism, the right time order (the cause comes first), a consistent effect across groups, and ruling out confounders, for example by comparing days with the same temperature. Fields like economics and medicine use causal-inference methods for this, but none are as convincing as an experiment.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Try days[&quot;temp_c&quot;].corr(days[&quot;hot_drinks&quot;]) for a single pair." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: correlation" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Acting on a correlation as if it were a cause.">
+Iced drinks and park visitors: r = {F.rIcedPark}. Remove temperature's effect and it drops to about −0.2. The link was the weather.
+</Mistake>
+
+<Mistake title="2. Getting the direction backwards.">
+Stores with more staff have more sales. Do staff cause sales, or do busy stores hire more staff? Correlation can't tell you.
+</Mistake>
+
+<Mistake title="3. Trusting r without looking.">
+One festival day flips the correlation between hot drinks and park visitors from −0.71 to +0.79. Always plot the data.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Marketing" role="Marketing analyst" title="Which channels move with sales?" code={"weekly[[\"sales\", \"tv\", \"search\", \"social\"]].corr()[\"sales\"]"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Find redundant features before modeling" code={"corr = X.corr().abs()\n(corr > 0.95).sum()"} />
+  <UseCase industry="Product" role="Product analyst" title="Feature use vs retention (then test it!)" code={"users[\"used_feature\"].corr(users[\"retained\"])"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. r = −0.87 between temperature and hot drinks. What does it mean?" options={[
+  { text: "Warmer days strongly tend to have fewer hot drinks", correct: true, why: "Negative = opposite directions; 0.87 = strong." },
+  { text: "Temperature has almost no link to hot drinks", why: "−0.87 is a strong (negative) correlation." },
+  { text: "87% of hot drinks are caused by cold weather", why: "r isn't a percentage of causes." },
+]} />
+
+<Quiz q="2. Cities with more coffee shops have more crime. Why?" options={[
+  { text: "Bigger cities have more of both", correct: true, why: "Population is the confounder." },
+  { text: "Coffee causes crime", why: "A classic confusion of correlation with causation." },
+]} />
+
+<Quiz q="3. What's the best way to prove a new button causes more orders?" options={[
+  { text: "A randomized A/B test", correct: true, why: "Random assignment rules out other explanations." },
+  { text: "Compare users who clicked it with users who didn't", why: "Clickers may already be keener buyers." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "days.corr()                       # all pairs\ndays.corr(method=\"spearman\")      # rank-based, robust", note: "Pearson by default." },
+  { label: "SciPy", lang: "python", code: "from scipy import stats\nr, p = stats.pearsonr(days[\"temp_c\"], days[\"iced_drinks\"])", note: "Adds a p-value for \"is r different from 0?\"." },
+  { label: "Spreadsheet", lang: "text", code: "=CORREL(B2:B31, D2:D31)", note: "Pearson's r between two columns." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Correlation doesn't imply causation. Give an example." say="A clear confounder." check="The core idea, explained simply.">
+    Ice cream sales and drownings rise together, but ice cream doesn't cause drowning: hot weather drives both (more ice cream, more swimming). Weather is the confounder.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Users who turn on notifications retain 2× better. Should we force notifications on?" say="Self-selection; test it." check="Product sense plus statistics.">
+    Not from this alone. Engaged users are more likely to turn notifications on and to stay anyway (self-selection). I'd run an experiment: randomly prompt half of new users to enable notifications and compare retention. That measures the causal effect, which may be much smaller than 2×.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Two variables have r = 0. Are they unrelated?" say="Only no straight-line relationship." check="Knowing r's limits.">
+    No. r only measures straight-line relationships. y = x² over a symmetric range has r = 0 but is perfectly related. Plot the data, and consider rank correlation or other measures.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="correlation and causation" items={["Does X cause Y?", "Why might this relationship be misleading?", "What is a confounder?", "How would you prove this feature drives retention?"]} />
+
+</Section>
+
+<Summary title="Correlation vs causation in four lines">
+
+- r runs from −1 to +1 and measures straight-line relationships.
+- Plot first: outliers and curves fool r.
+- A third variable (confounder) can make two things move together without either causing the other.
+- To prove causation, run a randomized experiment.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["correlation (r)", "How strongly two numbers move together in a straight line, from −1 to +1."],
+  ["confounder", "A third variable that drives both."],
+  ["causation", "Changing one thing actually changes the other."],
+  ["Spearman correlation", "Correlation of ranks; robust to outliers."],
+]} />

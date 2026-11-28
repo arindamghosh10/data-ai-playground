@@ -78,6 +78,13 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
   the printed output plus a PNG in `public/lesson-charts/`; `<CodeOutputTabs>` shows the image. Never draw output by hand.
 - Interactive charts use `chartkit.tsx`: bars from zero, one axis, hover/focus values, legend for 2+ series, table view.
 
+## Statistics topics
+
+- Examples live in `src/data/statistics.ts` (same format as charts; outputs via `npm run gen:outputs`).
+- Data comes from `src/lib/statdata.ts` (seeded), so Python, widgets and tests see the same numbers. Quote numbers in
+  lesson text through `F` in `src/lib/statlab.ts`, or add them to `tests/unit/stats-track-facts.test.ts`.
+- Keep in-browser examples fast (well under the 10-second limit): vectorize simulations with NumPy.
+
 ## Writing rules
 
 - Plain US English. Short sentences. One idea per paragraph.

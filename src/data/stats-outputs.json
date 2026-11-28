@@ -1,0 +1,180 @@
+{
+  "distributions.main": {
+    "text": "orders: 600\nmean:   9.06\nmedian: 6.46\nstd:    13.27\ncount    600.00\nmean       9.06\nstd       13.27\nmin        2.50\n25%        4.92\n50%        6.46\n75%        8.42\nmax      118.65\nName: amount, dtype: float64",
+    "images": []
+  },
+  "distributions.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/distributions.p0.png"
+    ]
+  },
+  "distributions.p1": {
+    "text": "mean 4.17 · median 4.1",
+    "images": [
+      "/lesson-charts/distributions.p1.png"
+    ]
+  },
+  "distributions.p2": {
+    "text": "0.25     4.92\n0.50     6.46\n0.75     8.42\n0.90    11.56\nName: amount, dtype: float64",
+    "images": []
+  },
+  "distributions.p3": {
+    "text": "amount\n(0, 5]       159\n(5, 10]      346\n(10, 20]      74\n(20, 50]       7\n(50, 150]     14\nName: count, dtype: int64",
+    "images": []
+  },
+  "distributions.p4": {
+    "text": "all orders:   mean 9.06 · median 6.46\nwithout $30+: mean 6.92 · median 6.34",
+    "images": []
+  },
+  "distributions.challenge": {
+    "text": "4.1",
+    "images": []
+  },
+  "normal.main": {
+    "text": "mean 4.17 min, std 1.12 min\nwithin 1 std: 67.2%\nwithin 2 std: 94.3%\nwithin 3 std: 99.8%\na 7-minute wait has z = 2.52",
+    "images": []
+  },
+  "normal.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/normal.p0.png"
+    ]
+  },
+  "normal.p1": {
+    "text": "under 6 minutes: model 94.9%, data 95.2%",
+    "images": []
+  },
+  "normal.p2": {
+    "text": "     order_id      city  wait_min     z\n46         47  New York       1.0 -2.83\n113       114     Tokyo       1.3 -2.56\n191       192     Tokyo       1.2 -2.65\n251       252     Tokyo       0.8 -3.00\n327       328    London       7.5  2.97\n397       398  New York       7.1  2.61\n426       427    London       7.3  2.79\n590       591     Tokyo       1.1 -2.74",
+    "images": []
+  },
+  "normal.p3": {
+    "text": "wait_min: 67.2% within 1 std (normal: 68.3%)\namount: 96.8% within 1 std (normal: 68.3%)",
+    "images": []
+  },
+  "normal.challenge": {
+    "text": "-1.93",
+    "images": []
+  },
+  "sampling.main": {
+    "text": "true mean (all 600): 4.17\none sample of 30:    4.05\n1,000 sample means: average 4.15 · spread 0.196\nformula std / √n:   0.205",
+    "images": []
+  },
+  "sampling.p0": {
+    "text": "n =  5: sample means spread 0.512\nn = 20: sample means spread 0.250\nn = 80: sample means spread 0.117",
+    "images": []
+  },
+  "sampling.p1": {
+    "text": "",
+    "images": [
+      "/lesson-charts/sampling.p1.png"
+    ]
+  },
+  "sampling.p2": {
+    "text": "true chain mean:    4.17\nLondon-only sample: 4.47",
+    "images": []
+  },
+  "sampling.p3": {
+    "text": "city\nLondon      10\nNew York    10\nTokyo       10\nName: count, dtype: int64\nsample mean wait: 3.99",
+    "images": []
+  },
+  "sampling.challenge": {
+    "text": "4.39",
+    "images": []
+  },
+  "ci.main": {
+    "text": "sample mean:    4.38 min\nstandard error: 0.155\n95% CI: 4.08 to 4.68 min\ntrue mean: 4.17",
+    "images": []
+  },
+  "ci.p0": {
+    "text": "95% CI (t): 4.07 to 4.69 min",
+    "images": []
+  },
+  "ci.p1": {
+    "text": "median 6.88, 95% CI 5.88 to 7.47 dollars",
+    "images": []
+  },
+  "ci.p2": {
+    "text": "956 of 1,000 intervals contain the true mean",
+    "images": []
+  },
+  "ci.p3": {
+    "text": "n =  25: interval width 0.70 min\nn = 100: interval width 0.39 min\nn = 400: interval width 0.22 min",
+    "images": []
+  },
+  "ci.challenge": {
+    "text": "99% CI: 3.98 to 4.78 min",
+    "images": []
+  },
+  "correlation.main": {
+    "text": "   day  temp_c  hot_drinks  iced_drinks  park_visitors\n0    1    14.2          96           46            788\n1    2    14.5          92           46            656\n2    3    16.9          98           44            716\n3    4     8.0         114           28            473\n4    5    11.1         114           33            500\n\n               temp_c  hot_drinks  iced_drinks  park_visitors\ntemp_c           1.00       -0.87         0.92           0.89\nhot_drinks      -0.87        1.00        -0.79          -0.71\niced_drinks      0.92       -0.79         1.00           0.77\npark_visitors    0.89       -0.71         0.77           1.00",
+    "images": []
+  },
+  "correlation.p0": {
+    "text": "r = -0.87",
+    "images": [
+      "/lesson-charts/correlation.p0.png"
+    ]
+  },
+  "correlation.p1": {
+    "text": "iced vs park: 0.77\nafter removing temperature: -0.23",
+    "images": []
+  },
+  "correlation.p2": {
+    "text": "30 days:      r = -0.71\n+ 1 festival: r = 0.79 · Spearman -0.55",
+    "images": []
+  },
+  "correlation.p3": {
+    "text": "y = x² · r = 0.0",
+    "images": []
+  },
+  "correlation.challenge": {
+    "text": "0.92",
+    "images": []
+  },
+  "hypothesis.main": {
+    "text": "London waits 0.205 min longer on average\np-value: 0.586",
+    "images": []
+  },
+  "hypothesis.p0": {
+    "text": "t = 0.54, p = 0.591",
+    "images": []
+  },
+  "hypothesis.p1": {
+    "text": "difference 0.55 min, p = 1.1e-06",
+    "images": []
+  },
+  "hypothesis.p2": {
+    "text": "sample mean 9.68, p = 0.408",
+    "images": []
+  },
+  "hypothesis.p3": {
+    "text": "false alarms: 2 of 20",
+    "images": []
+  },
+  "hypothesis.challenge": {
+    "text": "p-value: 0.019",
+    "images": []
+  },
+  "ab.main": {
+    "text": "A: 4.00%  B: 5.50%  lift: +37.6%\nz = 2.44, p-value = 0.0145\n95% CI for the difference: +0.30% to +2.71%\nB wins",
+    "images": []
+  },
+  "ab.p0": {
+    "text": "chi-square = 5.98, p = 0.0145",
+    "images": []
+  },
+  "ab.p1": {
+    "text": "visitors per version: 6746",
+    "images": []
+  },
+  "ab.p2": {
+    "text": "peeking every day:  24.2% false winners\nchecking once at the end: 5.1% (expected 5%)",
+    "images": []
+  },
+  "ab.challenge": {
+    "text": "A: 4.00%  B: 4.62%  lift: +15.5%\nz = 1.06, p-value = 0.2898\n95% CI for the difference: -0.53% to +1.77%\nNo clear winner yet",
+    "images": []
+  }
+}

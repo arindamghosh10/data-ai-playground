@@ -1,0 +1,158 @@
+---
+title: "The normal curve and z-scores"
+description: "Learn the normal distribution from zero: the bell curve, the 68–95–99.7 rule and z-scores, checked against real wait times. Move a slider and run the code in your browser."
+minutes: 13
+level: Beginner
+prereqs: ["stats/distributions"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { NormalExplorer } from "../../../components/islands/StatsWidgets.tsx";
+import { ST } from "../../../data/statistics";
+import { normalSteps } from "../../../data/animations/stats";
+import { F } from "../../../lib/statlab";
+export const t = ST.normal;
+
+<Why>the normal curve is the most used model in statistics. Confidence intervals, many tests and quality checks rely on it, and z-scores let you say "how unusual is this?" for anything from a wait time to a transaction amount.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Many measurements cluster around a typical value, with fewer and fewer further away on both sides: heights, measurement errors, the time to make a coffee. Their histogram looks like a **bell**. The **normal curve** is the smooth version of that bell, and it's fully described by two numbers: the **mean** (its center) and the **standard deviation** (its spread).
+
+The 600 wait times at Maya's chain have a mean of **{F.waitMean} min** and a standard deviation of **{F.waitSd} min**.
+
+<StepAnimation client:idle steps={normalSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Check the shape", "Draw a histogram. Bell-shaped and symmetric? Then the normal model may fit."],
+  ["Find mean and std", "These two numbers set where the curve sits and how wide it is."],
+  ["Use the 68–95–99.7 rule", "About 68% of values are within 1 std of the mean, 95% within 2, 99.7% within 3."],
+  ["Compute z-scores", "z = (value − mean) ÷ std: how many std a value is from the mean."],
+  ["Read probabilities", "The share of the curve below a value (the CDF) answers \"what share of waits are shorter than x?\""],
+]} />
+
+The real wait times follow the rule closely: **{F.within1}%** are within 1 std, **{F.within2}%** within 2 and **{F.within3}%** within 3.
+
+**Try it.** Slide to a wait time. Compare what the curve predicts with what the real 600 orders show.
+
+<NormalExplorer client:visible />
+
+<Deeper summary="Go deeper: why so many things look normal">
+
+When a measurement is the sum of many small, independent effects (how busy the barista is, how complex the drink, how fast the card reader), the total tends to be bell-shaped. That's the central limit theorem, which you'll meet in the next topic. It's also why **averages** are close to normal even when single values aren't.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change the 7 to 3 to get the z-score of a short wait." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: the normal curve" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Assuming everything is normal.">
+Order amounts are skewed: 96.8% of them fall within 1 std of the mean, not 68%. Check the shape before you use normal-curve math.
+</Mistake>
+
+<Mistake title="2. Forgetting the sign of a z-score.">
+z = −2 means 2 std <em>below</em> the mean (a very short wait), not above it.
+</Mistake>
+
+<Mistake title="3. Treating |z| > 2 as an error.">
+About 5% of perfectly normal values are more than 2 std away. A large z-score means "look closer", not "delete".
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Manufacturing" role="Quality engineer" title="Flag parts outside the normal range" code={"z = (width - spec_mean) / spec_std\nalert = abs(z) > 3"} />
+  <UseCase industry="Banking" role="Fraud analyst" title="Unusual spending for this customer" code={"tx[\"z\"] = (tx[\"amount\"] - tx[\"cust_mean\"]) / tx[\"cust_std\"]"} />
+  <UseCase industry="Education" role="Data analyst" title="Compare scores from different tests" code={"scores[\"z\"] = scores.groupby(\"test\")[\"score\"].transform(lambda s: (s - s.mean()) / s.std())"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Mean wait 4 min, std 1 min, roughly normal. About what share of waits are between 2 and 6 minutes?" options={[
+  { text: "About 95%", correct: true, why: "2 to 6 is the mean ± 2 std." },
+  { text: "About 68%", why: "That's ± 1 std, which is 3 to 5 minutes." },
+  { text: "About 99.7%", why: "That's ± 3 std: 1 to 7." },
+]} />
+
+<Quiz q="2. A value has z = 0. What does that mean?" options={[
+  { text: "It equals the mean", correct: true, why: "It's zero std away from the mean." },
+  { text: "It's zero", why: "z measures distance from the mean, not the value itself." },
+]} />
+
+<Quiz q="3. Which two numbers fully describe a normal curve?" options={[
+  { text: "Mean and standard deviation", correct: true, why: "Center and spread." },
+  { text: "Median and range", why: "The range depends on the sample size and is driven by extremes." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SciPy", lang: "python", code: "from scipy import stats\nstats.norm.cdf(6, loc=4.17, scale=1.12)  # share below 6\nstats.norm.ppf(0.95, loc=4.17, scale=1.12)  # 95th percentile", note: "cdf: share below a value. ppf: the value below which a share falls." },
+  { label: "Spreadsheet", lang: "text", code: "=NORM.DIST(6, 4.17, 1.12, TRUE)\n=STANDARDIZE(7, 4.17, 1.12)", note: "TRUE means \"share below\" (the CDF)." },
+  { label: "pandas", lang: "python", code: "z = (df[\"x\"] - df[\"x\"].mean()) / df[\"x\"].std()", note: "z-scores for a whole column." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is a z-score, and why is it useful?" say="Distance from the mean in std units; comparable across scales." check="Basic statistical vocabulary.">
+    z = (value − mean) ÷ std. It tells you how many standard deviations a value is from the mean, which makes values on different scales comparable (a test score vs a sales figure) and gives a quick sense of how unusual a value is.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="How would you flag unusual daily sales for each store?" say="Per-store mean and std, z-scores, a threshold, and a check of the shape." check="Practical anomaly detection.">
+    Compute each store's mean and std over a recent window, turn each day into a z-score, and flag days beyond ±3. Check the distribution first: if sales are skewed, use a log scale or percentiles instead, and account for weekly seasonality (compare Mondays with Mondays).
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your data has 1% of values beyond 3 std. Is that a problem?" say="Normal predicts 0.3%; heavier tails than normal." check="Knowing the rule's limits.">
+    A normal distribution predicts only about 0.3% beyond 3 std, so 1% means heavier tails than normal. It isn't an error, but normal-based thresholds will raise too many alerts, and confidence intervals for extremes will be off. I'd look at the outliers and consider a model with heavier tails or percentile-based rules.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="the normal distribution" items={["How unusual is this value?", "What's the 68–95–99.7 rule?", "How would you detect anomalies?", "Is this data normally distributed?"]} />
+
+</Section>
+
+<Summary title="The normal curve in four lines">
+
+- A normal curve is a symmetric bell, set by its mean and standard deviation.
+- About 68%, 95% and 99.7% of values fall within 1, 2 and 3 std of the mean.
+- A z-score is (value − mean) ÷ std: how unusual a value is.
+- Check the shape first: skewed data doesn't follow the rule.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["normal distribution", "A symmetric bell-shaped distribution set by mean and std."],
+  ["standard deviation", "The typical distance of values from the mean."],
+  ["z-score", "(value − mean) ÷ std."],
+  ["CDF", "The share of the distribution below a value."],
+]} />

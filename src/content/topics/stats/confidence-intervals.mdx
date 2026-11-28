@@ -1,0 +1,154 @@
+---
+title: "Confidence intervals: a range, not a guess"
+description: "Learn confidence intervals from zero: standard error, the 95% interval, what \"95% confident\" really means, and bootstrapping. Draw 20 intervals yourself and run the code in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["stats/sampling"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { CILab } from "../../../components/islands/StatsWidgets.tsx";
+import { ST } from "../../../data/statistics";
+import { ciSteps, CI_EXAMPLE } from "../../../data/animations/stats";
+import { F } from "../../../lib/statlab";
+export const t = ST.ci;
+
+<Why>"the average wait is 4.38 minutes" sounds precise but hides how uncertain it is. "Between 4.08 and 4.68 minutes" is honest. Confidence intervals are how analysts, scientists and A/B tests report results without overclaiming.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A sample gives one estimate. A **confidence interval** wraps it in a range of plausible values for the truth. Maya times 50 random orders: the mean wait is **{CI_EXAMPLE.mean} min**, with a standard error of **{CI_EXAMPLE.se} min**. The 95% interval is the mean ± 1.96 standard errors: **4.08 to 4.68 min**. The true mean, {F.waitMean} min, is inside.
+
+<StepAnimation client:idle steps={ciSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to build one">
+
+<OrderSteps steps={[
+  ["Estimate", "Compute the sample mean (or share, or difference)."],
+  ["Standard error", "For a mean: sample std ÷ √n."],
+  ["Pick a confidence level", "95% is the usual choice; 90% and 99% are also common."],
+  ["Multiply", "Use 1.645, 1.96 or 2.576 standard errors for 90%, 95% or 99% (the t-distribution for small samples)."],
+  ["Report the range", "estimate ± margin, with the confidence level and sample size."],
+]} />
+
+**Try it.** Each line is the interval from one sample of 40 orders. Most catch the true mean; a few miss (orange). Switch the level and see the width change.
+
+<CILab client:visible />
+
+<Deeper summary="Go deeper: what &quot;95% confident&quot; really means">
+
+It's a statement about the **method**: if you repeated the sampling many times, about 95% of the intervals built this way would contain the true value. One particular interval either contains it or doesn't; we just don't know which. In the lesson's simulation, 956 of 1,000 intervals caught the true mean.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and NumPy (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change n=50 to n=200 and see the interval narrow." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: confidence intervals" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. &quot;There's a 95% chance the true mean is in this interval.&quot;">
+Close, but not quite: the 95% describes how often the method works across many samples. In practice, say "we're 95% confident the true mean is between 4.08 and 4.68 minutes".
+</Mistake>
+
+<Mistake title="2. Reporting the estimate without the interval.">
+"Conversion rose 0.4%" means little if the interval is −1% to +1.8%. Always show the uncertainty.
+</Mistake>
+
+<Mistake title="3. Using the std instead of the standard error.">
+mean ± 1.96 × std describes where 95% of individual values lie, not where the mean lies. Divide by √n.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Polling" role="Research analyst" title="&quot;52% ± 3 points&quot;" code={"p = 0.52; n = 1000\nmargin = 1.96 * (p * (1 - p) / n) ** 0.5  # ≈ 0.031"} />
+  <UseCase industry="Tech" role="Product analyst" title="Average session length with its uncertainty" code={"stats.t.interval(0.95, len(s) - 1, s.mean(), stats.sem(s))"} />
+  <UseCase industry="Healthcare" role="Biostatistician" title="Effect of a treatment, with a 95% CI" code={"diff = treated.mean() - control.mean()\n# report diff with its 95% interval"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. You want a narrower interval at the same confidence level. What helps?" options={[
+  { text: "A bigger sample", correct: true, why: "The standard error shrinks with √n." },
+  { text: "A higher confidence level", why: "That makes it wider." },
+]} />
+
+<Quiz q="2. Which interval is the widest?" options={[
+  { text: "99%", correct: true, why: "More confidence needs a wider net: 2.576 standard errors each way." },
+  { text: "95%", why: "1.96 standard errors each way: narrower than 99%." },
+  { text: "90%", why: "The narrowest of the three." },
+]} />
+
+<Quiz q="3. A 95% interval for a difference is −0.5 to +2.1. What can you say?" options={[
+  { text: "The data can't rule out no difference (0)", correct: true, why: "0 is inside the interval." },
+  { text: "There's definitely a positive effect", why: "Negative values are still plausible." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SciPy", lang: "python", code: "from scipy import stats\nstats.t.interval(0.95, df=len(s) - 1, loc=s.mean(), scale=stats.sem(s))", note: "The t-based interval for a mean." },
+  { label: "Bootstrap", lang: "python", code: "stats.bootstrap((s,), np.median, confidence_level=0.95).confidence_interval", note: "Works for medians and other statistics without a formula." },
+  { label: "Spreadsheet", lang: "text", code: "=CONFIDENCE.T(0.05, STDEV.S(B2:B51), 50)", note: "Gives the margin; the interval is the mean ± that." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain a 95% confidence interval to a manager." say="A plausible range, and what makes it narrower." check="Communicating uncertainty.">
+    "Our best estimate of the average wait is 4.4 minutes, and we're 95% confident the true average is between 4.1 and 4.7. If we want a tighter range, we time more orders."
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="How would you get a confidence interval for the median order value?" say="Bootstrap." check="Knowing tools beyond formulas.">
+    There's no simple formula, so I'd bootstrap: resample the data with replacement a few thousand times, compute the median each time, and take the 2.5th and 97.5th percentiles of those medians as the 95% interval.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Two groups' 95% intervals overlap a little. Does that mean the difference isn't significant?" say="No: overlapping intervals can still mean a significant difference." check="A classic trap.">
+    Not necessarily. Intervals can overlap somewhat and the difference can still be significant. The right check is an interval (or test) for the difference itself, whose standard error is smaller than the sum of the two separate margins.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="confidence intervals" items={["How sure are you about this number?", "What's the margin of error?", "Give me a range, not a point", "How many samples do we need for ±0.1?"]} />
+
+</Section>
+
+<Summary title="Confidence intervals in four lines">
+
+- An interval gives a range of plausible values: estimate ± multiplier × standard error.
+- 95% uses 1.96 standard errors; higher confidence means wider.
+- "95%" is about the method: about 95 of 100 such intervals catch the truth.
+- More data, narrower interval; bootstrap when there's no formula.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["confidence interval", "A range of plausible values for a population number."],
+  ["margin of error", "Half the width of the interval."],
+  ["confidence level", "How often the method catches the truth (e.g. 95%)."],
+  ["bootstrap", "Resampling your sample to measure uncertainty."],
+]} />

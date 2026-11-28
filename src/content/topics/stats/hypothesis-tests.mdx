@@ -1,0 +1,161 @@
+---
+title: "Hypothesis tests and p-values"
+description: "Learn hypothesis testing from zero: null hypothesis, p-values, significance and the t-test, explained with a shuffle test you can run yourself. Code runs in your browser."
+minutes: 15
+level: Intermediate
+prereqs: ["stats/sampling", "stats/confidence-intervals"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PermutationLab } from "../../../components/islands/StatsWidgets.tsx";
+import { ST } from "../../../data/statistics";
+import { hypothesisSteps } from "../../../data/animations/stats";
+import { F } from "../../../lib/statlab";
+export const t = ST.hypothesis;
+
+<Why>every day, someone asks "is this difference real?": a new store layout, a price change, a new model. A hypothesis test answers whether a difference is bigger than chance alone would produce. It's the engine behind A/B tests and scientific studies.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Tokyo has a new ordering screen. Maya times the first 20 orders in London and in Tokyo: London's average wait is **{F.observed} min longer**. Is the screen working, or is that gap just luck?
+
+A hypothesis test starts from the boring explanation, **the null hypothesis**: "city makes no difference". Then it asks: if that were true, how often would we see a gap this big? That share is the **p-value**. Here it's about **0.59**: chance produces gaps like this all the time, so 20 orders aren't enough to tell.
+
+<StepAnimation client:idle steps={hypothesisSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How a test works">
+
+<OrderSteps steps={[
+  ["State the hypotheses", "Null (H₀): no difference. Alternative (H₁): there is a difference."],
+  ["Pick a threshold first", "Usually 0.05 (the significance level, α), before you look at the data."],
+  ["Measure the difference", "The test statistic: here, the gap between the two means."],
+  ["Find the p-value", "How often chance alone gives a result at least this extreme, if H₀ were true."],
+  ["Decide", "p under 0.05: reject H₀ (\"statistically significant\"). Otherwise: not enough evidence. Never \"proved no difference\"."],
+]} />
+
+**Try it.** Shuffle the city labels. Each shuffle is a world where the city doesn't matter. How often is the gap as big as the real one?
+
+<PermutationLab client:visible />
+
+<Deeper summary="Go deeper: shuffle tests vs the t-test">
+
+The shuffle (permutation) test builds the "no difference" world by simulation; it needs few assumptions and is easy to explain. The **t-test** reaches nearly the same answer with a formula, assuming the means are roughly normal (usually true for samples of 20 or more, thanks to the central limit theorem). Here the shuffle test gives p = 0.586 and Welch's t-test p = 0.591. With the first 40 orders per city, p drops to 0.019, and with all 200, to about 0.000001: the effect was real, but 20 orders were too few to show it.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and NumPy (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="The challenge: use 40 orders per city. Change head(20) and the [:20] / [20:] split." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: hypothesis tests" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. &quot;p = 0.59, so there's no difference.&quot;">
+A large p-value means "not enough evidence", not "no difference". With 20 orders we couldn't see an effect that clearly showed up with 200.
+</Mistake>
+
+<Mistake title="2. Reading p as the chance the null is true.">
+p is the chance of data this extreme <em>if</em> the null were true, not the chance the null is true.
+</Mistake>
+
+<Mistake title="3. Testing many things and reporting the winner.">
+Run 20 tests on pure noise and about one will be "significant" by chance. Decide your test in advance, or correct for many tests (e.g. Bonferroni: use 0.05 ÷ the number of tests).
+</Mistake>
+
+<Mistake title="4. Confusing significant with important.">
+With huge samples, a 0.1-second difference can be significant and still not matter. Report the size of the effect with its interval, not just p.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Operations" role="Operations analyst" title="Did the new process cut delivery time?" code={"stats.ttest_ind(before, after, equal_var=False)"} />
+  <UseCase industry="Healthcare" role="Biostatistician" title="Does the drug beat the placebo?" code={"stats.ttest_ind(drug, placebo)  # planned before the trial"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Is model B's accuracy really better?" code={"# paired test on the same test examples\nstats.ttest_rel(errors_a, errors_b)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does p = 0.03 mean?" options={[
+  { text: "If there were no real difference, data this extreme would happen about 3% of the time", correct: true, why: "That's the definition." },
+  { text: "There's a 3% chance the null hypothesis is true", why: "A very common misreading." },
+  { text: "The effect is 3% large", why: "p says nothing about effect size." },
+]} />
+
+<Quiz q="2. A test gives p = 0.40. What should you conclude?" options={[
+  { text: "Not enough evidence of a difference", correct: true, why: "You can't reject the null; that's not proof it's true." },
+  { text: "The two groups are the same", why: "Absence of evidence isn't evidence of absence." },
+]} />
+
+<Quiz q="3. Why choose the 0.05 threshold before looking at the data?" options={[
+  { text: "So you can't move the goalposts to get the answer you want", correct: true, why: "Choosing after seeing p is a form of p-hacking." },
+  { text: "Because 0.05 is a law of nature", why: "It's only a convention." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SciPy", lang: "python", code: "from scipy import stats\nstats.ttest_ind(a, b, equal_var=False)   # two groups\nstats.ttest_1samp(a, 8)                   # vs a target\nstats.permutation_test((a, b), lambda x, y: x.mean() - y.mean())", note: "Formula tests and a built-in shuffle test." },
+  { label: "statsmodels", lang: "python", code: "import statsmodels.formula.api as smf\nsmf.ols(\"wait_min ~ city\", data=orders).fit().summary()", note: "Tests inside a regression, with more control." },
+  { label: "Spreadsheet", lang: "text", code: "=T.TEST(B2:B21, C2:C21, 2, 3)", note: "2 = two-tailed, 3 = unequal variances (Welch)." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain a p-value to someone without a statistics background." say="How surprising the data is if nothing is going on." check="Clear communication of a subtle idea.">
+    "Suppose the change did nothing. The p-value is how often we'd still see a difference at least this big just by luck. If that's rare, under 5%, we conclude the change probably did something."
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A test of a new checkout gave p = 0.08. Your manager asks if it worked. What do you say?" say="Inconclusive; show the effect and interval; options." check="Judgment, not just rules.">
+    It's inconclusive at our 0.05 threshold. I'd show the estimated effect and its confidence interval (for example, from −0.1% to +0.5%), say whether the test had enough sample size, and suggest running it longer if the possible gain is worth it, rather than declaring success or failure.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="What are type I and type II errors?" say="False positive and false negative; α and power." check="Formal vocabulary.">
+    Type I: rejecting a true null, a false positive; its rate is α (0.05). Type II: missing a real effect, a false negative; its rate is β, and power = 1 − β. Bigger samples raise power without raising α.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="hypothesis tests" items={["Is this difference statistically significant?", "What does p < 0.05 mean?", "How would you check if the new process helped?", "What's a false positive?"]} />
+
+</Section>
+
+<Summary title="Hypothesis tests in four lines">
+
+- Start from the null hypothesis: no difference.
+- The p-value is how often chance alone gives data this extreme.
+- Under the threshold chosen in advance (usually 0.05): significant. Otherwise: not enough evidence.
+- Small samples miss real effects; many tests create false alarms; report effect sizes too.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["null hypothesis", "The \"nothing is going on\" explanation."],
+  ["p-value", "Chance of data at least this extreme if the null were true."],
+  ["significance level (α)", "The threshold, usually 0.05, chosen in advance."],
+  ["t-test", "A formula test for differences in means."],
+  ["power", "The chance a test detects a real effect."],
+]} />

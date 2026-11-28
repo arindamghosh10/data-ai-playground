@@ -1,0 +1,157 @@
+---
+title: "Sampling: learning about everything from a part"
+description: "Learn sampling from zero: populations and samples, random vs biased samples, sampling error, standard error and the central limit theorem. Draw samples yourself and run the code in your browser."
+minutes: 14
+level: Beginner
+prereqs: ["stats/the-normal-curve", "pandas/numpy-arrays"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { SamplingLab } from "../../../components/islands/StatsWidgets.tsx";
+import { ST } from "../../../data/statistics";
+import { samplingSteps } from "../../../data/animations/stats";
+import { F } from "../../../lib/statlab";
+export const t = ST.sampling;
+
+<Why>you almost never get to measure everything: every customer, every transaction, every voter. Surveys, quality checks, A/B tests and machine learning all learn from samples. Knowing how much a sample can tell you (and when it lies) is the core skill of statistics.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+The **population** is everything you want to know about. A **sample** is the part you actually measure. Maya wants the average wait across her chain. Timing all 600 orders is a lot of work; timing 30 random orders is easy. The sample's average won't be exactly right, but with a **random** sample you can say how far off it's likely to be.
+
+Here, we know the truth: the mean wait across all 600 orders is **{F.waitMean} min**. That lets us check how well samples do.
+
+<StepAnimation client:idle steps={samplingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How sampling works">
+
+<OrderSteps steps={[
+  ["Define the population", "Who or what do you want to learn about? All orders this month, in all cities."],
+  ["Sample at random", "Every member has the same chance to be picked. This avoids bias."],
+  ["Compute a statistic", "The sample mean, a share, a median: your estimate."],
+  ["Expect sampling error", "Another sample would give a slightly different estimate. That's normal."],
+  ["Size it right", "The standard error, std ÷ √n, shrinks as the sample grows: 4× the data halves the error."],
+]} />
+
+**Try it.** Draw samples of 5, 30 or 100 orders. Each bar counts sample means; the orange line is the true mean.
+
+<SamplingLab client:visible />
+
+<Deeper summary="Go deeper: the central limit theorem">
+
+Whatever the shape of the population (even very skewed, like order amounts), the **means** of many random samples form a nearly normal, bell-shaped distribution around the true mean, as long as samples aren't tiny. Its spread is the standard error, std ÷ √n. This is the **central limit theorem**, and it's why confidence intervals and many tests work. (When the sample is a large part of a small population, the spread is a bit smaller still; with 30 of 600 that correction is under 3%.)
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and NumPy (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change size=30 to size=100 in both places and see the spread shrink." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: sampling" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Convenience samples.">
+Timing only the London store, surveying only customers who answer emails, or reading only app reviews gives a biased sample. London-only waits average 4.47 min against {F.waitMean} for the whole chain, and more London data won't fix that.
+</Mistake>
+
+<Mistake title="2. Thinking a bigger sample fixes bias.">
+Size reduces random error, not bias. A million biased responses are still biased.
+</Mistake>
+
+<Mistake title="3. Forgetting the seed.">
+Random samples change every run. Set a seed (random_state=… or default_rng(…)) when results must be reproducible.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Market research" role="Survey analyst" title="Survey 1,000 people to describe millions" code={"panel = customers.groupby(\"region\").sample(frac=0.01, random_state=1)"} />
+  <UseCase industry="Big data" role="Data engineer" title="Explore a 1% sample of a huge table" code={"SELECT * FROM events TABLESAMPLE SYSTEM (1);"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Hold out a random test set" code={"test = df.sample(frac=0.2, random_state=42)\ntrain = df.drop(test.index)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. You make your sample 4× bigger. What happens to the standard error?" options={[
+  { text: "It halves", correct: true, why: "It's std ÷ √n, and √4 = 2." },
+  { text: "It becomes 4× smaller", why: "It shrinks with the square root of n." },
+  { text: "It doesn't change", why: "More data always narrows it." },
+]} />
+
+<Quiz q="2. A survey of 50,000 app users finds 90% love the app. What's the biggest worry?" options={[
+  { text: "Only people who use the app (and answer surveys) were asked", correct: true, why: "Selection bias: unhappy customers left or didn't answer." },
+  { text: "50,000 is too small", why: "The size is fine; the selection isn't." },
+]} />
+
+<Quiz q="3. Why does the central limit theorem matter?" options={[
+  { text: "Sample means are close to normal even when the data isn't", correct: true, why: "So normal-curve tools work for averages." },
+  { text: "It makes all data normal", why: "Individual values keep their shape; it's about means." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "orders.sample(n=30, random_state=1)\norders.groupby(\"city\").sample(n=10)", note: "Random and stratified samples." },
+  { label: "SQL", lang: "sql", code: "SELECT * FROM orders\nORDER BY RANDOM()\nLIMIT 30;", note: "Fine for small tables; big databases have TABLESAMPLE." },
+  { label: "Spreadsheet", lang: "text", code: "=RAND()   (in a helper column, then sort by it\n           and take the first 30 rows)", note: "Copy and paste as values first, or RAND() changes every time." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between standard deviation and standard error?" say="Spread of values vs spread of an estimate." check="A very common confusion.">
+    Standard deviation describes how spread out individual values are. Standard error describes how much an estimate, like a sample mean, would vary from sample to sample: std ÷ √n. More data doesn't change the std much, but it shrinks the standard error.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="You need customer satisfaction across 3 regions of very different sizes. How do you sample?" say="Stratified sampling, then weight." check="Designing a sample.">
+    Stratify by region so each region has enough responses to say something on its own, then weight the results by each region's share of customers when reporting the overall number. Sample at random within each region and track who doesn't respond.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your model was trained on last year's customers. Is that a random sample of next year's?" say="No: the population can shift." check="Thinking about what the sample represents.">
+    No. It's a sample of last year's population. If customers, prices or behavior change (data drift), the sample no longer represents who you'll predict for. Monitor input distributions over time and retrain on recent data.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="sampling" items={["How many people should we survey?", "Is this sample representative?", "Why did the survey get it wrong?", "Standard error vs standard deviation?"]} />
+
+</Section>
+
+<Summary title="Sampling in four lines">
+
+- A sample is the part of the population you measure; pick it at random.
+- Sample estimates vary: that's sampling error, measured by the standard error (std ÷ √n).
+- Bigger samples reduce random error but never fix bias.
+- Sample means are nearly normal (central limit theorem), which powers intervals and tests.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["population", "Everything you want to learn about."],
+  ["sample", "The part you actually measure."],
+  ["sampling error", "The difference between a sample's estimate and the truth, due to chance."],
+  ["standard error", "How much an estimate varies between samples: std ÷ √n for a mean."],
+  ["selection bias", "A sample that systematically differs from the population."],
+]} />

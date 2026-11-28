@@ -4,17 +4,11 @@
  * saves printed output to charts-outputs.json and charts as PNGs under public/lesson-charts/.
  */
 import OUT from "./charts-outputs.json";
-
-export interface ChartSnippet { code: string; output: string; images: string[] }
-export interface ChartPattern { name: string; why: string; s: ChartSnippet }
-interface Src { main?: string; whys?: string[]; patterns: { name: string; why: string; code: string }[]; challenge?: { text: string; solution: string } }
-
-const out = OUT as Record<string, { text: string; images: string[] }>;
-const snip = (id: string, code: string): ChartSnippet => ({ code, output: out[id]?.text ?? "", images: out[id]?.images ?? [] });
+import { buildTopics, type Outputs, type SnippetSource } from "./snippets";
 
 const CITY_DATA = 'cities = ["London", "New York", "Tokyo"]\nrevenue = [420, 390, 195]';
 
-export const CHART_SOURCES: Record<string, Src> = {
+export const CHART_SOURCES: Record<string, SnippetSource> = {
   choosing: {
     patterns: [
       { name: "Compare → bar", why: "Comparing amounts between groups: bar lengths are easy to compare.", code: `import matplotlib.pyplot as plt\n${CITY_DATA}\n\nfig, ax = plt.subplots(figsize=(5, 3))\nax.bar(cities, revenue, color="#2456d6")\nax.set_title("Revenue by city ($)")\nplt.show()` },
@@ -103,9 +97,4 @@ export const CHART_SOURCES: Record<string, Src> = {
   },
 };
 
-export const CH = Object.fromEntries(Object.entries(CHART_SOURCES).map(([id, t]) => [id, {
-  main: t.main ? snip(`${id}.main`, t.main) : null,
-  whys: t.whys ?? [],
-  patterns: t.patterns.map((p, i) => ({ name: p.name, why: p.why, s: snip(`${id}.p${i}`, p.code) })),
-  challenge: t.challenge ? { ...t.challenge, output: out[`${id}.challenge`]?.text ?? "" } : null,
-}])) as Record<string, { main: ChartSnippet | null; whys: string[]; patterns: ChartPattern[]; challenge: { text: string; solution: string; output: string } | null }>;
+export const CH = buildTopics(CHART_SOURCES, OUT as Outputs);

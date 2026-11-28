@@ -1,0 +1,156 @@
+---
+title: "Distributions: the shape of your data"
+description: "Learn distributions from zero: histograms, skew, percentiles, and why the mean and median can disagree. Explore 600 real-looking coffee orders and run the code in your browser."
+minutes: 13
+level: Beginner
+prereqs: ["basics/averages-and-the-median", "basics/spread-and-outliers", "pandas/dataframes"]
+---
+import { Section, Why, Deeper, Code, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { DistributionLab } from "../../../components/islands/StatsWidgets.tsx";
+import { ST } from "../../../data/statistics";
+import { distributionsSteps } from "../../../data/animations/stats";
+import { F } from "../../../lib/statlab";
+export const t = ST.distributions;
+
+<Why>before you average, compare or model anything, you need to know how the values are spread. A single number like "the average order is ${F.amountMean}" can hide that most orders are much smaller. Every analysis starts by looking at the distribution.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **distribution** describes how often each value (or range of values) appears. Maya's coffee chain has 600 orders this month. Most are a drink or two, around $5–$8, but {F.bigOrders} big office orders run from $30 to over $100. The mean is **${F.amountMean}**, but the median, the middle order, is only **${F.amountMedian}**.
+
+<StepAnimation client:idle steps={distributionsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to describe a distribution">
+
+<OrderSteps steps={[
+  ["Look at it", "Draw a histogram: split the values into ranges (bins) and count how many fall in each."],
+  ["Center", "Where is the middle? Mean (average) and median (middle value)."],
+  ["Spread", "How far apart are values? Standard deviation, range, and the quartiles."],
+  ["Shape", "Symmetric (bell-shaped) or skewed, with a long tail on one side?"],
+  ["Unusual values", "Outliers: values far from the rest. Find out why before removing them."],
+]} />
+
+**Try it.** Switch between amounts and wait times, then add one extreme value and watch which number moves.
+
+<DistributionLab client:visible />
+
+<Deeper summary="Go deeper: right skew, left skew">
+
+**Right-skewed** (a long tail to the right) is very common in business data: order amounts, incomes, house prices, time on a website. There, mean > median. **Left-skewed** data has a tail to the left, like exam scores on an easy test (most score high). In a symmetric distribution, mean ≈ median. Quick rule: the mean is pulled toward the tail.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change &quot;amount&quot; to &quot;wait_min&quot; to summarize wait times." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: distributions" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Reporting only the mean of skewed data.">
+"The average order is ${F.amountMean}" sounds typical, but most orders are below it. For skewed data, report the median too, or instead.
+</Mistake>
+
+<Mistake title="2. Deleting outliers because they're inconvenient.">
+The big office orders are real customers and a big part of revenue. Remove values only when they're errors (a typo, a test order), and say so.
+</Mistake>
+
+<Mistake title="3. Trusting a histogram with one bin setting.">
+Too few bins hide the shape; too many make noise. Try two or three bin widths before you describe the shape.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data analyst" title="Typical basket size" code={"orders[\"amount\"].describe()\norders[\"amount\"].median()"} />
+  <UseCase industry="Tech" role="Product analyst" title="Page load times (report the 90th percentile)" code={"loads[\"ms\"].quantile([0.5, 0.9, 0.99])"} />
+  <UseCase industry="Finance" role="Risk analyst" title="Spot unusual transactions" code={"tx[tx[\"amount\"] > tx[\"amount\"].quantile(0.999)]"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Order amounts have a long tail to the right. Which is usually bigger?" options={[
+  { text: "The mean", correct: true, why: "The few large values pull the mean toward the tail; the median stays with the typical order." },
+  { text: "The median", why: "That's left-skewed data. Here the tail is on the right." },
+  { text: "They're always equal", why: "Only for symmetric data." },
+]} />
+
+<Quiz q="2. What does the 90th percentile of page load time tell you?" options={[
+  { text: "90% of loads were this fast or faster", correct: true, why: "Percentiles describe the share of values below a point." },
+  { text: "The load time of 90 pages", why: "Percentiles are about shares, not counts." },
+]} />
+
+<Quiz q="3. Which summary is least affected by one huge value?" options={[
+  { text: "Median", correct: true, why: "It only depends on the middle value's position." },
+  { text: "Mean", why: "Every value counts in the mean, so one huge value moves it." },
+  { text: "Standard deviation", why: "It squares distances, so one huge value inflates it a lot." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "orders[\"amount\"].describe()\norders[\"amount\"].plot.hist(bins=20)", note: "Summary and histogram in two lines." },
+  { label: "SQL", lang: "sql", code: "SELECT AVG(amount),\n       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount) AS median\nFROM orders;", note: "PostgreSQL and SQL Server have percentile functions. SQLite needs a workaround." },
+  { label: "Spreadsheet", lang: "text", code: "=AVERAGE(C2:C601)\n=MEDIAN(C2:C601)\n=PERCENTILE.INC(C2:C601, 0.9)", note: "Insert → Chart → Histogram draws the shape." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="When would you report the median instead of the mean?" say="Skew and outliers." check="Knowing which summary fits the data.">
+    When the data is skewed or has outliers: incomes, house prices, order values, response times. The median shows the typical value; the mean gets pulled by the tail. Often I report both, because the gap between them is itself informative.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Average order value jumped 20% this week, but the number of orders didn't change. What do you check?" say="Look at the distribution, not just the mean." check="Not trusting one number.">
+    First the distribution: did a few very large orders arrive (a wholesale customer, a data error such as an extra zero), or did typical orders grow? I'd compare the median and percentiles with last week, list the largest orders, and check for duplicates or test orders.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Two stores have the same mean sale. Are they similar?" say="Same center, maybe very different spread and shape." check="Thinking beyond averages.">
+    Not necessarily. One store might sell steady $10 orders, the other a mix of $2 coffees and $200 catering orders. Compare the spread (std, quartiles) and draw both histograms.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="distributions" items={["What does this data look like?", "Is the average misleading here?", "How would you summarize response times?", "Why is the mean so much higher than the median?"]} />
+
+</Section>
+
+<Summary title="Distributions in four lines">
+
+- A distribution shows how values are spread; a histogram draws it.
+- Describe it by center (mean, median), spread (std, quartiles) and shape (symmetric or skewed).
+- Skewed data pulls the mean toward its tail: report the median too.
+- Investigate outliers before removing them.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["distribution", "How often each value or range of values appears."],
+  ["histogram", "Bars that count values in equal ranges (bins)."],
+  ["skew", "A long tail on one side. Right-skewed: mean above median."],
+  ["percentile", "The value below which a given share of the data falls."],
+  ["outlier", "A value far from the rest."],
+]} />

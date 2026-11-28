@@ -491,3 +491,103 @@ test.describe("Charts & storytelling topics", () => {
     await expect(story.locator(".ms-title")).toContainText("Tokyo sells less than half of London");
   });
 });
+
+test.describe("Statistics topics", () => {
+  test.setTimeout(120_000);
+  for (const slug of ["distributions", "the-normal-curve", "sampling", "confidence-intervals", "correlation-vs-causation", "hypothesis-tests", "a-b-tests"]) {
+    test(`stats topic "${slug}" loads, animates and runs (or explains a failed download)`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/stats/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
+      for (const src of await page.locator("#patterns img").evaluateAll((els) => els.map((e) => e.getAttribute("src")!))) {
+        const res = await page.request.get(src);
+        expect(res.status(), src).toBe(200);
+      }
+      // The widget hydrates without errors and fits the screen.
+      const widget = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+      await widget.scrollIntoViewIfNeeded();
+      await expect(widget).not.toHaveAttribute("ssr", "");
+      await noSideScroll(page);
+      await pyReady(page);
+      await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).click();
+      if (slug === "a-b-tests") {
+        // Plain Python: runs everywhere, so check the real output.
+        await expect(page.locator("#code .py-out pre")).toContainText("B wins", { timeout: 60_000 });
+      } else {
+        const outcome = page.locator("#code .py-out pre, #code .isl-error:has-text(\"Couldn't download\")");
+        await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
+        await expect(page.locator("#code .py-out", { hasText: "Failed to load" })).toHaveCount(0);
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("widgets respond to input", async ({ page }) => {
+    await page.goto("/topics/stats/distributions/");
+    let w = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+    await w.scrollIntoViewIfNeeded();
+    await expect(w).not.toHaveAttribute("ssr", "");
+    await expect(w.locator(".db-tile").first()).toContainText("$9.06");
+    await w.getByLabel("Add one $500 order").check();
+    await expect(w.locator(".db-tile").first()).toContainText("$9.87");
+    await w.getByRole("button", { name: "Wait time" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("4.10 min");
+
+    await page.goto("/topics/stats/the-normal-curve/");
+    w = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+    await w.scrollIntoViewIfNeeded();
+    await expect(w).not.toHaveAttribute("ssr", "");
+    await expect(w.locator(".db-tile").nth(1)).toContainText("94.9%");
+    const slider = w.getByRole("slider");
+    await slider.focus();
+    for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
+    await expect(w.locator(".st-slider")).toContainText("7.0 minutes");
+    await expect(w.locator(".db-tile").first()).toContainText("2.52");
+
+    await page.goto("/topics/stats/sampling/");
+    w = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+    await w.scrollIntoViewIfNeeded();
+    await expect(w).not.toHaveAttribute("ssr", "");
+    await w.getByRole("button", { name: "Draw 100 samples" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("100");
+
+    await page.goto("/topics/stats/confidence-intervals/");
+    w = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+    await w.scrollIntoViewIfNeeded();
+    await expect(w).not.toHaveAttribute("ssr", "");
+    await w.getByRole("button", { name: "Draw 20 new samples" }).click();
+    await expect(w.locator(".cp-verdict")).toContainText("of 40");
+
+    await page.goto("/topics/stats/correlation-vs-causation/");
+    w = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+    await w.scrollIntoViewIfNeeded();
+    await expect(w).not.toHaveAttribute("ssr", "");
+    await w.getByRole("combobox").selectOption("iced-park");
+    await expect(w.locator(".ms-title")).toContainText("r = 0.77");
+    await expect(w.locator(".cp-verdict")).toContainText("Not causal");
+
+    await page.goto("/topics/stats/hypothesis-tests/");
+    w = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+    await w.scrollIntoViewIfNeeded();
+    await expect(w).not.toHaveAttribute("ssr", "");
+    await w.getByRole("button", { name: "Shuffle 1,000 times" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("1,000");
+
+    await page.goto("/topics/stats/a-b-tests/");
+    w = page.locator('astro-island[component-url*="StatsWidgets"]').first();
+    await w.scrollIntoViewIfNeeded();
+    await expect(w).not.toHaveAttribute("ssr", "");
+    await expect(w.locator(".cp-verdict")).toContainText("B wins");
+    await w.getByRole("group", { name: /B:/ }).getByLabel("Orders").fill("110");
+    await expect(w.locator(".cp-verdict")).toContainText("No clear winner yet");
+  });
+});

@@ -13,12 +13,12 @@ export interface RunResult {
 }
 
 /** Packages the lessons use that need a download the first time. */
-const HEAVY = [["pandas", "pandas"], ["numpy", "NumPy"], ["matplotlib", "matplotlib"], ["seaborn", "seaborn"]] as const;
+const HEAVY = [["pandas", "pandas"], ["numpy", "NumPy"], ["matplotlib", "matplotlib"], ["seaborn", "seaborn"], ["scipy", "SciPy"]] as const;
 const importsOf = (code: string) => HEAVY.filter(([mod]) => new RegExp(`^\\s*(import|from)\\s+${mod}\\b`, "m").test(code));
 /** Display names of heavy packages the code imports (for messages). */
 export const packagesIn = (code: string): string[] => importsOf(code).map(([, name]) => name);
-/** Pyodide package names the code imports (pandas needs numpy too; seaborn needs pandas and matplotlib). */
-const NEEDS: Record<string, string[]> = { pandas: ["pandas", "numpy"], numpy: ["numpy"], matplotlib: ["matplotlib"], seaborn: ["pandas", "numpy", "matplotlib"] };
+/** Pyodide package names the code imports (pandas needs numpy too; seaborn needs pandas and matplotlib; SciPy needs NumPy). */
+const NEEDS: Record<string, string[]> = { pandas: ["pandas", "numpy"], numpy: ["numpy"], matplotlib: ["matplotlib"], seaborn: ["pandas", "numpy", "matplotlib"], scipy: ["scipy", "numpy"] };
 const pyodidePackages = (code: string): string[] => [...new Set(importsOf(code).flatMap(([mod]) => NEEDS[mod]))];
 
 let worker: Worker | null = null;

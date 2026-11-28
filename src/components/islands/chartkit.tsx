@@ -135,3 +135,84 @@ export function TableToggle({ head, rows }: { head: string[]; rows: (string | nu
     </div>
   );
 }
+
+/** Nice ticks across [lo, hi] (for a continuous x-axis). */
+export function ticksFor(lo: number, hi: number, maxTicks = 6): number[] {
+  const raw = (hi - lo) / maxTicks, p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw)!;
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6);
+  return out;
+}
+
+export interface Bin { lo: number; hi: number; count: number }
+export interface Marker { x: number; label: string; tone?: "c2" | "ink" }
+/**
+ * A histogram on a continuous x-axis, with optional vertical markers (mean, median, an observed value…).
+ * `hot` picks bins to draw in the second color (for example "at least as extreme as observed").
+ */
+export function Histogram({ bins, fmtX, label, markers = [], hot, unit = "values", empty }: { bins: Bin[]; fmtX: (v: number) => string; label: string; markers?: Marker[]; hot?: (b: Bin) => boolean; unit?: string; empty?: string }) {
+  const [hover, setHover] = useState<Bin | null>(null);
+  const lo = bins[0].lo, hi = bins[bins.length - 1].hi;
+  const maxC = Math.max(1, ...bins.map((b) => b.count));
+  const { max } = niceScale(0, maxC < 5 ? 5 : maxC);
+  const y = yScale(0, max);
+  const x = (v: number) => PAD.l + ((v - lo) / (hi - lo)) * (W - PAD.l - PAD.r);
+  const base = H - PAD.b;
+  const total = bins.reduce((a, b) => a + b.count, 0);
+  return (
+    <div class="ck">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+        <YAxis min={0} max={max} fmt={(v) => String(v)} />
+        {ticksFor(lo, hi).map((t) => <text x={x(t)} y={base + 20} text-anchor="middle" class="cp-tick">{fmtX(t)}</text>)}
+        {bins.map((b) => {
+          const x0 = x(b.lo) + 1, w = Math.max(1, x(b.hi) - x(b.lo) - 2);
+          return (
+            <g class="cp-hit" tabIndex={b.count ? 0 : -1} aria-label={`${fmtX(b.lo)} to ${fmtX(b.hi)}: ${b.count} ${unit}`} onPointerEnter={() => setHover(b)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(b)} onBlur={() => setHover(null)}>
+              <rect x={x0} y={PAD.t} width={w} height={base - PAD.t} fill="transparent" />
+              {b.count > 0 && <path d={barPath(x0, w, y(b.count), base)} class={`ck-bar ${hot?.(b) ? "ck-c2" : "ck-c1"}`} />}
+            </g>
+          );
+        })}
+        {markers.filter((m) => m.x >= lo && m.x <= hi).map((m, i) => (
+          <g class="ck-marker">
+            <line x1={x(m.x)} x2={x(m.x)} y1={PAD.t + 4} y2={base} class={`ck-mline ck-m-${m.tone ?? "ink"}`} />
+            <text x={x(m.x) + (x(m.x) > W - 140 ? -6 : 6)} y={PAD.t + 12 + i * 16} text-anchor={x(m.x) > W - 140 ? "end" : "start"} class="cp-label ck-mtext">{m.label}</text>
+          </g>
+        ))}
+        {total === 0 && empty && <text x={(W + PAD.l) / 2} y={H / 2} text-anchor="middle" class="cp-tick">{empty}</text>}
+      </svg>
+      <p class="cp-tip" aria-live="polite">{hover ? <><b>{fmtX(hover.lo)} to {fmtX(hover.hi)}</b>: {hover.count} {unit}</> : "Hover over or tab to a bar to see its count."}</p>
+    </div>
+  );
+}
+
+export interface Point { x: number; y: number; label: string }
+/** A scatter plot with ≥8px dots, a hover/focus readout and axis titles. */
+export function ScatterChart({ points, xTitle, yTitle, label, fmtX = String, fmtY = String }: { points: Point[]; xTitle: string; yTitle: string; label: string; fmtX?: (v: number) => string; fmtY?: (v: number) => string }) {
+  const [hover, setHover] = useState<Point | null>(null);
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+  const xt = ticksFor(Math.min(...xs), Math.max(...xs), 5), yt = ticksFor(Math.min(...ys), Math.max(...ys), 5);
+  const xStep = xt[1] - xt[0], yStep = yt[1] - yt[0];
+  const x0 = Math.min(xt[0], Math.min(...xs)) - xStep * 0.3, x1 = Math.max(xt[xt.length - 1], Math.max(...xs)) + xStep * 0.3;
+  const y0 = Math.min(yt[0], Math.min(...ys)) - yStep * 0.3, y1 = Math.max(yt[yt.length - 1], Math.max(...ys)) + yStep * 0.3;
+  const L = PAD.l + 8, B = H - PAD.b - 8;
+  const px = (v: number) => L + ((v - x0) / (x1 - x0)) * (W - L - PAD.r);
+  const py = (v: number) => PAD.t + (1 - (v - y0) / (y1 - y0)) * (B - PAD.t);
+  return (
+    <div class="ck">
+      <svg viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label={label}>
+        {yt.map((t) => <g><line x1={L} x2={W - PAD.r} y1={py(t)} y2={py(t)} class="cp-grid" /><text x={L - 8} y={py(t) + 4} text-anchor="end" class="cp-tick">{fmtY(t)}</text></g>)}
+        {xt.map((t) => <text x={px(t)} y={B + 22} text-anchor="middle" class="cp-tick">{fmtX(t)}</text>)}
+        <line x1={L} x2={W - PAD.r} y1={B} y2={B} class="cp-base" />
+        <text x={(L + W - PAD.r) / 2} y={H + 10} text-anchor="middle" class="cp-tick ck-axis-title">{xTitle}</text>
+        <text x={12} y={PAD.t - 4} class="cp-tick ck-axis-title">{yTitle}</text>
+        {points.map((p) => (
+          <circle cx={px(p.x)} cy={py(p.y)} r={hover === p ? 7 : 5} class="ck-dot ck-c1 cp-hit" tabIndex={0} aria-label={`${p.label}: ${xTitle} ${fmtX(p.x)}, ${yTitle} ${fmtY(p.y)}`}
+            onPointerEnter={() => setHover(p)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(p)} onBlur={() => setHover(null)} />
+        ))}
+      </svg>
+      <p class="cp-tip" aria-live="polite">{hover ? <><b>{hover.label}</b>: {xTitle} {fmtX(hover.x)} · {yTitle} {fmtY(hover.y)}</> : "Hover over or tab to a dot to see its values."}</p>
+    </div>
+  );
+}

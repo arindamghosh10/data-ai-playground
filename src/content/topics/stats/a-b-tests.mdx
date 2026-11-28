@@ -1,0 +1,158 @@
+---
+title: "A/B tests: experiments that settle arguments"
+description: "Learn A/B testing from zero: randomization, conversion rates, the two-proportion z-test, sample size and the peeking trap. Use a live calculator and run the code in your browser."
+minutes: 15
+level: Intermediate
+prereqs: ["stats/hypothesis-tests", "stats/correlation-vs-causation"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ABCalculator } from "../../../components/islands/StatsWidgets.tsx";
+import { ST } from "../../../data/statistics";
+import { abSteps } from "../../../data/animations/stats";
+import { F } from "../../../lib/statlab";
+export const t = ST.ab;
+
+<Why>A/B tests are how tech companies decide almost everything: buttons, prices, emails, recommendations. They're the cleanest way to show cause and effect with data, and "how would you design an A/B test?" is one of the most common data interview questions.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya's app team adds a one-tap **"Order again"** button. Instead of arguing about it, they run an experiment: visitors are split at random. Version **A** (current) converts **{F.pa}%** of visitors into orders; version **B** (with the button) converts **{F.pb}%**, a relative lift of **{F.lift}%**. A test gives p = **{F.abP}**, and the 95% interval for the difference is **+{F.abLow} to +{F.abHigh} percentage points**. B wins.
+
+<StepAnimation client:idle steps={abSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to run an A/B test">
+
+<OrderSteps steps={[
+  ["Hypothesis", "\"The button will increase conversion.\" One change, one main metric."],
+  ["Sample size", "Decide in advance how many visitors you need (see the patterns): 4% → 5% needs about 6,746 per version."],
+  ["Randomize", "Assign each visitor to A or B at random, and keep them there."],
+  ["Run to the planned size", "Don't stop early because it looks good (see \"peeking\")."],
+  ["Analyze and decide", "Test the difference, report the interval, check guardrail metrics (like refunds), then ship or not."],
+]} />
+
+**Try it.** Change the numbers. What happens with fewer orders in B, or with 10× the visitors?
+
+<ABCalculator client:visible />
+
+<Deeper summary="Go deeper: guardrails, novelty and more">
+
+Track **guardrail metrics** that must not get worse (refunds, app crashes, load time). Watch for **novelty effects**: people click new things just because they're new, so check whether the effect holds after the first days. Make sure the split is really 50/50 (a big imbalance, called a sample ratio mismatch, signals a bug). And test for at least a full week, so weekdays and weekends are both included.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** This one uses plain Python, so it runs instantly.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change b_orders to 110 and see the verdict change." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: A/B test" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Peeking and stopping early.">
+Checking every day and stopping at the first p under 0.05 turned 1,000 tests with no real difference into 24.2% "winners"; checking once at the end gave 5.1%, as expected. Fix the sample size in advance, or use methods built for continuous monitoring (sequential testing).
+</Mistake>
+
+<Mistake title="2. Too small a test.">
+With B at 110 orders instead of 131, the difference isn't significant (p = 0.29). That doesn't mean the button doesn't work; the test may be too small to see a modest lift.
+</Mistake>
+
+<Mistake title="3. Changing many things at once.">
+A new button, new colors and a new price together tell you the bundle worked, not which part. Test one change, or use a design built for several factors.
+</Mistake>
+
+<Mistake title="4. Picking the metric after the results.">
+If "orders" didn't move but "clicks" did, it's tempting to switch. Choose the main metric before the test.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Product analyst" title="Checkout and pricing experiments" code={"orders_a, visitors_a, orders_b, visitors_b\n# → conversion, lift, p-value, 95% CI"} />
+  <UseCase industry="Marketing" role="Growth marketer" title="Email subject lines (open rate)" code={"stats.chi2_contingency([[opens_a, n_a - opens_a],\n                        [opens_b, n_b - opens_b]])"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Ship a new recommendation model" code={"# 10% of users get model B; compare clicks per user\nstats.ttest_ind(clicks_b, clicks_a, equal_var=False)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why assign visitors to A and B at random?" options={[
+  { text: "So the groups differ only in the change being tested", correct: true, why: "Randomization balances everything else, even things you can't measure." },
+  { text: "To make the test faster", why: "Randomization is about fairness of comparison, not speed." },
+]} />
+
+<Quiz q="2. B looks 30% better after one day (p = 0.04). Planned length: 2 weeks. What do you do?" options={[
+  { text: "Keep running to the planned size", correct: true, why: "Early results are noisy, and stopping at a good-looking moment inflates false wins." },
+  { text: "Stop and ship B", why: "That's peeking." },
+]} />
+
+<Quiz q="3. A conversion goes from 4.00% to 5.50%. What's the relative lift?" options={[
+  { text: "About +37.5%", correct: true, why: "(5.5 − 4.0) ÷ 4.0 = 0.375. The absolute change is 1.5 percentage points." },
+  { text: "+1.5%", why: "That's the absolute change, in percentage points." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "statsmodels", lang: "python", code: "from statsmodels.stats.proportion import proportions_ztest\nproportions_ztest([131, 96], [2380, 2400])", note: "The same two-proportion z-test in one call." },
+  { label: "SciPy", lang: "python", code: "from scipy import stats\nstats.chi2_contingency([[96, 2304], [131, 2249]], correction=False)", note: "Same p-value from the 2×2 table." },
+  { label: "SQL", lang: "sql", code: "SELECT variant,\n       COUNT(*) AS visitors,\n       SUM(ordered) AS orders,\n       AVG(ordered) AS conversion\nFROM experiment_users\nGROUP BY variant;", note: "Get the counts from the warehouse, then test them." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Design" level="Medium" q="How would you design an A/B test for a new checkout button?" say="Hypothesis, metric, size, randomization, duration, analysis, guardrails." check="End-to-end experiment design.">
+    State the hypothesis and one primary metric (conversion per visitor). Estimate the needed sample size from the baseline rate and the smallest lift worth detecting. Randomize by user, not by visit, run at least one full week and to the planned size, then compare with a two-proportion test and a confidence interval, and check guardrails like refunds and load time before shipping.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="The test shows B wins on mobile but loses on desktop. What now?" say="Segment results are noisy; was it planned?" check="Avoiding false discoveries in segments.">
+    Was the segment analysis planned? If not, it may be noise from slicing the data many ways. If there's a plausible reason (the button is easier to tap on phones), confirm it with a follow-up test targeted at each platform before shipping per-platform.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why might a winning A/B test not deliver the lift after launch?" say="Winner's curse, novelty, peeking, changing population." check="Experience with real experiments.">
+    Significant results tend to overestimate the effect (winner's curse), novelty fades, peeking may have produced a false win, and the launched population can differ from the test population (season, new markets). Holdout groups after launch help measure the real long-term effect.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="A/B testing" items={["How would you test this change?", "How long should the experiment run?", "How many users do we need?", "Can we stop the test early?"]} />
+
+</Section>
+
+<Summary title="A/B tests in four lines">
+
+- Randomly split users between A and B; change one thing; pick one main metric.
+- Size the test in advance and run it to that size: no peeking.
+- Compare rates with a two-proportion test; report the lift and its interval.
+- Check guardrails and novelty before you ship.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["A/B test", "A randomized experiment comparing two versions."],
+  ["conversion rate", "The share of visitors who take the action."],
+  ["lift", "The relative change: (B − A) ÷ A."],
+  ["peeking", "Checking results repeatedly and stopping early; inflates false wins."],
+  ["guardrail metric", "A metric that must not get worse."],
+]} />

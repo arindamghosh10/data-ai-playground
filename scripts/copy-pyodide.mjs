@@ -1,7 +1,7 @@
 // Copies the Pyodide runtime (Python compiled to WebAssembly) into public/pyodide so the site
 // serves it itself. Runs automatically before `dev` and `build`.
 //
-// It also tries to download the extra packages lessons use (numpy, pandas and their dependencies)
+// It also tries to download the extra packages lessons use (NumPy, pandas, matplotlib, SciPy and their dependencies)
 // from the official Pyodide CDN, so the live site can serve them too. If that download isn't
 // possible (no network), the site falls back to loading those packages from the CDN at run time.
 import { cpSync, mkdirSync, existsSync, statSync, writeFileSync, readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ for (const f of files) {
 console.log(`Pyodide runtime ready in public/pyodide (${files.length} files)`);
 
 // ---- Optional: self-host the packages lessons import ----
-const WANTED = ["numpy", "pandas", "matplotlib", "micropip"];
+const WANTED = ["numpy", "pandas", "matplotlib", "scipy", "micropip"];
 const lock = JSON.parse(readFileSync(join(src, "pyodide-lock.json"), "utf8"));
 const version = JSON.parse(readFileSync(join(src, "package.json"), "utf8")).version;
 const cdn = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`;

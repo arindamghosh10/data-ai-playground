@@ -22,26 +22,30 @@ for (const [id, t] of Object.entries(SOURCES) as [string, { main: string; patter
 writeFileSync(target, JSON.stringify(outputs, null, 2) + "\n");
 console.log(`Saved ${Object.keys(outputs).length} outputs to src/data/pandas-outputs.json`);
 
-// ---- Charts track: printed output + chart images ----
-const chartsTarget = join(root, "src", "data", "charts-outputs.json");
-if (!existsSync(chartsTarget)) writeFileSync(chartsTarget, "{}\n");
+// ---- Charts and Statistics tracks: printed output + chart images ----
+for (const f of ["charts-outputs.json", "stats-outputs.json"]) if (!existsSync(join(root, "src", "data", f))) writeFileSync(join(root, "src", "data", f), "{}\n");
 const imgDir = join(root, "public", "lesson-charts");
 mkdirSync(imgDir, { recursive: true });
-const { CHART_SOURCES } = await import("../src/data/charts.ts");
-const charts: Record<string, { text: string; images: string[] }> = {};
-const save = (id: string, code: string) => {
-  const r = runNativeCharts(code);
-  const files = r.images.map((b64, i) => {
-    const name = `${id}${r.images.length > 1 ? "-" + (i + 1) : ""}.png`;
-    writeFileSync(join(imgDir, name), Buffer.from(b64, "base64"));
-    return `/lesson-charts/${name}`;
-  });
-  charts[id] = { text: r.text, images: files };
+type Gen = Record<string, { text: string; images: string[] }>;
+const genAll = async (sources: Record<string, { main?: string; patterns: { code: string }[]; challenge?: { solution: string } }>, file: string) => {
+  const target = join(root, "src", "data", file);
+  const res: Gen = {};
+  const save = (id: string, code: string) => {
+    const r = runNativeCharts(code);
+    const files = r.images.map((b64, i) => {
+      const name = `${id}${r.images.length > 1 ? "-" + (i + 1) : ""}.png`;
+      writeFileSync(join(imgDir, name), Buffer.from(b64, "base64"));
+      return `/lesson-charts/${name}`;
+    });
+    res[id] = { text: r.text, images: files };
+  };
+  for (const [id, t] of Object.entries(sources)) {
+    if (t.main) save(`${id}.main`, t.main);
+    t.patterns.forEach((p, i) => save(`${id}.p${i}`, p.code));
+    if (t.challenge) save(`${id}.challenge`, t.challenge.solution);
+  }
+  writeFileSync(target, JSON.stringify(res, null, 2) + "\n");
+  console.log(`Saved ${Object.keys(res).length} outputs to src/data/${file} (charts in public/lesson-charts/)`);
 };
-for (const [id, t] of Object.entries(CHART_SOURCES) as [string, { main?: string; patterns: { code: string }[]; challenge?: { solution: string } }][]) {
-  if (t.main) save(`${id}.main`, t.main);
-  t.patterns.forEach((p, i) => save(`${id}.p${i}`, p.code));
-  if (t.challenge) save(`${id}.challenge`, t.challenge.solution);
-}
-writeFileSync(chartsTarget, JSON.stringify(charts, null, 2) + "\n");
-console.log(`Saved ${Object.keys(charts).length} chart outputs and their images to public/lesson-charts/`);
+await genAll((await import("../src/data/charts.ts")).CHART_SOURCES, "charts-outputs.json");
+await genAll((await import("../src/data/statistics.ts")).STATS_SOURCES, "stats-outputs.json");

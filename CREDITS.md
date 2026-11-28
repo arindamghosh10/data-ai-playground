@@ -11,6 +11,7 @@
 | [NumPy](https://numpy.org) | Arrays, in the pandas & NumPy track | BSD 3-Clause |
 | [pandas](https://pandas.pydata.org) | DataFrames, in the pandas & NumPy track | BSD 3-Clause |
 | [matplotlib](https://matplotlib.org) | Charts in Python lessons (runs in the browser) | Matplotlib License (PSF-based, BSD-compatible) |
+| [SciPy](https://scipy.org) | Statistics lessons (tests, distributions); loads in the browser when a lesson imports it | BSD 3-Clause |
 | [seaborn](https://seaborn.pydata.org) | Statistical charts (wheel served by this site) | BSD 3-Clause |
 | [Plotly](https://plotly.com/python/) | Taught in the Plotly lesson; examples checked in tests (not shipped to the browser) | MIT |
 | [python-dateutil](https://github.com/dateutil/dateutil), [pytz](https://pythonhosted.org/pytz/), [six](https://github.com/benjaminp/six) | Used by pandas | Apache 2.0 / BSD, MIT, MIT |
