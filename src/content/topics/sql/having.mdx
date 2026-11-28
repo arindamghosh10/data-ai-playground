@@ -1,0 +1,182 @@
+---
+title: "HAVING: filter groups after GROUP BY"
+description: "Learn SQL HAVING from zero: keep only the groups whose totals pass a test, and when to use WHERE instead. With an animation, code you can run and interview questions."
+minutes: 12
+level: Beginner
+prereqs: ["sql/where", "sql/group-by"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { ORDERS_SETUP } from "../../../data/datasets";
+import { havingSteps } from "../../../data/animations/sql";
+
+<Why>"customers who spent over $1,000", "products with fewer than 10 sales", "cities with more than 3 stores": whenever the test is about a total or a count, you need HAVING.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+From the GROUP BY topic you know the total sales per city:
+
+<DataTable columns={["city", "total"]} rows={[["London", 290], ["New York", 280], ["Tokyo", 100]]} />
+
+Maya now asks: **"Which cities sold more than $150?"** WHERE can't do this, because WHERE looks at single orders, and no single order is a city's total. HAVING tests the **groups** after they're made:
+
+<Code code={"SELECT city, SUM(amount) AS total\nFROM orders\nGROUP BY city\nHAVING SUM(amount) > 150;"} />
+
+Answer: London ($290) and New York ($280). Tokyo ($100) is left out.
+
+<StepAnimation client:idle steps={havingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How the database runs it">
+
+<OrderSteps steps={[
+  ["FROM", "Open the orders table."],
+  ["WHERE", "Remove single rows (optional)."],
+  ["GROUP BY", "Make one group per city and calculate the totals."],
+  ["HAVING", "Remove whole groups whose total fails the test."],
+  ["SELECT", "Pick the columns to show."],
+  ["ORDER BY", "Sort the groups that are left."],
+]} />
+
+The rule of thumb: **WHERE filters rows, HAVING filters groups.** If your test uses SUM, COUNT, AVG, MAX or MIN, it belongs in HAVING.
+
+<Deeper summary="Go deeper: can I use HAVING without GROUP BY?">
+
+Yes, though it's rare. The whole table is then treated as one group. `SELECT SUM(amount) FROM orders HAVING SUM(amount) > 500` returns one row ($670) if the test passes, and no rows if it doesn't.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={[
+  { code: "SELECT city, SUM(amount) AS coffee_sales", why: "Show each city and its total." },
+  { code: "FROM orders", why: "Read Maya's orders." },
+  { code: "WHERE product = 'Coffee'", why: "First remove single rows: only coffee orders count." },
+  { code: "GROUP BY city", why: "Then make one group per city from what's left." },
+  { code: "HAVING SUM(amount) > 100;", why: "Finally keep only the groups whose coffee total is over $100." },
+]} />
+
+**Now try it yourself.** Change the number in HAVING, or change SUM to COUNT(*).
+
+<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT city, SUM(amount) AS coffee_sales\nFROM orders\nWHERE product = 'Coffee'\nGROUP BY city\nHAVING SUM(amount) > 100;"} hint="Remove the WHERE line and see how the totals change. Then try HAVING COUNT(*) >= 3." label="SQL editor for HAVING" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={ORDERS_SETUP} patterns={[
+  { name: "Total over a limit", why: "Keep groups whose sum passes a test.", query: "SELECT city, SUM(amount) AS total\nFROM orders\nGROUP BY city\nHAVING SUM(amount) > 150;" },
+  { name: "Enough rows", why: "Keep groups with at least 5 rows.", query: "SELECT product, COUNT(*) AS orders\nFROM orders\nGROUP BY product\nHAVING COUNT(*) >= 5;" },
+  { name: "Average test", why: "Keep cities whose average order is over $90.", query: "SELECT city, ROUND(AVG(amount), 1) AS avg_order\nFROM orders\nGROUP BY city\nHAVING AVG(amount) > 90;" },
+  { name: "WHERE and HAVING", why: "WHERE filters rows first, HAVING filters groups after.", query: "SELECT city, SUM(amount) AS coffee_sales\nFROM orders\nWHERE product = 'Coffee'\nGROUP BY city\nHAVING SUM(amount) > 100;" },
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Putting a total test in WHERE." bad={"SELECT city, SUM(amount)\nFROM orders\nWHERE SUM(amount) > 150\nGROUP BY city;"} good={"SELECT city, SUM(amount)\nFROM orders\nGROUP BY city\nHAVING SUM(amount) > 150;"}>
+WHERE runs before the groups exist. The database stops with an error such as "misuse of aggregate".
+</Mistake>
+
+<Mistake title="2. Putting a row test in HAVING." badLabel="✗ Works, but slow" bad={"SELECT city, SUM(amount)\nFROM orders\nGROUP BY city\nHAVING city <> 'Tokyo';"} good={"SELECT city, SUM(amount)\nFROM orders\nWHERE city <> 'Tokyo'\nGROUP BY city;"}>
+It gives the right answer, but the database builds every group first and throws some away. Filtering early with WHERE is clearer, and on big tables it's often faster.
+</Mistake>
+
+<Mistake title="3. Using a SELECT alias in HAVING.">
+`HAVING total > 150` works in some databases (MySQL, SQLite) but not in others, such as PostgreSQL and SQL Server. Repeating the expression, `HAVING SUM(amount) > 150`, works everywhere.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="VIP customers: spent over $1,000" code={"SELECT customer_id, SUM(total)\nFROM orders\nGROUP BY customer_id\nHAVING SUM(total) > 1000;"} />
+  <UseCase industry="Data quality" role="Data engineer" title="Find duplicate emails" code={"SELECT email, COUNT(*)\nFROM users\nGROUP BY email\nHAVING COUNT(*) > 1;"} note="One of the most common checks in real pipelines." />
+  <UseCase industry="Retail" role="Category manager" title="Products that barely sell" code={"SELECT product_id, COUNT(*)\nFROM sales\nGROUP BY product_id\nHAVING COUNT(*) < 10;"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Keep users with enough history" code={"SELECT user_id\nFROM events\nGROUP BY user_id\nHAVING COUNT(*) >= 30;"} note="Users with very little data make a model's predictions noisy." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which product has at least 5 orders?" options={[
+  { text: "Coffee", correct: true, why: "Coffee has 5 orders; Tea has 3." },
+  { text: "Tea", why: "Tea has only 3 orders." },
+  { text: "Both", why: "Tea has only 3." },
+]} />
+
+<Quiz q="2. You want orders <b>over $50</b>, then only cities whose total of those orders is <b>over $200</b>. Where does each test go?" options={[
+  { text: "Both in WHERE", why: "WHERE can't see totals." },
+  { text: "amount &gt; 50 in WHERE; SUM(amount) &gt; 200 in HAVING", correct: true, why: "Row test in WHERE, group test in HAVING." },
+  { text: "Both in HAVING", why: "It would work for the SUM, but amount > 50 is a test on single rows." },
+]} />
+
+<Quiz q="3. How many cities does <code>HAVING SUM(amount) &gt; 150</code> keep?" options={[
+  { text: "1", why: "Both London ($290) and New York ($280) pass." },
+  { text: "2", correct: true, why: "London and New York. Tokyo has only $100." },
+  { text: "3", why: "Tokyo's total is $100." },
+]} />
+
+**Challenge:** find cities with **more than 2 orders**. (Answer: London and New York.)
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "SELECT city, SUM(amount) AS total\nFROM orders\nGROUP BY city\nHAVING SUM(amount) > 150;", note: "One query does the grouping and the filtering." },
+  { label: "pandas", lang: "python", code: "totals = orders.groupby(\"city\")[\"amount\"].sum()\ntotals[totals > 150]", note: "pandas has no HAVING: group first, then filter the result." },
+  { label: "PySpark", lang: "python", code: "from pyspark.sql import functions as F\n\n(orders.groupBy(\"city\")\n       .agg(F.sum(\"amount\").alias(\"total\"))\n       .filter(F.col(\"total\") > 150))", note: "Same as pandas: aggregate, then filter." },
+  { label: "Excel", lang: "text", code: "PivotTable (Rows: city, Values: Sum of amount)\n→ Row Labels filter → Value Filters → Greater Than → 150", note: "Value filters on a pivot table are HAVING." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between WHERE and HAVING?" say="&quot;WHERE filters rows before grouping, HAVING filters groups after.&quot; Then one example each." check="The most-asked SQL concept question.">
+    WHERE tests single rows before GROUP BY, for example `WHERE product = 'Coffee'`. HAVING tests groups after GROUP BY and can use aggregates, for example `HAVING SUM(amount) > 150`.
+  </InterviewQ>
+  <InterviewQ type="Write the query" level="Easy" q="Find emails that appear more than once in a users table." say="Group by the column that should be unique, then count." check="A classic data-quality question.">
+    <Code code={"SELECT email, COUNT(*) AS times\nFROM users\nGROUP BY email\nHAVING COUNT(*) > 1;"} />
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="What does this return on Maya's data?<br/><code>SELECT city FROM orders WHERE amount &gt; 60 GROUP BY city HAVING COUNT(*) &gt;= 2;</code>" say="Apply WHERE first, then count per city." check="Combining WHERE and HAVING correctly.">
+    Orders over $60: #1, #2, #4, #5, #7. New York has 3 of them, London 2, Tokyo 0. Result: **London and New York**.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Medium" q="Why does this fail?<br/><code>SELECT city, SUM(amount) FROM orders WHERE SUM(amount) &gt; 150 GROUP BY city;</code>" say="Point to the order SQL runs in." check="Understanding the logical order.">
+    WHERE runs before GROUP BY, so totals don't exist yet. Move the test to `HAVING SUM(amount) > 150`.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Hard" q="Find customers who ordered in at least 3 different months this year." say="Clarify how months are stored, then use COUNT(DISTINCT ...)." check="Combining HAVING with COUNT(DISTINCT).">
+    <Code code={"SELECT customer_id\nFROM orders\nWHERE order_date >= '2026-01-01'\nGROUP BY customer_id\nHAVING COUNT(DISTINCT strftime('%m', order_date)) >= 3;"} />
+    The month function differs by database: `strftime` in SQLite, `EXTRACT(MONTH FROM order_date)` in PostgreSQL, `MONTH(order_date)` in MySQL and SQL Server.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="HAVING" items={["Which customers spent more than $1,000?", "Find duplicate records", "Products with fewer than 10 sales", "Departments with more than 5 employees"]} />
+
+</Section>
+
+<Summary title="HAVING in four lines">
+
+- HAVING filters **groups** after GROUP BY; WHERE filters **rows** before it.
+- Tests with SUM, COUNT, AVG, MAX or MIN go in HAVING.
+- You can use both in one query: WHERE first, then GROUP BY, then HAVING.
+- Repeat the aggregate in HAVING (`HAVING SUM(amount) > 150`) for code that works everywhere.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["HAVING", "A filter on groups, run after GROUP BY."],
+  ["aggregate", "A function that turns many values into one: SUM, COUNT, AVG, MAX, MIN."],
+  ["duplicate", "A value that appears more than once where it should be unique."],
+]} />

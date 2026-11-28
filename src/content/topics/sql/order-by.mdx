@@ -1,0 +1,178 @@
+---
+title: "ORDER BY & LIMIT: sort and keep the top rows"
+description: "Learn SQL ORDER BY and LIMIT from zero: sort results, sort by several columns, find the top N and page through results. With an animation, code you can run and interview questions."
+minutes: 12
+level: Beginner
+prereqs: ["sql/select", "sql/where"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { orders, orderCells, ORDER_COLUMNS, ORDERS_SETUP } from "../../../data/datasets";
+import { orderBySteps } from "../../../data/animations/sql";
+
+<Why>"top 10 products", "latest 20 sign-ups", "slowest pages on our site": rankings are everywhere in data work, and every one of them is ORDER BY plus LIMIT.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya asks: **"What were my 3 biggest orders?"** Here's the table as it's stored:
+
+<DataTable caption="The orders table" columns={ORDER_COLUMNS} rows={orders.map(orderCells)} />
+
+Two steps answer her: **sort** the rows from biggest to smallest amount, then **keep the first 3**.
+
+<Code code={"SELECT *\nFROM orders\nORDER BY amount DESC\nLIMIT 3;"} />
+
+Answer: #5 ($160), #1 ($120), #4 ($90).
+
+<StepAnimation client:idle steps={orderBySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How the database runs it">
+
+<OrderSteps steps={[
+  ["FROM", "Open the table."],
+  ["WHERE", "Remove rows you don't want (optional)."],
+  ["SELECT", "Pick the columns."],
+  ["ORDER BY", "Sort what's left."],
+  ["LIMIT", "Keep only the first N rows."],
+]} />
+
+`ASC` (ascending, smallest first) is the default. `DESC` means descending, biggest first. Text sorts alphabetically and dates sort oldest first with ASC.
+
+<Deeper summary="Go deeper: without ORDER BY, what order do rows come back in?">
+
+**No guaranteed order.** The database returns rows in whatever order is fastest, and that can change between runs, after an update, or on a bigger table. If order matters, always write ORDER BY.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={[
+  { code: "SELECT order_id, city, amount", why: "The columns to show." },
+  { code: "FROM orders", why: "The table to read." },
+  { code: "ORDER BY city ASC, amount DESC", why: "Sort by city A to Z first. Inside each city, sort by amount, biggest first." },
+  { code: "LIMIT 5;", why: "Keep only the first 5 rows of the sorted result." },
+]} />
+
+**Now try it yourself.** Change `DESC` to `ASC`, or change the LIMIT.
+
+<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT order_id, city, amount\nFROM orders\nORDER BY city ASC, amount DESC\nLIMIT 5;"} hint="Try ORDER BY amount (no DESC) LIMIT 2 to find the 2 smallest orders." label="SQL editor for ORDER BY" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={ORDERS_SETUP} patterns={[
+  { name: "Top N", why: "Sort biggest first, keep N. The most common ranking query.", query: "SELECT *\nFROM orders\nORDER BY amount DESC\nLIMIT 3;" },
+  { name: "Several columns", why: "The second column only breaks ties in the first.", query: "SELECT *\nFROM orders\nORDER BY city, amount DESC;" },
+  { name: "Next page", why: "OFFSET skips rows. This is page 2 when each page has 3 rows.", query: "SELECT *\nFROM orders\nORDER BY amount DESC\nLIMIT 3 OFFSET 3;" },
+  { name: "Filter, then sort", why: "WHERE runs first, then ORDER BY sorts what's left.", query: "SELECT *\nFROM orders\nWHERE product = 'Coffee'\nORDER BY amount DESC;" },
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. LIMIT without ORDER BY." badLabel="✗ Random result" bad={"-- 'the top 3 orders'\nSELECT * FROM orders\nLIMIT 3;"} good={"SELECT * FROM orders\nORDER BY amount DESC\nLIMIT 3;"}>
+Without ORDER BY you get any 3 rows, not the top 3.
+</Mistake>
+
+<Mistake title="2. Expecting DESC to apply to every column." bad={"-- both descending?\nORDER BY city, amount DESC"} good={"ORDER BY city DESC, amount DESC"}>
+DESC belongs only to the column right before it. Here city is still sorted A to Z.
+</Mistake>
+
+<Mistake title="3. Writing LIMIT in a database that doesn't use it.">
+LIMIT works in PostgreSQL, MySQL, SQLite, BigQuery and Snowflake. SQL Server uses `SELECT TOP 3 ...`, and the SQL standard (also supported by Oracle) uses `FETCH FIRST 3 ROWS ONLY`.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="Top 10 best-selling products" code={"SELECT product, units_sold\nFROM product_sales\nORDER BY units_sold DESC\nLIMIT 10;"} />
+  <UseCase industry="Software" role="Engineer" title="Slowest pages on the website" code={"SELECT url, load_ms\nFROM page_speed\nORDER BY load_ms DESC\nLIMIT 20;"} />
+  <UseCase industry="Social apps" role="Backend engineer" title="Newest posts first, 20 per page" code={"SELECT * FROM posts\nORDER BY created_at DESC\nLIMIT 20 OFFSET 40;"} note="This is page 3 of a feed." />
+  <UseCase industry="AI search" role="AI engineer" title="Closest matches in vector search" code={"SELECT doc_id\nFROM documents\nORDER BY distance_to_question\nLIMIT 5;"} note="RAG systems pick the top 5 most similar documents in exactly this way (shown simplified)." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which order is first with <code>ORDER BY amount ASC</code>?" options={[
+  { text: "#5 ($160)", why: "ASC is smallest first." },
+  { text: "#6 ($40)", correct: true, why: "$40 is the smallest amount." },
+]} />
+
+<Quiz q="2. With 3 rows per page, which query shows page 2?" options={[
+  { text: "<code>LIMIT 3 OFFSET 2</code>", why: "OFFSET counts rows, not pages. This skips only 2 rows." },
+  { text: "<code>LIMIT 3 OFFSET 3</code>", correct: true, why: "Skip the 3 rows of page 1, then take 3." },
+  { text: "<code>LIMIT 6</code>", why: "This returns pages 1 and 2 together." },
+]} />
+
+<Quiz q="3. What does <code>ORDER BY city, amount DESC</code> do?" options={[
+  { text: "Sorts by city A to Z, then by amount biggest-first inside each city", correct: true, why: "DESC applies only to amount." },
+  { text: "Sorts both columns from biggest to smallest", why: "DESC applies only to the column right before it." },
+]} />
+
+**Challenge:** find the **2 smallest Tea orders**. (Answer: #6 at $40, then #2 at $80.)
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "SELECT *\nFROM orders\nORDER BY amount DESC\nLIMIT 3;", note: "Sorting in the database means only 3 rows travel to you." },
+  { label: "pandas", lang: "python", code: "orders.sort_values(\"amount\", ascending=False).head(3)\n# or: orders.nlargest(3, \"amount\")", note: "head(n) is pandas' LIMIT." },
+  { label: "PySpark", lang: "python", code: "orders.orderBy(orders.amount.desc()).limit(3)", note: "Sorting billions of rows is expensive; Spark spreads the work over many machines." },
+  { label: "Excel", lang: "text", code: "Data → Sort → amount → Largest to Smallest", note: "Then look at the first rows." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the query" level="Easy" q="Return the 3 largest orders, biggest first." say="Sort, then limit. Say both steps." check="The most common ranking query.">
+    <Code code={"SELECT *\nFROM orders\nORDER BY amount DESC\nLIMIT 3;"} />
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Easy" q="Is the order of rows guaranteed without ORDER BY?" say="A clear no, then why." check="A common misunderstanding.">
+    No. A table has no built-in order. The database returns rows however is fastest, which can change. Use ORDER BY whenever order matters.
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="Which rows?<br/><code>SELECT order_id FROM orders ORDER BY amount DESC LIMIT 3 OFFSET 3;</code>" say="Sort first, skip 3, take 3." check="Pagination logic.">
+    The 4th, 5th and 6th biggest: **#2 ($80), #7 ($70), #3 ($60)**.
+  </InterviewQ>
+  <InterviewQ type="Follow-up" level="Medium" q="You return the top 3 salaries with LIMIT 3, but two people tie for 3rd place. What goes wrong?" say="Name the problem, then the fix." check="Thinking about ties.">
+    LIMIT cuts at exactly 3 rows, so one of the tied people is dropped, and which one can change between runs. Use a window function such as `DENSE_RANK()` to keep every tie, or add a tie-breaker column to ORDER BY.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why can OFFSET-based pagination get slow on page 10,000?" say="Explain what the database has to do." check="Performance at scale, asked in backend and data engineering roles.">
+    To skip 200,000 rows the database still has to find and sort them, then throw them away. The common fix is "keyset" pagination: remember the last value you showed and ask for `WHERE created_at < :last_seen ORDER BY created_at DESC LIMIT 20`.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="ORDER BY" items={["What are our top 5 products?", "Show the latest 10 sign-ups", "Which day had the lowest sales?", "Rank cities by revenue"]} />
+
+</Section>
+
+<Summary title="ORDER BY & LIMIT in four lines">
+
+- `ORDER BY col` sorts smallest first (ASC); add `DESC` for biggest first.
+- Several columns: the second one breaks ties in the first.
+- `LIMIT n` keeps the first n rows; `OFFSET k` skips k rows first.
+- Without ORDER BY there is no guaranteed order.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["ASC / DESC", "Ascending (small to big) / descending (big to small)."],
+  ["LIMIT", "Keep only the first n rows of the result."],
+  ["OFFSET", "Skip this many rows first. Used for pages."],
+  ["top N", "The n biggest (or smallest) rows."],
+]} />

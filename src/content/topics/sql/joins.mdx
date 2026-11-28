@@ -1,0 +1,199 @@
+---
+title: "JOINs: combine two tables"
+description: "Learn SQL JOINs from zero: INNER JOIN, LEFT JOIN, finding rows with no match and joining before grouping. With an animation, code you can run and interview questions."
+minutes: 18
+level: Beginner
+prereqs: ["sql/select", "sql/where", "sql/group-by"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { orders, orderCells, ORDER_COLUMNS, cities, SHOP_SETUP } from "../../../data/datasets";
+import { joinSteps } from "../../../data/animations/sql";
+
+<Why>real data is split across many tables: customers in one, orders in another, products in a third. Almost every useful question needs at least two of them, and JOIN is how you put them together. It's the most-tested SQL topic in interviews.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya wants **sales per country**. But the `orders` table only knows the city:
+
+<DataTable caption="The orders table" columns={ORDER_COLUMNS} rows={orders.map(orderCells)} />
+
+The country lives in a second table, `cities`. Paris is there too: Maya plans to open a shop there, but it has no orders yet.
+
+<DataTable caption="The cities table" columns={["city", "country", "opened"]} rows={cities.map((c) => [c.city, c.country, c.opened])} />
+
+Both tables have a `city` column. A **JOIN** uses that shared column to glue each order to its matching city row:
+
+<Code code={"SELECT o.order_id, o.city, c.country\nFROM orders AS o\nJOIN cities AS c ON o.city = c.city;"} />
+
+`o` and `c` are short nicknames for the tables, so you can say which table each column comes from.
+
+<StepAnimation client:idle steps={joinSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How the database runs it">
+
+<OrderSteps steps={[
+  ["FROM … JOIN", "Take the two tables."],
+  ["ON", "For each row on the left, find rows on the right where the ON test is true. Glue them into one wider row."],
+  ["WHERE", "Filter the glued rows (optional)."],
+  ["GROUP BY", "Group them (optional)."],
+  ["SELECT", "Pick the columns."],
+]} />
+
+The two joins you'll use 95% of the time:
+
+<DataTable columns={["Join", "Keeps", "Here"]} rows={[
+  ["INNER JOIN (or just JOIN)", "Only rows that match in both tables", "8 rows: Paris is dropped"],
+  ["LEFT JOIN", "Every row from the left table, matched or not", "9 rows with cities on the left: Paris stays, with NULLs"],
+]} />
+
+<Deeper summary="Go deeper: RIGHT JOIN, FULL JOIN and CROSS JOIN">
+
+- **RIGHT JOIN** is a LEFT JOIN with the tables swapped. Most people just swap the tables and use LEFT JOIN.
+- **FULL OUTER JOIN** keeps unmatched rows from both sides.
+- **CROSS JOIN** glues every row to every row, with no ON. 8 orders × 4 cities = 32 rows. It's useful for building every combination (every store × every day), and dangerous by accident.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={[
+  { code: "SELECT c.country,", why: "country comes from the cities table (c)." },
+  { code: "       SUM(o.amount) AS revenue", why: "amount comes from the orders table (o). We add it up per country." },
+  { code: "FROM orders AS o", why: "Start from orders and call it o." },
+  { code: "JOIN cities AS c", why: "Bring in cities and call it c. JOIN means INNER JOIN: only matching rows." },
+  { code: "  ON o.city = c.city", why: "The link: an order matches a city row when their city values are equal." },
+  { code: "GROUP BY c.country", why: "One group per country, after the tables are joined." },
+  { code: "ORDER BY revenue DESC;", why: "Biggest country first." },
+]} />
+
+**Now try it yourself.** Both tables are loaded. Try changing `JOIN` to `LEFT JOIN` with `cities` first: `FROM cities AS c LEFT JOIN orders AS o ON o.city = c.city`.
+
+<SqlPlayground client:visible setup={SHOP_SETUP} initial={"SELECT c.country,\n       SUM(o.amount) AS revenue\nFROM orders AS o\nJOIN cities AS c\n  ON o.city = c.city\nGROUP BY c.country\nORDER BY revenue DESC;"} hint="To see every row before grouping, try: SELECT * FROM orders AS o JOIN cities AS c ON o.city = c.city;" label="SQL editor for JOINs" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={SHOP_SETUP} patterns={[
+  { name: "Add a column", why: "Bring the country onto every order.", query: "SELECT o.order_id, o.city, c.country, o.amount\nFROM orders AS o\nJOIN cities AS c ON o.city = c.city;" },
+  { name: "Keep everything (LEFT)", why: "Every city, even with no orders. COUNT(o.order_id) gives 0 for Paris.", query: "SELECT c.city,\n       COUNT(o.order_id) AS orders,\n       SUM(o.amount)     AS revenue\nFROM cities AS c\nLEFT JOIN orders AS o ON o.city = c.city\nGROUP BY c.city\nORDER BY revenue DESC;" },
+  { name: "Find no match", why: "LEFT JOIN + IS NULL finds rows with no partner: cities with no sales yet.", query: "SELECT c.city\nFROM cities AS c\nLEFT JOIN orders AS o ON o.city = c.city\nWHERE o.order_id IS NULL;" },
+  { name: "Join + filter + group", why: "Revenue per country, only for shops opened in 2021 or later.", query: "SELECT c.country, SUM(o.amount) AS revenue\nFROM orders AS o\nJOIN cities AS c ON o.city = c.city\nWHERE c.opened >= 2021\nGROUP BY c.country;" },
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Forgetting the ON condition." badLabel="✗ Every row × every row" bad={"SELECT *\nFROM orders, cities;"} good={"SELECT *\nFROM orders AS o\nJOIN cities AS c ON o.city = c.city;"}>
+Without a link, every order is glued to every city: 32 rows of nonsense here, and billions on real tables.
+</Mistake>
+
+<Mistake title="2. Not saying which table a column comes from." bad={"SELECT city, country\nFROM orders AS o\nJOIN cities AS c ON o.city = c.city;"} good={"SELECT o.city, c.country\nFROM orders AS o\nJOIN cities AS c ON o.city = c.city;"}>
+Both tables have a `city` column, so the database stops with "ambiguous column name". Prefix columns with the table nickname.
+</Mistake>
+
+<Mistake title="3. A WHERE on the right table that undoes a LEFT JOIN." badLabel="✗ Paris disappears" bad={"SELECT c.city, o.amount\nFROM cities AS c\nLEFT JOIN orders AS o ON o.city = c.city\nWHERE o.product = 'Coffee';"} good={"SELECT c.city, o.amount\nFROM cities AS c\nLEFT JOIN orders AS o\n  ON o.city = c.city\n AND o.product = 'Coffee';"}>
+Paris's order columns are NULL, so `o.product = 'Coffee'` is not true and WHERE removes it. Put conditions on the right-hand table inside ON to keep every left row.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="Revenue per product category" code={"SELECT p.category, SUM(o.total)\nFROM orders o\nJOIN products p ON o.product_id = p.id\nGROUP BY p.category;"} />
+  <UseCase industry="Subscription apps" role="Growth analyst" title="Users who signed up but never paid" code={"SELECT u.id\nFROM users u\nLEFT JOIN payments p ON p.user_id = u.id\nWHERE p.id IS NULL;"} />
+  <UseCase industry="Job platforms" role="Data engineer" title="Attach company details to job posts" code={"SELECT j.title, c.name, c.country\nFROM job_posts j\nJOIN companies c ON j.company_id = c.id;"} note="Case study: Pinnedrole's pipeline joins every new job post to its company record." />
+  <UseCase industry="Machine learning" role="ML engineer" title="Build one training table from many" code={"SELECT u.id, u.plan, a.logins_30d, s.tickets\nFROM users u\nLEFT JOIN activity a ON a.user_id = u.id\nLEFT JOIN support s  ON s.user_id = u.id;"} note="LEFT JOIN keeps every user, even those with no activity." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. How many rows does <code>orders JOIN cities ON o.city = c.city</code> return?" options={[
+  { text: "4", why: "Each of the 8 orders finds its city, so there's one row per order." },
+  { text: "8", correct: true, why: "Every order matches exactly one city. Paris has no order, so it doesn't appear." },
+  { text: "32", why: "That's a CROSS JOIN, with no ON condition." },
+]} />
+
+<Quiz q="2. Which join lists <b>every</b> city, including Paris with no orders?" options={[
+  { text: "<code>FROM orders o JOIN cities c</code>", why: "INNER JOIN drops cities with no orders." },
+  { text: "<code>FROM cities c LEFT JOIN orders o</code>", correct: true, why: "LEFT JOIN keeps every row of the left table: cities." },
+  { text: "<code>FROM orders o LEFT JOIN cities c</code>", why: "This keeps every order, but Paris has no orders, so it still doesn't appear." },
+]} />
+
+<Quiz q="3. In the LEFT JOIN result, what is Paris's <code>amount</code>?" options={[
+  { text: "0", why: "There's no order, so there's no amount at all: it's NULL, not 0." },
+  { text: "NULL", correct: true, why: "Missing matches are filled with NULL. Use COALESCE(o.amount, 0) to show 0 instead." },
+]} />
+
+**Challenge:** in the editor, find the **number of orders per country**. (Answer: UK 3, USA 3, Japan 2.)
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "SELECT *\nFROM orders AS o\nLEFT JOIN cities AS c ON o.city = c.city;", note: "Joins run inside the database, close to the data." },
+  { label: "pandas", lang: "python", code: "orders.merge(cities, on=\"city\", how=\"left\")", note: "how= can be \"inner\", \"left\", \"right\" or \"outer\"." },
+  { label: "PySpark", lang: "python", code: "orders.join(cities, on=\"city\", how=\"left\")", note: "On huge tables, Spark broadcasts a small table (like cities) to every machine to make joins fast." },
+  { label: "Excel", lang: "text", code: "=XLOOKUP(B2, cities!A:A, cities!B:B, \"none\")", note: "A lookup is a LEFT JOIN for one column at a time." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between INNER JOIN and LEFT JOIN?" say="Use a two-table example and say what happens to a row with no match." check="The most-asked join question.">
+    INNER JOIN keeps only rows that match in both tables. LEFT JOIN keeps every row from the left table; where there's no match, the right table's columns are NULL. With cities on the left, Paris disappears in an INNER JOIN and stays in a LEFT JOIN.
+  </InterviewQ>
+  <InterviewQ type="Write the query" level="Easy" q="Show total revenue per country." say="Name the link column first, then join, then group." check="Join + group by, the everyday combination.">
+    <Code code={"SELECT c.country, SUM(o.amount) AS revenue\nFROM orders AS o\nJOIN cities AS c ON o.city = c.city\nGROUP BY c.country;"} />
+    Result: UK $290, USA $280, Japan $100.
+  </InterviewQ>
+  <InterviewQ type="Write the query" level="Medium" q="Find customers who have never placed an order." say="Mention both ways: LEFT JOIN + IS NULL, or NOT EXISTS." check="The anti-join pattern.">
+    <Code code={"SELECT c.id\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.id\nWHERE o.id IS NULL;"} />
+    Another way: `WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)`.
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="Table A has 3 rows, table B has 4 rows. Every row in A matches 2 rows in B. How many rows does <code>A JOIN B</code> return?" say="Explain that each match creates a row." check="Understanding that joins can multiply rows.">
+    **6**: each of A's 3 rows appears once for each of its 2 matches. Joins can make results bigger than either table, which is why totals sometimes come out too high after a join.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Hard" q="After joining orders to a payments table, total revenue doubled. What happened?" say="Name the cause, then show how you'd check it." check="Debugging a fan-out, a very common real-world bug.">
+    Some orders have more than one payment row, so each of those orders appears several times and its amount is counted several times. Check with `SELECT order_id, COUNT(*) FROM payments GROUP BY order_id HAVING COUNT(*) > 1`. Fix it by aggregating payments per order before joining, or by joining on a key that is unique.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your LEFT JOIN suddenly behaves like an INNER JOIN. What's the usual cause?" say="Point to the WHERE clause." check="Deep understanding of how NULLs flow through joins.">
+    A WHERE condition on the right-hand table, like `WHERE o.product = 'Coffee'`. Unmatched rows have NULL there, so they fail the test and are removed. Move the condition into the ON clause.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="JOIN" items={["Show each order with the customer's name", "Which products have never been sold?", "Revenue by product category", "Users who signed up but never paid"]} />
+
+</Section>
+
+<Summary title="JOINs in four lines">
+
+- A JOIN glues rows from two tables where the `ON` test is true, usually matching ids.
+- `JOIN` (INNER) keeps only matches; `LEFT JOIN` keeps every left row and fills gaps with NULL.
+- LEFT JOIN + `WHERE right.id IS NULL` finds rows with no match.
+- Watch out for joins that multiply rows, and prefix columns with table nicknames.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["key", "A column used to link tables, such as city or customer_id."],
+  ["INNER JOIN", "Keeps only rows that match in both tables."],
+  ["LEFT JOIN", "Keeps every row from the left table."],
+  ["alias", "A short nickname for a table, like o for orders."],
+  ["fan-out", "When a join repeats rows because one row matches many."],
+]} />

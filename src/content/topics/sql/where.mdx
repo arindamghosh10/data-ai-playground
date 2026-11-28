@@ -1,0 +1,189 @@
+---
+title: "WHERE: keep only the rows you need"
+description: "Learn SQL WHERE from zero: filter rows with conditions, AND, OR, IN, BETWEEN and LIKE. With an animation, code you can run, mistakes and interview questions."
+minutes: 14
+level: Beginner
+prereqs: ["sql/select"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { orders, orderCells, ORDER_COLUMNS, ORDERS_SETUP } from "../../../data/datasets";
+import { whereSteps } from "../../../data/animations/sql";
+
+<Why>real tables have millions of rows, and you almost never need all of them. "Orders from last week", "users in Germany", "transactions over $10,000": every one of these is a WHERE.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya wants to see only her **big orders**, the ones over $100. Here's the full table:
+
+<DataTable caption="The orders table" columns={ORDER_COLUMNS} rows={orders.map(orderCells)} />
+
+`WHERE` adds a **test** that every row must pass. Rows that pass stay. Rows that fail are left out.
+
+<Code code={"SELECT *\nFROM orders\nWHERE amount > 100;"} />
+
+Only 2 orders pass: #1 ($120) and #5 ($160).
+
+<StepAnimation client:idle steps={whereSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How the database runs it">
+
+<OrderSteps steps={[
+  ["FROM", "Open the orders table."],
+  ["WHERE", "Test every row. Throw away the rows that fail."],
+  ["SELECT", "Pick the columns from the rows that are left."],
+]} />
+
+A test compares values with these operators:
+
+<DataTable columns={["Operator", "Means", "Example"]} rows={[
+  ["=", "equal to", "city = 'Tokyo'"],
+  ["<> or !=", "not equal to", "product <> 'Tea'"],
+  ["> and <", "greater / less than", "amount > 100"],
+  [">= and <=", "at least / at most", "amount >= 60"],
+]} />
+
+Text goes in **single quotes** (`'Tokyo'`). Numbers don't (`100`).
+
+<Deeper summary="Go deeper: is text matching case-sensitive?">
+
+It depends on the database. In PostgreSQL and SQLite, `city = 'tokyo'` does **not** match "Tokyo". MySQL and SQL Server usually ignore case with their default settings. To be safe, match exactly, or compare lowercase versions: `LOWER(city) = 'tokyo'`.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={[
+  { code: "SELECT order_id, city, amount", why: "The columns to show." },
+  { code: "FROM orders", why: "The table to read." },
+  { code: "WHERE city = 'London'", why: "The first test: the city must be exactly London. Text goes in single quotes." },
+  { code: "  AND amount >= 60;", why: "AND adds a second test. A row must pass both tests to stay." },
+]} />
+
+**Now try it yourself.** Change `'London'` to another city, or change the amount.
+
+<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT order_id, city, amount\nFROM orders\nWHERE city = 'London'\n  AND amount >= 60;"} hint="Try OR instead of AND and see how many more rows you get. Then try WHERE product = 'Tea'." label="SQL editor for WHERE" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={ORDERS_SETUP} patterns={[
+  { name: "Either test (OR)", why: "OR keeps a row if it passes at least one test.", query: "SELECT *\nFROM orders\nWHERE city = 'Tokyo' OR product = 'Tea';" },
+  { name: "A list (IN)", why: "IN is a short way to write many ORs.", query: "SELECT *\nFROM orders\nWHERE city IN ('Tokyo', 'London');" },
+  { name: "A range (BETWEEN)", why: "BETWEEN includes both ends: 50 and 90 count.", query: "SELECT *\nFROM orders\nWHERE amount BETWEEN 50 AND 90;" },
+  { name: "Text pattern (LIKE)", why: "% means \"anything\". 'New%' matches text that starts with New.", query: "SELECT *\nFROM orders\nWHERE city LIKE 'New%';" },
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Mixing AND and OR without brackets." badLabel="✗ Wrong result" bad={"-- Tokyo or London orders over $100?\nSELECT * FROM orders\nWHERE city = 'Tokyo' OR city = 'London'\n  AND amount > 100;"} good={"SELECT * FROM orders\nWHERE (city = 'Tokyo' OR city = 'London')\n  AND amount > 100;"}>
+AND is checked before OR, like × before + in math. The first query returns 3 rows, including two small Tokyo orders. With brackets you get the 1 row you wanted: order #5.
+</Mistake>
+
+<Mistake title="2. Forgetting quotes around text." bad={"SELECT * FROM orders\nWHERE city = London;"} good={"SELECT * FROM orders\nWHERE city = 'London';"}>
+Without quotes, the database thinks London is a column name and says it doesn't exist.
+</Mistake>
+
+<Mistake title="3. Using = NULL to find empty values.">
+`WHERE email = NULL` never matches anything, not even empty emails. Use `WHERE email IS NULL`. NULLs have their own topic.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Banking" role="Fraud analyst" title="Flag very large transfers" code={"SELECT *\nFROM transfers\nWHERE amount > 10000;"} />
+  <UseCase industry="E-commerce" role="Data analyst" title="Last week's orders" code={"SELECT *\nFROM orders\nWHERE order_date >= '2026-11-20';"} />
+  <UseCase industry="Healthcare" role="Operations" title="Patients waiting too long" code={"SELECT patient_id, clinic\nFROM visits\nWHERE wait_minutes > 60;"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Remove bad data before training" code={"SELECT *\nFROM sensor_readings\nWHERE temperature BETWEEN -50 AND 60;"} note="Filtering out impossible values is part of cleaning data for a model." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. How many rows does <code>WHERE amount &gt; 100</code> return on Maya's table?" options={[
+  { text: "1", why: "Look again: orders #1 ($120) and #5 ($160) are both over 100." },
+  { text: "2", correct: true, why: "Orders #1 and #5." },
+  { text: "3", why: "$90 is not more than $100." },
+]} />
+
+<Quiz q="2. Which test keeps Tea orders from any city <b>except</b> London?" options={[
+  { text: "<code>product = 'Tea' OR city &lt;&gt; 'London'</code>", why: "OR would also keep every coffee order outside London." },
+  { text: "<code>product = 'Tea' AND city &lt;&gt; 'London'</code>", correct: true, why: "Both must be true: it's Tea, and it's not London. Result: orders #4 and #6." },
+]} />
+
+<Quiz q="3. Does <code>WHERE amount BETWEEN 50 AND 90</code> include an order of exactly $50?" options={[
+  { text: "Yes", correct: true, why: "BETWEEN includes both ends. It matches 5 orders here, including #8 ($50) and #4 ($90)." },
+  { text: "No", why: "BETWEEN includes both ends." },
+]} />
+
+**Challenge:** in the editor, find all **Coffee** orders from **New York**. (Answer: orders #1 and #7.)
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "SELECT *\nFROM orders\nWHERE amount > 100;", note: "Filtering inside the database is fastest: less data travels." },
+  { label: "pandas", lang: "python", code: "orders[orders[\"amount\"] > 100]", note: "Combine tests with & (and) and | (or), each test in brackets." },
+  { label: "PySpark", lang: "python", code: "orders.filter(orders.amount > 100)", note: "filter and where do the same thing in PySpark." },
+  { label: "Excel", lang: "text", code: "Data → Filter\namount → Number Filters → Greater Than → 100", note: "A filter in a spreadsheet hides the rows that fail." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the query" level="Easy" q="Find all Tea orders over $50." say="Say the two conditions out loud, then join them with AND." check="Basic filtering with two conditions.">
+    <Code code={"SELECT *\nFROM orders\nWHERE product = 'Tea'\n  AND amount > 50;"} />
+    Result: orders #2 ($80) and #4 ($90).
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="How many rows?<br/><code>SELECT * FROM orders WHERE city = 'Tokyo' OR city = 'London' AND amount &gt; 100;</code>" say="Mention that AND binds tighter than OR, then count." check="Operator precedence, a classic trap.">
+    **3.** It reads as `Tokyo OR (London AND amount > 100)`: both Tokyo orders plus London #5.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between WHERE and HAVING?" say="Before vs after grouping, with one example each." check="That you know the order SQL runs in.">
+    WHERE filters **rows** before grouping. HAVING filters **groups** after GROUP BY, so it can test totals like `SUM(amount) > 150`.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Medium" q="This returns nothing even though some emails are missing. Why?<br/><code>SELECT * FROM users WHERE email = NULL;</code>" say="Explain what NULL means first." check="Understanding NULL.">
+    NULL means "unknown", and comparing anything to unknown gives unknown, never true. Use `WHERE email IS NULL`.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A query on a 2-billion-row events table is slow. The team only needs yesterday's data. What do you change?" say="Start with the cheapest fix." check="Thinking about performance.">
+    Add `WHERE event_date = '2026-11-27'` (yesterday) so the database reads far less. If the table is partitioned or indexed by date, it can skip all the other days entirely.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Does <code>WHERE city NOT IN ('Paris', NULL)</code> return any rows?" say="Walk through what NOT IN does with each value." check="Deep understanding of NULL logic.">
+    **No rows.** NOT IN means "not equal to Paris AND not equal to NULL". Comparing to NULL is never true, so every row fails. Remove NULLs from the list, or use NOT EXISTS.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="WHERE" items={["Show orders from last month only", "Which customers are in Canada?", "Find transactions above $10,000", "Users who signed up but never logged in"]} />
+
+</Section>
+
+<Summary title="WHERE in four lines">
+
+- `WHERE` keeps only rows that pass a test, like `amount > 100`.
+- Combine tests with `AND` (both) and `OR` (either). Use brackets when you mix them.
+- `IN`, `BETWEEN` and `LIKE` are shortcuts for lists, ranges and text patterns.
+- Text goes in single quotes. Find empty values with `IS NULL`, not `= NULL`.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["condition", "A test that is true or false for each row."],
+  ["AND / OR", "Combine conditions: both must be true / at least one."],
+  ["IN", "Matches any value in a list."],
+  ["LIKE", "Matches a text pattern. % means any text."],
+]} />

@@ -22,12 +22,14 @@ test("home → road → topic, with progress saved", async ({ page }) => {
   await page.getByRole("button", { name: "Data Analyst" }).click();
   await expect(page.locator('.stage[data-track="ml"]')).toHaveClass(/off/);
   await page.locator("#continue").click();
-  await expect(page).toHaveURL(/\/topics\/sql\/group-by\/$/);
+  await expect(page).toHaveURL(/\/topics\/sql\/select\/$/);
   await noSideScroll(page);
   await page.getByRole("button", { name: "Mark as complete" }).click();
   await expect(page.locator("#donePill")).toBeVisible();
   await page.goto("/topics/");
-  await expect(page.locator('a.topic[data-id="sql/group-by"]')).toHaveClass(/done/);
+  await expect(page.locator('a.topic[data-id="sql/select"]')).toHaveClass(/done/);
+  await page.goto("/road/");
+  await expect(page.locator("#continue")).toContainText("WHERE");
   expect(errors).toEqual([]);
 });
 
@@ -108,3 +110,36 @@ test("theme toggle switches to dark", async ({ page }) => {
   await page.locator("#themeBtn").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
+
+for (const slug of ["select", "where", "order-by", "group-by", "having", "joins"]) {
+  test(`SQL topic "${slug}" works end to end`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`/topics/sql/${slug}/`);
+    await noSideScroll(page);
+
+    // Animation runs to its last step.
+    await ready(page, "#idea");
+    await page.locator("#idea").getByRole("button", { name: /Explain with animation/ }).click();
+    const next = page.locator("#idea").getByRole("button", { name: "Next →" });
+    while (await next.isVisible()) await next.click();
+    await expect(page.locator("#idea").getByRole("button", { name: "↺ Replay" })).toBeVisible();
+
+    // The editor's starting query runs without an error.
+    await page.locator("#code .pg-editor").scrollIntoViewIfNeeded();
+    await page.locator("#code astro-island:not([ssr]) .pg-editor").waitFor();
+    await page.locator("#code").getByRole("button", { name: "▶ Run" }).click();
+    await expect(page.locator("#code .isl-result")).toBeVisible();
+    await expect(page.locator("#code .isl-error")).toHaveCount(0);
+
+    // Every pattern runs without an error.
+    await ready(page, "#patterns");
+    for (const tab of await page.locator("#patterns [role=tab]").all()) {
+      await tab.click();
+      await expect(page.locator("#patterns .isl-result")).toBeVisible();
+      await expect(page.locator("#patterns .isl-error")).toHaveCount(0);
+    }
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+}

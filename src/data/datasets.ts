@@ -25,3 +25,28 @@ export const orders: OrderRow[] = [
 export const ORDERS_SETUP =
   "CREATE TABLE orders (order_id INTEGER, city TEXT, product TEXT, amount INTEGER);\n" +
   orders.map((o) => `INSERT INTO orders VALUES (${o.order_id}, '${o.city}', '${o.product}', ${o.amount});`).join("\n");
+
+export interface CityRow {
+  city: string;
+  country: string;
+  opened: number;
+}
+
+/** The cities Maya has shops in (or plans to). Paris has no orders yet, which matters for LEFT JOIN. */
+export const cities: CityRow[] = [
+  { city: "New York", country: "USA", opened: 2019 },
+  { city: "London", country: "UK", opened: 2021 },
+  { city: "Tokyo", country: "Japan", opened: 2023 },
+  { city: "Paris", country: "France", opened: 2025 },
+];
+
+export const CITIES_SETUP =
+  "CREATE TABLE cities (city TEXT, country TEXT, opened INTEGER);\n" +
+  cities.map((c) => `INSERT INTO cities VALUES ('${c.city}', '${c.country}', ${c.opened});`).join("\n");
+
+/** Both tables, for lessons that join them. */
+export const SHOP_SETUP = ORDERS_SETUP + "\n" + CITIES_SETUP;
+
+/** Table rows shaped for <DataTable> and <StepAnimation>. */
+export const orderCells = (o: OrderRow) => [o.order_id, o.city, o.product, o.amount] as (string | number)[];
+export const ORDER_COLUMNS = ["order_id", "city", "product", "amount"];

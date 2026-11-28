@@ -1,0 +1,184 @@
+---
+title: "SELECT: ask a table for columns"
+description: "Learn SQL SELECT from zero: pick columns, rename them, calculate new ones and remove duplicates. With an animation, code you can run, mistakes and interview questions."
+minutes: 12
+level: Beginner
+prereqs: ["basics/rows-columns-and-tables"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { orders, orderCells, ORDER_COLUMNS, ORDERS_SETUP } from "../../../data/datasets";
+import { selectSteps } from "../../../data/animations/sql";
+
+<Why>SELECT is the first word of almost every SQL query ever written. Every report, dashboard and dataset for machine learning starts by choosing which columns you need.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Data in a company lives in **tables**, like a spreadsheet: each **row** is one thing (one sale) and each **column** is one fact about it (the city, the amount). **SQL** is the language you use to ask a database questions about its tables.
+
+Maya runs a small coffee chain in **New York**, **London** and **Tokyo**. Every sale is one row in a table called `orders`:
+
+<DataTable caption="The orders table" columns={ORDER_COLUMNS} rows={orders.map(orderCells)} />
+
+`SELECT` says **which columns** you want back. `FROM` says **which table** to read. That's a complete query:
+
+<Code code={"SELECT city, amount\nFROM orders;"} />
+
+The answer has all 8 rows, but only the two columns you asked for.
+
+<StepAnimation client:idle steps={selectSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How the database runs it">
+
+Even though you write `SELECT` first, the database reads the table first:
+
+<OrderSteps steps={[
+  ["FROM", "Find the table called orders."],
+  ["SELECT", "For every row, keep only the columns listed, in the order listed."],
+]} />
+
+The columns come back in the order you write them. `SELECT amount, city` gives the amount first.
+
+<Deeper summary="Go deeper: what does SELECT * mean?">
+
+`*` means "every column". `SELECT * FROM orders` returns the whole table. It's handy for a quick look, but in real work you should list the columns you need: it's faster on big tables, and your query won't break or change when someone adds a column later.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+Tap **?** on any line to see what it does.
+
+<CodeExplain client:idle lines={[
+  { code: "SELECT city,", why: "SELECT starts the query and lists the columns you want. The comma means another column follows." },
+  { code: "       amount AS total_usd", why: "AS gives a column a new name in the result. The table itself doesn't change. Names with no spaces are easiest to work with." },
+  { code: "FROM orders;", why: "FROM names the table to read. The semicolon ends the query." },
+]} />
+
+**Now try it yourself.** This runs real SQL in your browser. Add the `product` column, or try `SELECT *`.
+
+<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT city,\n       amount AS total_usd\nFROM orders;"} hint="Columns are separated by commas, with no comma after the last one. Try: SELECT order_id, product, amount FROM orders;" label="SQL editor for SELECT" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={ORDERS_SETUP} patterns={[
+  { name: "Every column", why: "SELECT * shows the whole table. Good for a first look.", query: "SELECT *\nFROM orders;" },
+  { name: "Rename", why: "AS gives columns friendly names for a report.", query: "SELECT order_id AS id,\n       amount  AS price_usd\nFROM orders;" },
+  { name: "Calculate", why: "You can do math in SELECT. Here: a 10% tip on every order.", query: "SELECT order_id,\n       amount,\n       amount * 0.1 AS tip\nFROM orders;" },
+  { name: "Unique values", why: "DISTINCT removes duplicate rows. Which cities do we sell in?", query: "SELECT DISTINCT city\nFROM orders;" },
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. A comma after the last column." bad={"SELECT city, amount,\nFROM orders;"} good={"SELECT city, amount\nFROM orders;"}>
+The database expects another column after a comma, finds FROM instead, and stops with a syntax error.
+</Mistake>
+
+<Mistake title="2. Using quotes for column names." bad={"SELECT 'city'\nFROM orders;"} good={"SELECT city\nFROM orders;"}>
+Single quotes make text, not a column. `SELECT 'city'` returns the word "city" 8 times.
+</Mistake>
+
+<Mistake title="3. Using SELECT * in real reports.">
+It's fine for exploring. In a report or a pipeline, list the columns. If someone adds a 50-column field to the table later, `SELECT *` silently gets slower and the output changes shape.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data analyst" title="Pull a clean list for a manager" code={"SELECT store, product, price\nFROM inventory;"} />
+  <UseCase industry="Banking" role="Data engineer" title="Copy only the columns a team may see" code={"SELECT account_id, balance\nFROM accounts;"} note="Leaving out names and addresses is a simple way to protect private data." />
+  <UseCase industry="Marketing" role="Analyst" title="Calculate a new number" code={"SELECT campaign,\n       clicks * 1.0 / views AS click_rate\nFROM ads;"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Choose the inputs for a model" code={"SELECT age, plan, monthly_spend, churned\nFROM customers;"} note="Picking the right columns (features) is the first step of every model." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. How many rows does <code>SELECT city FROM orders;</code> return?" options={[
+  { text: "3, one per city", why: "SELECT doesn't remove rows. You'd need DISTINCT for that." },
+  { text: "8, one per order", correct: true, why: "SELECT only chooses columns. Every row stays." },
+  { text: "1", why: "Only aggregates like SUM squash rows into one." },
+]} />
+
+<Quiz q="2. Which query returns each city only once?" options={[
+  { text: "<code>SELECT city FROM orders;</code>", why: "This returns the city of every order: 8 rows." },
+  { text: "<code>SELECT DISTINCT city FROM orders;</code>", correct: true, why: "DISTINCT removes duplicates: New York, London, Tokyo." },
+  { text: "<code>SELECT ONE city FROM orders;</code>", why: "ONE isn't SQL." },
+]} />
+
+<Quiz q="3. What does <code>SELECT amount * 2 AS double FROM orders;</code> do to the table?" options={[
+  { text: "Doubles every amount stored in the table", why: "SELECT only reads. The table is never changed." },
+  { text: "Shows a new column with each amount doubled; the table stays the same", correct: true, why: "Calculations in SELECT exist only in the result." },
+]} />
+
+**Challenge:** in the editor above, show each order's id and its amount in cents (amount × 100), named `cents`. (Order 1 should show 12000.)
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "SELECT city, amount\nFROM orders;", note: "Reads columns straight from a database." },
+  { label: "pandas", lang: "python", code: "orders[[\"city\", \"amount\"]]", note: "Double brackets: a list of column names." },
+  { label: "PySpark", lang: "python", code: "orders.select(\"city\", \"amount\")", note: "Same idea on huge tables spread over many machines." },
+  { label: "Excel", lang: "text", code: "Select the columns → Copy → Paste\nor hide the columns you don't need", note: "In a spreadsheet you pick columns by hand." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What does a SELECT statement do?" say="One sentence, then a tiny example." check="That you know SELECT reads data and never changes it.">
+    It reads data from a table and returns the columns you ask for. For example, `SELECT name, salary FROM employees` returns two columns for every employee. It never changes the table.
+  </InterviewQ>
+  <InterviewQ type="Write the query" level="Easy" q="List every order's id and amount, with the amount column named price_usd." say="Write it, then read it back in plain English." check="Basic syntax and aliases.">
+    <Code code={"SELECT order_id, amount AS price_usd\nFROM orders;"} />
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="How many rows come back?<br/><code>SELECT DISTINCT city, product FROM orders;</code>" say="Explain that DISTINCT works on the whole row, then count the pairs." check="Whether you know DISTINCT applies to the combination of columns, not just the first one.">
+    **6.** DISTINCT removes duplicate *combinations*: New York/Coffee, New York/Tea, London/Coffee, London/Tea, Tokyo/Coffee, Tokyo/Tea.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why do many teams avoid SELECT * in production code?" say="Give two concrete reasons: speed and stability." check="Real-world habits.">
+    It reads columns you don't need, which is slower and costs more on cloud warehouses that charge per data scanned. And the output changes when someone adds or reorders columns, which can break reports and pipelines downstream.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Easy" q="Why does this fail?<br/><code>SELECT city amount FROM orders;</code>" say="Point at the exact spot, then explain." check="Reading SQL carefully.">
+    It doesn't fail, which is the trap. Without a comma, `amount` becomes an **alias** for `city`, so you get one column called "amount" that holds city names. Add the comma: `SELECT city, amount`.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="In what order does a database logically process SELECT, FROM, WHERE, GROUP BY, HAVING and ORDER BY?" say="List them, then explain one consequence." check="Deep understanding. This explains many errors.">
+    FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. One consequence: an alias you create in SELECT can't be used in WHERE in most databases, because WHERE runs before SELECT. It can be used in ORDER BY, which runs after.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="SELECT" items={["Show me the names and emails of our users", "Pull these three columns for me", "What are all the different countries in the table?", "Add a column with the price including tax"]} />
+
+</Section>
+
+<Summary title="SELECT in four lines">
+
+- `SELECT col1, col2 FROM table` returns those columns for every row.
+- `AS` renames a column in the result.
+- You can calculate new columns, like `amount * 0.1`.
+- `DISTINCT` removes duplicate rows. SELECT never changes the table.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["table", "Data stored in rows and columns, like a spreadsheet."],
+  ["column", "One kind of fact, such as city or amount."],
+  ["alias (AS)", "A new name for a column in the result."],
+  ["DISTINCT", "Keep only unique rows."],
+]} />

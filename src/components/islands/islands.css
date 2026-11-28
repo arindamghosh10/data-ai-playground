@@ -54,3 +54,21 @@
 .anim-dots { display: flex; gap: 6px; }
 .anim-dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
 .anim-dots span.on { background: var(--accent); }
+
+/* StepAnimation */
+.sa-tables { display: flex; flex-direction: column; gap: 14px; }
+.sa-title { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.sa-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.sa-scroll table { font-size: .92rem; }
+.sa-row td { transition: background .35s, opacity .35s, color .35s; }
+.sa-row.sa-hit td { background: var(--c1s); color: var(--ink); font-weight: 600; }
+.sa-row.sa-hit td:first-child { box-shadow: inset 3px 0 0 var(--c1); }
+.sa-row.sa-new td { background: var(--sun-soft); font-weight: 600; }
+.sa-row.sa-new td:first-child { box-shadow: inset 3px 0 0 var(--sun); }
+.sa-row.sa-dim td { opacity: .35; }
+.sa-row.sa-out td { opacity: .3; text-decoration: line-through; }
+th.sa-hot { color: var(--accent); }
+td.sa-hot { background: var(--accent-soft); font-weight: 600; }
+.sa-row.sa-hit td.sa-hot { background: var(--c1s); }
+.sa-dimc { opacity: .3; }
+td.sa-null { color: var(--muted); font-style: italic; }
