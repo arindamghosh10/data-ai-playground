@@ -55,7 +55,7 @@ Maya also keeps a `cities` table with each city's country. She could write the c
 
 Computers find rows by their **key**. Press **Run** to fetch only sale number 3. Then change the 3 to another number.
 
-<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT *\nFROM orders\nWHERE order_id = 3;"} hint="Try SELECT amount FROM orders; to see one whole column instead of one row." label="SQL editor: find a row by its key" />
+<SqlPlayground client:idle setup={ORDERS_SETUP} initial={"SELECT *\nFROM orders\nWHERE order_id = 3;"} hint="Try SELECT amount FROM orders; to see one whole column instead of one row." label="SQL editor: find a row by its key" />
 
 </Section>
 

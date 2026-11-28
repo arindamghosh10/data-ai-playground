@@ -4,7 +4,7 @@
  * The runtime is served by this site from /pyodide/; extra packages (like pandas) come from the
  * official Pyodide CDN, only when a program imports them.
  */
-import { ORDERS_CSV } from "../data/files";
+import { FILES } from "../data/files";
 
 declare const self: DedicatedWorkerGlobalScope;
 type Py = {
@@ -34,7 +34,7 @@ function boot(): Promise<Py> {
     p.setStderr({ batched: (s) => out.push(s) });
     p.setStdin({ stdin: () => { throw new Error("input() isn't available here. Put the value straight in the code instead."); } });
     p.FS.mkdirTree("/data");
-    p.FS.writeFile("/data/orders.csv", ORDERS_CSV);
+    for (const [path, text] of Object.entries(FILES)) p.FS.writeFile(path, text);
     return p;
   })();
   return py;

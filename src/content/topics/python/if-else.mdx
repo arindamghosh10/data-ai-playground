@@ -1,0 +1,148 @@
+---
+title: "If / else: make decisions"
+description: "Learn Python if, elif and else from zero: compare values, combine conditions with and/or, and label data. Runs live in your browser."
+minutes: 10
+level: Beginner
+prereqs: ["python/variables-and-types"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ifElse as t } from "../../../data/python2";
+import { ifSteps } from "../../../data/animations/python";
+
+<Why>data work is full of rules: flag big transactions, label customers as new or returning, skip rows with bad values. Every rule is an if.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+`if` lets a program choose. Python asks a question that is **True** or **False**, and runs a block of code only when the answer is True.
+
+`elif` asks another question if the first was False, and `else` catches everything else. Exactly **one** branch runs.
+
+<StepAnimation client:idle steps={ifSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Question", "A comparison: ==, !=, >, <, >=, <=. It gives True or False."],
+  ["Colon", "The if line ends with a colon :"],
+  ["Indent", "The lines that belong to the if are pushed right by 4 spaces."],
+  ["elif / else", "Optional. Checked in order, top to bottom; the first True branch wins."],
+]} />
+
+<Deeper summary="Go deeper: truthy and falsy values">
+
+`if` also works on values that aren't True or False. Empty things count as False: `0`, `""`, `[]`, `{}`, `None`. Everything else counts as True. So `if orders:` means "if the list isn't empty".
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** Change the amount and run it again.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Small order needs an amount of 50 or less." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: if and else" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. = instead of ==.">
+`if city = "London":` is a **SyntaxError**. One `=` stores a value; two `==` compare.
+</Mistake>
+
+<Mistake title="2. Missing colon or indentation.">
+The if line needs a `:` at the end, and the next line must be indented. Python uses indentation to know what's inside the if.
+</Mistake>
+
+<Mistake title="3. Conditions in the wrong order.">
+If you check `amount > 50` before `amount > 100`, a $120 order is labeled "medium", because the first True branch wins. Put the strictest test first.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Banking" role="Fraud analyst" title="Flag risky payments" code={"if amount > 10_000 and country != home_country:\n    flag(payment)"} />
+  <UseCase industry="Data quality" role="Data engineer" title="Skip bad rows" code={"if row[\"amount\"] == \"\":\n    continue"} />
+  <UseCase industry="Marketing" role="Analyst" title="Segment customers" code={"segment = \"VIP\" if spend > 1000 else \"regular\""} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. With <code>amount = 100</code>, what does the example print?" options={[
+  { text: "Big order", why: "100 is not more than 100." },
+  { text: "Medium order", correct: true, why: "100 > 100 is False; 100 > 50 is True." },
+  { text: "Small order", why: "The elif question is True first." },
+]} />
+
+<Quiz q="2. What is <code>&quot;London&quot; == &quot;london&quot;</code>?" options={[
+  { text: "True", why: "Comparisons are case-sensitive." },
+  { text: "False", correct: true, why: "L and l are different characters. Compare lowercase versions if case shouldn't matter." },
+]} />
+
+<Quiz q="3. Does <code>if []:</code> run its block?" options={[
+  { text: "Yes", why: "An empty list counts as False." },
+  { text: "No", correct: true, why: "Empty collections are falsy." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "label = \"big\" if amount > 100 else \"small\"", note: "One-line choice." },
+  { label: "SQL", lang: "sql", code: "SELECT CASE WHEN amount > 100 THEN 'big'\n            ELSE 'small' END\nFROM orders;", note: "CASE WHEN is SQL's if." },
+  { label: "Excel / Sheets", lang: "text", code: "=IF(D2>100,\"big\",\"small\")", note: "The same rule as a formula." },
+  { label: "pandas", lang: "python", code: "import numpy as np\ndf[\"label\"] = np.where(df[\"amount\"] > 100, \"big\", \"small\")", note: "Applies the rule to every row at once." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the code" level="Easy" q="Print FizzBuzz for one number n: Fizz if divisible by 3, Buzz if by 5, FizzBuzz if both, otherwise the number." say="Point out why the both-case must come first." check="The classic warm-up: ordering conditions.">
+    <Code lang="python" code={"if n % 15 == 0:\n    print(\"FizzBuzz\")\nelif n % 3 == 0:\n    print(\"Fizz\")\nelif n % 5 == 0:\n    print(\"Buzz\")\nelse:\n    print(n)"} />
+    The "both" check goes first; otherwise 15 would stop at Fizz.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What are truthy and falsy values?" say="List the falsy ones." check="Writing idiomatic Python.">
+    In an if, `0`, `0.0`, `""`, `[]`, `{}`, `set()` and `None` count as False; everything else counts as True. So `if items:` checks that a list isn't empty.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="What does <code>1 &lt; x &lt; 10</code> mean in Python?" say="Compare with other languages." check="Knowing Python's chained comparisons.">
+    It's a chained comparison: `1 < x and x < 10`. With x = 5 it's True. Many other languages don't support this.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="If / else in four lines">
+
+- `if` runs a block only when its question is True.
+- `elif` and `else` add more branches; the first True branch wins.
+- End the line with `:` and indent the block by 4 spaces.
+- `==` compares, `=` stores. Combine questions with `and`, `or`, `not`.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["condition", "A question that's True or False."],
+  ["branch", "One possible path: the if, an elif or the else."],
+  ["indentation", "Spaces at the start of a line that show which block it belongs to."],
+  ["boolean", "True or False."],
+]} />

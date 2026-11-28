@@ -1,0 +1,157 @@
+---
+title: "Handling errors"
+description: "Learn Python try and except from zero: read error messages, keep programs running on messy data, and raise clear errors of your own. Runs live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["python/functions"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { errors as t } from "../../../data/python2";
+import { errorSteps } from "../../../data/animations/python";
+
+<Why>real data is messy: a missing value, a typo, a file that isn't there, an API that's down. Programs that handle errors keep running and tell you what went wrong; programs that don't, crash at 3 a.m.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+When something goes wrong, Python **raises an error** (also called an exception) and stops. `try` / `except` lets you catch an expected error and decide what to do instead:
+
+<Code lang="python" code={"try:\n    total += int(v)        # might fail\nexcept ValueError:\n    print(\"Skipped\", v)    # what to do if it does"} />
+
+<StepAnimation client:idle steps={errorSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Read the error", "The last line names the error type and the problem; the line number says where."],
+  ["try:", "Put the risky code here."],
+  ["except Type:", "Runs only if that type of error happened in the try block."],
+  ["else: / finally:", "else runs if nothing failed; finally always runs (for clean-up)."],
+  ["raise", "Stop on purpose with a clear message when data is wrong."],
+]} />
+
+<DataTable columns={["Error", "Usually means"]} rows={[
+  ["ValueError", "Right type, wrong value: int(\"n/a\")"],
+  ["TypeError", "Wrong type: \"Total: \" + 5"],
+  ["KeyError", "A dictionary key isn't there"],
+  ["IndexError", "A list position doesn't exist"],
+  ["FileNotFoundError", "The file path is wrong"],
+  ["ZeroDivisionError", "Dividing by zero"],
+]} />
+
+<Deeper summary="Go deeper: why not catch every error?">
+
+`except Exception:` (or a bare `except:`) catches everything, including bugs you didn't expect, like a typo in a variable name. The program keeps running with wrong results and you never find out. Catch the specific errors you expect and let real bugs fail loudly.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** Add another bad value to the list, like `"12.5"`, and run it.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Inside the function: try: return a / b, then except ZeroDivisionError: return None" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: handling errors" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Catching everything.">
+A bare `except:` hides real bugs. Name the error you expect: `except ValueError:`.
+</Mistake>
+
+<Mistake title="2. Silently ignoring problems.">
+`except ValueError: pass` throws the problem away. At least count or log skipped rows, so you know how much data was lost.
+</Mistake>
+
+<Mistake title="3. Too much code inside try.">
+Wrap only the line that can fail. A big try block makes it unclear which line caused the error.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data engineer" title="Keep a pipeline running on bad rows" code={"try:\n    rows.append(parse(line))\nexcept ValueError:\n    bad_rows += 1"} />
+  <UseCase industry="APIs" role="Backend engineer" title="Retry when a service is busy" code={"for attempt in range(3):\n    try:\n        return call_api()\n    except TimeoutError:\n        time.sleep(2 ** attempt)"} note="Waiting longer between each retry is called exponential backoff." />
+  <UseCase industry="Data quality" role="Analytics engineer" title="Stop on impossible data" code={"if amount < 0:\n    raise ValueError(\"negative amount\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which error does <code>int(&quot;n/a&quot;)</code> raise?" options={[
+  { text: "TypeError", why: "The type (text) is fine for int(); the value isn't." },
+  { text: "ValueError", correct: true, why: "\"n/a\" can't be read as a whole number." },
+  { text: "KeyError", why: "That's for missing dictionary keys." },
+]} />
+
+<Quiz q="2. When does a <code>finally</code> block run?" options={[
+  { text: "Only if there was an error", why: "That's except." },
+  { text: "Always, error or not", correct: true, why: "Use it for clean-up, like closing connections." },
+]} />
+
+<Quiz q="3. In the main example, what's the total?" options={[
+  { text: "260", correct: true, why: "120 + 80 + 60; \"n/a\" is skipped." },
+  { text: "An error", why: "The ValueError is caught, so the program continues." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "try:\n    x = int(v)\nexcept ValueError:\n    x = None", note: "Catch and replace." },
+  { label: "Excel / Sheets", lang: "text", code: "=IFERROR(VALUE(B2), \"\")", note: "IFERROR is Excel's try/except." },
+  { label: "SQL", lang: "sql", code: "SELECT TRY_CAST(amount AS INTEGER) FROM raw;", note: "TRY_CAST gives NULL instead of failing (SQL Server, Snowflake, DuckDB)." },
+  { label: "pandas", lang: "python", code: "pd.to_numeric(df[\"amount\"], errors=\"coerce\")", note: "Bad values become NaN instead of crashing." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What do try, except, else and finally do?" say="One line each." check="Core error handling.">
+    try holds code that might fail; except runs if a matching error happens; else runs if nothing failed; finally always runs, for clean-up.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why is a bare <code>except:</code> considered bad practice?" say="Give an example of what it hides." check="Writing maintainable code.">
+    It catches every error, including bugs like a misspelled variable name and even a user pressing Ctrl+C, so the program continues with wrong results. Catch specific errors instead.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your nightly job reads 1 million rows and 37 are broken. What should it do?" say="Balance keeping going with not hiding problems." check="Judgment about data quality.">
+    Skip the bad rows but record them: count them, log their line numbers or save them to a separate "rejects" file, and alert if the number is unusually high. Don't crash the whole job over 37 rows, and don't drop them silently.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Handling errors in four lines">
+
+- Read errors from the bottom: the type and message, then the line number.
+- `try` / `except SpecificError` handles problems you expect.
+- Record what you skip; never hide errors silently.
+- `raise` stops on purpose with a clear message when data is wrong.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["exception", "An error raised while a program runs."],
+  ["traceback", "Python's report of where an error happened."],
+  ["try / except", "Run code, and handle a specific error if it happens."],
+  ["raise", "Create an error on purpose."],
+]} />

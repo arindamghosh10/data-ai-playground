@@ -64,7 +64,7 @@ Tap **?** on any line to see what it does.
 
 **Now try it yourself.** This runs real SQL in your browser. Add the `product` column, or try `SELECT *`.
 
-<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT city,\n       amount AS total_usd\nFROM orders;"} hint="Columns are separated by commas, with no comma after the last one. Try: SELECT order_id, product, amount FROM orders;" label="SQL editor for SELECT" />
+<SqlPlayground client:idle setup={ORDERS_SETUP} initial={"SELECT city,\n       amount AS total_usd\nFROM orders;"} hint="Columns are separated by commas, with no comma after the last one. Try: SELECT order_id, product, amount FROM orders;" label="SQL editor for SELECT" />
 
 </Section>
 

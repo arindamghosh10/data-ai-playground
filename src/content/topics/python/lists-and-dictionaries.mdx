@@ -1,0 +1,150 @@
+---
+title: "Lists & dictionaries"
+description: "Learn Python lists and dictionaries from zero: store many values, look them up by position or by name, and build a table in plain Python. Runs live in your browser."
+minutes: 14
+level: Beginner
+prereqs: ["python/variables-and-types"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { lists as t } from "../../../data/python2";
+import { listSteps } from "../../../data/animations/python";
+
+<Why>data comes in collections: a column of amounts, a row of facts about one order, a whole table. Lists and dictionaries are how Python holds them, and JSON from every API is made of exactly these two things.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+- A **list** holds values **in order**: `[120, 80, 60]`. You reach a value by its **position**, starting at 0.
+- A **dictionary** holds values **by name**: `{"city": "London", "amount": 160}`. You reach a value by its **key**.
+
+A list is like a column. A dictionary is like one row. A list of dictionaries is a whole table.
+
+<StepAnimation client:idle steps={listSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How they work">
+
+<OrderSteps steps={[
+  ["[ ]", "Square brackets make a list. items[0] is the first item."],
+  ["{ }", "Curly brackets with key: value pairs make a dictionary. d[\"key\"] gets a value."],
+  ["Change", "Lists: append(), remove(), items[1] = 99. Dictionaries: d[\"new\"] = value."],
+  ["Ask", "len() counts items; in checks membership; sum(), min(), max() work on lists of numbers."],
+]} />
+
+<Deeper summary="Go deeper: tuples and sets">
+
+A **tuple** is like a list that can't change: `(51.5, -0.12)` for a location. A **set** keeps only unique values: `set(["London", "Tokyo", "London"])` gives two cities. Use them when "fixed" or "unique" is what you mean.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="sum(values) adds a list up; len(values) counts it." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: lists and dictionaries" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Counting from 1.">
+The first item is `items[0]`. In a list of 5 items, `items[5]` gives an **IndexError**; the last one is `items[4]` or `items[-1]`.
+</Mistake>
+
+<Mistake title="2. A missing key.">
+`order["product"]` gives a **KeyError** if there's no such key. Use `order.get("product")` (gives None) or `order.get("product", "unknown")`.
+</Mistake>
+
+<Mistake title="3. Thinking = copies a list.">
+`b = a` doesn't copy a list: both names point to the same list, so changing `b` changes `a`. Use `b = a.copy()` for a real copy.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data engineer" title="Rows from an API" code={"orders = response.json()\nfor o in orders:\n    print(o[\"id\"], o[\"total\"])"} note="API data arrives as lists of dictionaries." />
+  <UseCase industry="Analytics" role="Data analyst" title="A lookup table" code={"country = {\"London\": \"UK\", \"Tokyo\": \"Japan\"}\ncountry[\"Tokyo\"]"} note="A dictionary is Python's XLOOKUP." />
+  <UseCase industry="AI" role="AI engineer" title="Messages for a chatbot" code={"messages = [\n  {\"role\": \"user\", \"content\": \"Hi!\"}\n]"} note="AI chat APIs take a list of message dictionaries." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What is <code>[10, 20, 30][1]</code>?" options={[
+  { text: "10", why: "Positions start at 0, so [0] is 10." },
+  { text: "20", correct: true, why: "[1] is the second item." },
+  { text: "30", why: "That's [2]." },
+]} />
+
+<Quiz q="2. Which holds one order's facts, looked up by name?" options={[
+  { text: "A list", why: "Lists are looked up by position." },
+  { text: "A dictionary", correct: true, why: "Keys like \"city\" and \"amount\" name each value." },
+]} />
+
+<Quiz q="3. <code>x = [1, 2, 3]</code>, then <code>y = x</code> and <code>y.append(4)</code>. What is <code>x</code>?" options={[
+  { text: "[1, 2, 3]", why: "y and x are the same list, so x changed too." },
+  { text: "[1, 2, 3, 4]", correct: true, why: "y = x doesn't copy; both names point to one list." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "orders = [{\"city\": \"London\", \"amount\": 80}, ...]", note: "A list of dictionaries is a table." },
+  { label: "JSON", lang: "text", code: "[{\"city\": \"London\", \"amount\": 80}]", note: "JSON looks almost the same. That's why Python reads it so easily." },
+  { label: "pandas", lang: "python", code: "import pandas as pd\ndf = pd.DataFrame(orders)", note: "One line turns a list of dictionaries into a DataFrame." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between a list and a dictionary?" say="Order vs names, plus an example of each." check="Core data structures.">
+    A list is an ordered collection reached by position: `amounts[0]`. A dictionary maps keys to values and is reached by key: `order["city"]`. Use a list for a sequence of similar things, a dictionary for named facts about one thing.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between a list and a tuple?" say="Mention mutability and a use case." check="A very common Python screening question.">
+    Lists can change (add, remove, replace items); tuples can't. Tuples are used for fixed groups of values, like coordinates, and can be dictionary keys because they never change.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Remove duplicates from a list of cities." say="Mention whether order matters." check="Knowing sets.">
+    `list(set(cities))` removes duplicates but loses order. To keep the original order: `list(dict.fromkeys(cities))`.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Why does changing <code>b</code> after <code>b = a</code> also change list <code>a</code>?" say="Explain names vs objects." check="Understanding references, a frequent source of bugs.">
+    Variables are names pointing to objects. `b = a` makes a second name for the same list. Use `a.copy()` (or `list(a)`) to make an independent copy.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Lists & dictionaries in four lines">
+
+- A list `[ ]` keeps values in order; positions start at 0.
+- A dictionary `{ }` stores values by key; use `.get()` for safe lookups.
+- A list of dictionaries is a table, and it's exactly what JSON looks like.
+- `b = a` doesn't copy a list; use `.copy()`.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["list", "An ordered collection: [1, 2, 3]."],
+  ["dictionary", "Key → value pairs: {\"city\": \"Tokyo\"}."],
+  ["key", "The name used to look up a value in a dictionary."],
+  ["tuple / set", "A list that can't change / a collection of unique values."],
+]} />

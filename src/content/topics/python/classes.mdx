@@ -1,0 +1,147 @@
+---
+title: "Classes (the basics)"
+description: "Learn Python classes from zero: blueprints, objects, __init__, self and methods, plus dataclasses. Enough to read data and AI library code with confidence. Runs live in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["python/functions", "python/lists-and-dictionaries"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { classes as t } from "../../../data/python2";
+import { classSteps } from "../../../data/animations/python";
+
+<Why>you'll use classes every day without writing many: a pandas DataFrame, a scikit-learn model and an AI client are all objects made from classes. Knowing how they work makes library code readable, and lets you organize bigger projects.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **class** is a blueprint. An **object** is one thing built from it. Each object keeps its own data (**attributes**) and can do things (**methods**).
+
+You already use objects: in `df = pd.DataFrame(...)` and then `df.head()`, `df` is an object and `head()` is a method.
+
+<StepAnimation client:idle steps={classSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How classes work">
+
+<OrderSteps steps={[
+  ["class Shop:", "Starts the blueprint. Class names use CapitalWords."],
+  ["__init__(self, …)", "Runs when an object is created; stores the starting data."],
+  ["self", "Means \"this object\". self.city is this shop's city."],
+  ["Methods", "Functions inside the class; their first input is always self."],
+  ["Shop(\"London\", 50)", "Creates an object. Python passes self for you."],
+]} />
+
+<Deeper summary="Go deeper: inheritance">
+
+A class can build on another: `class CoffeeShop(Shop):` gets everything `Shop` has, and can add or change methods. Libraries use this a lot: in PyTorch, every model is a class that inherits from `nn.Module`. You don't need it often in your own data code; just recognize it when you see it.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Keep the class, then create Shop(&quot;Paris&quot;, 40) and print its weekly_cups()." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: classes" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Forgetting self.">
+Every method needs `self` as its first input, and attributes must be written `self.city`, not `city`. Otherwise you get "takes 0 positional arguments but 1 was given" or a NameError.
+</Mistake>
+
+<Mistake title="2. Calling the class instead of the object.">
+`Shop.weekly_cups()` fails: which shop? Create an object first, `london = Shop("London", 50)`, then call `london.weekly_cups()`.
+</Mistake>
+
+<Mistake title="3. Using classes for everything.">
+For a few values, a dictionary or a function is simpler. Use a class when data and the actions on it clearly belong together.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Data science" role="Data scientist" title="scikit-learn models are objects" code={"model = LinearRegression()\nmodel.fit(X, y)\nmodel.predict(X_new)"} />
+  <UseCase industry="Engineering" role="Data engineer" title="Typed records with dataclasses" code={"@dataclass\nclass JobPost:\n    title: str\n    company: str\n    salary: int | None"} />
+  <UseCase industry="AI" role="AI engineer" title="An AI client object" code={"client = anthropic.Anthropic()\nclient.messages.create(...)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. In <code>df.head()</code>, what is <code>head</code>?" options={[
+  { text: "An attribute", why: "It has brackets and does something: that's a method." },
+  { text: "A method", correct: true, why: "A function that belongs to the object." },
+  { text: "A class", why: "The class is DataFrame; df is an object of it." },
+]} />
+
+<Quiz q="2. What does <code>self</code> refer to inside a method?" options={[
+  { text: "The class", why: "It's the particular object the method was called on." },
+  { text: "The object the method was called on", correct: true, why: "In london.weekly_cups(), self is london." },
+]} />
+
+<Quiz q="3. What does <code>Shop(&quot;Tokyo&quot;, 45).weekly_cups()</code> return?" options={[
+  { text: "315", correct: true, why: "45 × 7 = 315." },
+  { text: "350", why: "That's London, with 50 a day." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python class", lang: "python", code: "class Shop:\n    def __init__(self, city):\n        self.city = city", note: "Full control." },
+  { label: "Dataclass", lang: "python", code: "@dataclass\nclass Shop:\n    city: str", note: "Less typing for classes that mostly hold data." },
+  { label: "Dictionary", lang: "python", code: "shop = {\"city\": \"London\"}", note: "Often enough when there are no methods." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between a class and an object?" say="Use the blueprint analogy." check="OOP basics.">
+    A class is a blueprint that describes data and behavior; an object is one instance built from it with its own data. Shop is the class; london and tokyo are objects.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What do __init__ and self do?" say="When __init__ runs, what self refers to." check="Reading class code.">
+    `__init__` runs automatically when an object is created and sets its starting attributes. `self` is the object itself, so `self.city = city` stores the city on that particular object.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="When would you use a dataclass?" say="Compare with a normal class and a dictionary." check="Modern Python practice.">
+    For classes that mainly hold data, like a record. @dataclass writes `__init__`, a readable printout and comparisons for you, and the type hints document each field. It's safer than a dictionary because misspelled field names are caught.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Classes in four lines">
+
+- A class is a blueprint; objects are built from it and keep their own data.
+- `__init__` sets up a new object; `self` means "this object".
+- Methods are functions inside the class.
+- Libraries are full of classes; `@dataclass` makes simple ones quick to write.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["class", "A blueprint for objects."],
+  ["object / instance", "One thing made from a class."],
+  ["attribute", "Data stored on an object: shop.city."],
+  ["method", "A function that belongs to an object: shop.weekly_cups()."],
+]} />

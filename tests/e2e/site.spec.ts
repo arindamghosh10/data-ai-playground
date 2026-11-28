@@ -6,6 +6,12 @@ async function ready(page: Page, section: string) {
   await page.locator(`${section} astro-island:not([ssr])`).first().waitFor();
 }
 
+/** Wait until the Python editor itself (not just any island in the section) is interactive. */
+async function pyReady(page: Page) {
+  await page.locator("#code").scrollIntoViewIfNeeded();
+  await page.locator('#code astro-island[component-url*="PythonPlayground"]:not([ssr])').waitFor();
+}
+
 async function noSideScroll(page: Page) {
   const w = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(w).toBeLessThanOrEqual(0);
@@ -288,7 +294,7 @@ test("charts: verdicts and the misleading axis", async ({ page }) => {
 test.describe("Python in the browser", () => {
   test.setTimeout(90_000);
 
-  for (const slug of ["setup-and-notebooks", "variables-and-types", "strings"]) {
+  for (const slug of ["setup-and-notebooks", "variables-and-types", "strings", "lists-and-dictionaries", "if-else", "loops", "functions", "reading-csv-and-json", "handling-errors", "modules-and-packages", "calling-apis", "classes"]) {
     test(`python topic "${slug}" runs its starting code`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -300,7 +306,7 @@ test.describe("Python in the browser", () => {
       await island.getByRole("button", { name: /Explain with animation/ }).click();
       const next = island.getByRole("button", { name: "Next →" });
       while (await next.isVisible()) await next.click();
-      await ready(page, "#code");
+      await pyReady(page);
       await page.locator("#code").getByRole("button", { name: "▶ Run" }).click();
       await expect(page.locator("#code .py-out pre")).not.toBeEmpty({ timeout: 60_000 });
       await expect(page.locator("#code .isl-error")).toHaveCount(0);
@@ -308,9 +314,20 @@ test.describe("Python in the browser", () => {
     });
   }
 
+  test("files: Python reads the lesson CSV in the browser and solves the challenge", async ({ page }) => {
+    await page.goto("/topics/python/reading-csv-and-json/");
+    await pyReady(page);
+    const run = page.locator("#code").getByRole("button", { name: "▶ Run" });
+    await run.click();
+    await expect(page.locator("#code .py-out pre")).toContainText("670", { timeout: 60_000 });
+    await page.getByLabel("Python editor: CSV and JSON").fill('import csv\n\nwith open("/data/orders.csv") as f:\n    rows = list(csv.DictReader(f))\nprint(sum(int(r["amount"]) for r in rows if r["city"] == "London"))');
+    await run.click();
+    await expect(page.locator("#code .sl-goal")).toContainText("Challenge solved");
+  });
+
   test("first program: output, challenge, friendly errors and the time limit", async ({ page }) => {
     await page.goto("/topics/python/setup-and-notebooks/");
-    await ready(page, "#code");
+    await pyReady(page);
     const editor = page.getByLabel("Python editor: first program");
     const run = page.locator("#code").getByRole("button", { name: "▶ Run" });
     await run.click();

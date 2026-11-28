@@ -1,0 +1,158 @@
+---
+title: "Calling APIs"
+description: "Learn how Python gets data from web APIs, from zero: requests, URLs and parameters, status codes, JSON responses and API keys. With a saved response you can explore live."
+minutes: 13
+level: Beginner
+prereqs: ["python/reading-csv-and-json", "python/handling-errors"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { apis as t } from "../../../data/python2";
+import { apiSteps } from "../../../data/animations/python";
+
+<Why>a lot of data lives behind APIs: weather, payments, job posts, maps, social media, and every AI model. Calling an API is how data engineers collect data and how AI engineers talk to models.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+An **API** is a door into another system, built for programs instead of people. Your code sends a **request** to a web address; the system sends back a **response**, usually in JSON.
+
+In real code, the popular `requests` package does the calling:
+
+<Code lang="python" code={"import requests\n\nresponse = requests.get(\n    \"https://api.example.com/forecast\",\n    params={\"city\": \"London\", \"days\": 3},\n    timeout=10,\n)\nresponse.raise_for_status()   # stop if it failed\ndata = response.json()"} />
+
+On this page, the editor reads a **saved copy** of such a response (`/data/weather.json`), so you can practice working with real-looking API data without needing a network or an account.
+
+<StepAnimation client:idle steps={apiSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How an API call works">
+
+<OrderSteps steps={[
+  ["URL", "The address of what you want, like …/forecast."],
+  ["Parameters", "Options after a ?: city=London&days=3."],
+  ["Method", "GET reads data; POST sends data (for example, a prompt to an AI model)."],
+  ["Status code", "200 OK. 4xx: your request has a problem (401 bad key, 404 not found, 429 too many requests). 5xx: their server has a problem."],
+  ["Body", "The data, usually JSON → Python dictionaries and lists."],
+]} />
+
+<Deeper summary="Go deeper: API keys and keeping them secret">
+
+Most APIs need a key that identifies you, sent in a header: `headers={"Authorization": "Bearer <your key>"}`. Never write the key in your code or commit it to GitHub: anyone who sees it can use (and bill) your account. Store it in an environment variable and read it with `os.environ["WEATHER_API_KEY"]`.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** Explore the saved response: try `print(data["daily"][0])` or `print(data.keys())`.
+
+<PythonPlayground client:idle initial={t.main.code} hint="max(d[&quot;max_c&quot;] for d in data[&quot;daily&quot;]) finds the biggest value." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: API data" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Not checking the status.">
+If the call fails, the body might be an error message, and your code crashes later with a confusing KeyError. Call `response.raise_for_status()` or check `response.status_code == 200` first.
+</Mistake>
+
+<Mistake title="2. No timeout.">
+Without `timeout=10`, a request to a slow server can wait forever and freeze your pipeline.
+</Mistake>
+
+<Mistake title="3. API keys in code.">
+Keys pasted into code end up in GitHub and get stolen within minutes by bots that scan for them. Use environment variables.
+</Mistake>
+
+<Mistake title="4. Calling too fast.">
+APIs limit how many requests you can make. A 429 status means slow down: wait and retry, waiting longer each time.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Job platforms" role="Data engineer" title="Collect new job posts every night" code={"for page in range(1, 11):\n    r = requests.get(URL, params={\"page\": page}, timeout=10)\n    save(r.json()[\"jobs\"])"} note="Case study: Pinnedrole collects job posts this way." />
+  <UseCase industry="E-commerce" role="Analytics engineer" title="Pull payments from a payment provider" code={"r = requests.get(PAYMENTS_URL, headers=auth, timeout=10)"} />
+  <UseCase industry="AI" role="AI engineer" title="Send a prompt to an AI model" code={"client.messages.create(\n    model=\"claude-sonnet-5-5\",\n    max_tokens=500,\n    messages=[{\"role\": \"user\", \"content\": prompt}],\n)"} note="An AI SDK is a friendly wrapper around a POST request to an API." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. An API returns status 404. What does it mean?" options={[
+  { text: "Success", why: "Success is 200." },
+  { text: "Not found: check the URL", correct: true, why: "4xx codes mean something is wrong with the request." },
+  { text: "Their server crashed", why: "That's a 5xx code." },
+]} />
+
+<Quiz q="2. Where should an API key live?" options={[
+  { text: "In the code, so it's easy to find", why: "Anyone who sees the code can use your key." },
+  { text: "In an environment variable or secrets manager", correct: true, why: "Then it never ends up in your code or on GitHub." },
+]} />
+
+<Quiz q="3. How much rain does the saved forecast have in total?" options={[
+  { text: "8.6 mm", correct: true, why: "2.5 + 0 + 6.1 = 8.6." },
+  { text: "12 mm", why: "12 is the warmest temperature, not rain." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "requests.get(url, params=params, timeout=10).json()", note: "The most common way in Python." },
+  { label: "Terminal", lang: "text", code: "curl \"https://api.example.com/forecast?city=London&days=3\"", note: "curl calls an API from the command line: handy for a quick test." },
+  { label: "pandas", lang: "python", code: "pd.json_normalize(data[\"daily\"])", note: "Turns a list of JSON records into a table." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between GET and POST?" say="One line each with an example." check="Basic web knowledge.">
+    GET asks for data, with options in the URL (getting a forecast). POST sends data in the request body to create or process something (submitting an order, sending a prompt to an AI model).
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What do 2xx, 4xx and 5xx status codes mean?" say="Group them, give one example each." check="Debugging API calls.">
+    2xx: success (200 OK). 4xx: the client's request is wrong (401 unauthorized, 404 not found, 429 too many requests). 5xx: the server failed (500, 503); these are often worth retrying.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Hard" q="Your pipeline calls an API for 100,000 items and keeps getting 429 errors. What do you do?" say="Start with the cause, then the fixes." check="Building reliable data collection.">
+    429 means I'm over the rate limit. Respect it: slow down to the documented limit, retry with exponential backoff (waiting 1, 2, 4… seconds), honor any Retry-After header, use batch endpoints if they exist, and save progress so a restart doesn't repeat finished items.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="an API" items={["How would you collect this data automatically?", "How do you keep credentials secure?", "The API is unreliable. How do you handle it?"]} />
+
+</Section>
+
+<Summary title="APIs in four lines">
+
+- An API answers your program's requests, usually with JSON.
+- `requests.get(url, params=..., timeout=10)`, then check the status, then `.json()`.
+- 200 is success; 4xx is your problem; 5xx is theirs; 429 means slow down.
+- Keep API keys in environment variables, never in code.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["API", "A way for programs to talk to another system."],
+  ["endpoint", "One URL of an API, like /forecast."],
+  ["status code", "A number saying whether the request worked."],
+  ["API key", "A secret that identifies you to the API."],
+  ["rate limit", "The most requests you may make in a time window."],
+]} />

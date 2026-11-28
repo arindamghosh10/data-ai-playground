@@ -62,7 +62,7 @@ Answer: #5 ($160), #1 ($120), #4 ($90).
 
 **Now try it yourself.** Change `DESC` to `ASC`, or change the LIMIT.
 
-<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT order_id, city, amount\nFROM orders\nORDER BY city ASC, amount DESC\nLIMIT 5;"} hint="Try ORDER BY amount (no DESC) LIMIT 2 to find the 2 smallest orders." label="SQL editor for ORDER BY" />
+<SqlPlayground client:idle setup={ORDERS_SETUP} initial={"SELECT order_id, city, amount\nFROM orders\nORDER BY city ASC, amount DESC\nLIMIT 5;"} hint="Try ORDER BY amount (no DESC) LIMIT 2 to find the 2 smallest orders." label="SQL editor for ORDER BY" />
 
 </Section>
 

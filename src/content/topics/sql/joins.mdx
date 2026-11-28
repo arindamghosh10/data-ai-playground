@@ -76,7 +76,7 @@ The two joins you'll use 95% of the time:
 
 **Now try it yourself.** Both tables are loaded. Try changing `JOIN` to `LEFT JOIN` with `cities` first: `FROM cities AS c LEFT JOIN orders AS o ON o.city = c.city`.
 
-<SqlPlayground client:visible setup={SHOP_SETUP} initial={"SELECT c.country,\n       SUM(o.amount) AS revenue\nFROM orders AS o\nJOIN cities AS c\n  ON o.city = c.city\nGROUP BY c.country\nORDER BY revenue DESC;"} hint="To see every row before grouping, try: SELECT * FROM orders AS o JOIN cities AS c ON o.city = c.city;" label="SQL editor for JOINs" />
+<SqlPlayground client:idle setup={SHOP_SETUP} initial={"SELECT c.country,\n       SUM(o.amount) AS revenue\nFROM orders AS o\nJOIN cities AS c\n  ON o.city = c.city\nGROUP BY c.country\nORDER BY revenue DESC;"} hint="To see every row before grouping, try: SELECT * FROM orders AS o JOIN cities AS c ON o.city = c.city;" label="SQL editor for JOINs" />
 
 </Section>
 

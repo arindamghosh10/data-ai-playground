@@ -64,7 +64,7 @@ Yes, though it's rare. The whole table is then treated as one group. `SELECT SUM
 
 **Now try it yourself.** Change the number in HAVING, or change SUM to COUNT(*).
 
-<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT city, SUM(amount) AS coffee_sales\nFROM orders\nWHERE product = 'Coffee'\nGROUP BY city\nHAVING SUM(amount) > 100;"} hint="Remove the WHERE line and see how the totals change. Then try HAVING COUNT(*) >= 3." label="SQL editor for HAVING" />
+<SqlPlayground client:idle setup={ORDERS_SETUP} initial={"SELECT city, SUM(amount) AS coffee_sales\nFROM orders\nWHERE product = 'Coffee'\nGROUP BY city\nHAVING SUM(amount) > 100;"} hint="Remove the WHERE line and see how the totals change. Then try HAVING COUNT(*) >= 3." label="SQL editor for HAVING" />
 
 </Section>
 

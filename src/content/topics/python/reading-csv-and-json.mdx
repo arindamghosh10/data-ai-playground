@@ -1,0 +1,148 @@
+---
+title: "Reading CSV & JSON files"
+description: "Learn to read and write CSV and JSON files in Python from zero, the two most common data formats. Runs live in your browser on real files."
+minutes: 13
+level: Beginner
+prereqs: ["python/lists-and-dictionaries", "python/loops"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { files as t } from "../../../data/python2";
+import { fileSteps } from "../../../data/animations/python";
+
+<Why>most data you'll receive arrives as a CSV file (exports from spreadsheets and databases) or as JSON (from APIs and apps). Reading them correctly is the first step of almost every project.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+- **CSV** ("comma-separated values") is a table as plain text: one line per row, commas between values, column names on the first line.
+- **JSON** is how apps and APIs send data: it's made of lists `[ ]` and dictionaries `{ }`, just like Python.
+
+Python has a built-in module for each: `csv` and `json`. In this lesson, the files `/data/orders.csv` and `/data/cities.json` are ready for you to open.
+
+<StepAnimation client:idle steps={fileSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["open(path)", "Opens a file. Inside a with block, it's closed for you afterwards."],
+  ["csv.DictReader", "Reads each CSV line as a dictionary: {column name: value}."],
+  ["int() / float()", "CSV values are always text. Convert numbers before doing math."],
+  ["json.load(f)", "Reads a JSON file into Python lists and dictionaries."],
+  ["json.dumps(data)", "Turns Python data back into JSON text."],
+]} />
+
+<Deeper summary="Go deeper: why not just split each line at commas?">
+
+Because values can contain commas: `"Paris, France"` is written in quotes in a CSV, and a plain `split(",")` would cut it in two. The csv module understands quotes, line breaks inside values and other edge cases. Use it (or pandas' `read_csv`) instead of splitting by hand.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add an if to the sum: sum(int(r[&quot;amount&quot;]) for r in rows if r[&quot;city&quot;] == &quot;London&quot;)" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: CSV and JSON" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Adding up text.">
+Every value from a CSV is a string. `sum(r["amount"] for r in rows)` fails with a **TypeError**; convert with `int()` or `float()` first.
+</Mistake>
+
+<Mistake title="2. Wrong file encoding.">
+Files from other systems may use another text encoding, which shows up as strange characters (é instead of é) or an error. Open with `open(path, encoding="utf-8")`, the international standard.
+</Mistake>
+
+<Mistake title="3. JSON is not exactly Python.">
+JSON uses `true`, `false` and `null`; Python uses `True`, `False` and `None`. JSON keys must be in double quotes. The json module translates for you, so don't edit JSON by hand with Python syntax.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Load a monthly export" code={"with open(\"sales_nov.csv\", encoding=\"utf-8\") as f:\n    rows = list(csv.DictReader(f))"} />
+  <UseCase industry="Apps" role="Data engineer" title="Save API results" code={"with open(\"orders.json\", \"w\") as f:\n    json.dump(orders, f, indent=2)"} />
+  <UseCase industry="AI" role="AI engineer" title="Read an AI model's structured answer" code={"result = json.loads(reply_text)\nresult[\"sentiment\"]"} note="AI models are often asked to answer in JSON so code can use the result." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What type is <code>rows[0][&quot;amount&quot;]</code> when read with csv.DictReader?" options={[
+  { text: "int", why: "CSV has no types: everything comes in as text." },
+  { text: "str", correct: true, why: "It's '120' as text. Convert with int()." },
+]} />
+
+<Quiz q="2. How many rows does DictReader give for Maya's file (1 header line + 8 data lines)?" options={[
+  { text: "9", why: "The header becomes the keys, not a row." },
+  { text: "8", correct: true, why: "One dictionary per data line." },
+]} />
+
+<Quiz q="3. What does <code>json.dumps(None)</code> give?" options={[
+  { text: "None", why: "JSON spells it differently." },
+  { text: "null", correct: true, why: "None becomes null; True becomes true." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python csv", lang: "python", code: "rows = list(csv.DictReader(open(\"orders.csv\")))", note: "Built in, no install needed." },
+  { label: "pandas", lang: "python", code: "df = pd.read_csv(\"orders.csv\")\ndf = pd.read_json(\"cities.json\")", note: "pandas reads both and converts numbers for you." },
+  { label: "SQL", lang: "sql", code: "-- DuckDB, for example:\nSELECT * FROM 'orders.csv';", note: "Some databases can query CSV files directly." },
+  { label: "Excel / Sheets", lang: "text", code: "File → Open (or Import) → orders.csv", note: "Spreadsheets open CSVs directly." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between CSV and JSON?" say="Shape of the data, then where each is used." check="Knowing common formats.">
+    CSV is a flat table: rows and columns, everything as text. JSON can be nested (lists inside dictionaries inside lists) and keeps basic types (numbers, true/false, null). CSV is common for exports and spreadsheets; JSON for APIs and app data.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why use <code>with open(...) as f:</code>?" say="Name the problem it solves." check="Resource handling.">
+    It closes the file automatically when the block ends, even if an error happens inside. Forgetting to close files can lose data or run out of file handles.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A 20 GB CSV doesn't fit in memory. How do you total one column?" say="Mention streaming, then tools." check="Thinking about scale.">
+    Read it line by line instead of all at once: loop over `csv.DictReader(f)` and add to a running total; only one row is in memory at a time. Or use pandas with `chunksize`, or a tool built for large files such as DuckDB or Spark.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="CSV & JSON in four lines">
+
+- CSV = a table as text; JSON = nested lists and dictionaries.
+- `csv.DictReader` gives one dictionary per row; values are text, so convert numbers.
+- `json.load` / `json.dumps` convert between JSON and Python.
+- Use `with open(...)` and `encoding="utf-8"`.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["CSV", "Comma-separated values: a table as plain text."],
+  ["JSON", "Text format made of lists, dictionaries, numbers, text, true/false and null."],
+  ["encoding", "How characters are stored as bytes. UTF-8 is the standard."],
+  ["with", "Opens something and closes it automatically."],
+]} />

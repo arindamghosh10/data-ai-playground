@@ -1,0 +1,147 @@
+---
+title: "Functions: reusable recipes"
+description: "Learn Python functions from zero: def, inputs, default values and return, and how to split a data task into small reusable steps. Runs live in your browser."
+minutes: 13
+level: Beginner
+prereqs: ["python/loops"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { functions as t } from "../../../data/python2";
+import { functionSteps } from "../../../data/animations/python";
+
+<Why>real data code is built from small, named steps: clean a name, convert a price, check a row. Functions let you write each step once, test it, and reuse it everywhere, and every library you'll use is a collection of functions.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **function** is a named recipe. You give it inputs, it does some work, and it **returns** a result.
+
+You've already used functions: `print()`, `len()`, `sum()`. Now you'll write your own with `def`.
+
+<StepAnimation client:idle steps={functionSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How functions work">
+
+<OrderSteps steps={[
+  ["def name(inputs):", "Defines the function. Nothing runs yet."],
+  ["Indented body", "The steps of the recipe."],
+  ["return value", "Sends the result back and ends the function."],
+  ["name(values)", "Calling the function runs it with these inputs."],
+  ["Defaults", "percent=10 gives an input a default, so callers can leave it out."],
+]} />
+
+<Deeper summary="Go deeper: print vs return">
+
+`print` shows a value on screen; `return` hands it back to the code that called the function, so it can be stored and used: `price = with_tip(100)`. A function without `return` gives back `None`. Beginners often print inside a function and then wonder why they can't use the result.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="def average(values): then on the next line, indented: return sum(values) / len(values)" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: functions" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. print instead of return.">
+A function that prints its answer can't be used in a calculation: `total = f(x)` would be `None`. Return the value, and print it where you call the function.
+</Mistake>
+
+<Mistake title="2. Forgetting the brackets when calling.">
+`with_tip` (no brackets) is the function itself; `with_tip(100)` runs it.
+</Mistake>
+
+<Mistake title="3. Expecting a function to change outside variables.">
+A variable created inside a function is local: it disappears when the function ends, and doesn't change a variable with the same name outside. Pass values in and return results out.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data engineer" title="Pipeline steps" code={"def extract(): ...\ndef transform(rows): ...\ndef load(rows): ...\nload(transform(extract()))"} note="Most data pipelines are a chain of small functions." />
+  <UseCase industry="Analytics" role="Data analyst" title="One cleaning rule, used everywhere" code={"def clean_city(name):\n    return name.strip().title()"} />
+  <UseCase industry="AI" role="AI engineer" title="Tools for an AI agent" code={"def get_weather(city: str) -> dict:\n    \"\"\"Return today's forecast.\"\"\""} note="AI agents call functions you write; the docstring tells the model what each does." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>with_tip(50)</code> return?" options={[
+  { text: "50", why: "It adds a 10% tip by default." },
+  { text: "55.0", correct: true, why: "50 + 50 × 10 / 100 = 55.0." },
+  { text: "60.0", why: "The default percent is 10, not 20." },
+]} />
+
+<Quiz q="2. A function has no return line. What does calling it give back?" options={[
+  { text: "0", why: "Nothing is returned, which Python represents as None." },
+  { text: "None", correct: true, why: "Functions return None unless they say otherwise." },
+]} />
+
+<Quiz q="3. Why write a function instead of copying the same lines?" options={[
+  { text: "Fix a bug once, and it's fixed everywhere", correct: true, why: "And the name makes the code easier to read." },
+  { text: "It makes Python run faster", why: "Speed isn't the reason; reuse and clarity are." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "def with_tip(amount, percent=10):\n    return amount + amount * percent / 100", note: "Your own reusable step." },
+  { label: "Excel", lang: "text", code: "=LAMBDA(amount, amount*1.1)(D2)", note: "Modern Excel can define functions too, with LAMBDA." },
+  { label: "SQL", lang: "sql", code: "-- built-in functions: ROUND, UPPER, COALESCE…\nSELECT ROUND(amount * 1.1, 2) FROM orders;", note: "Databases also let you define your own functions." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between print and return in a function?" say="Who sees the value vs who can use it." check="A classic beginner confusion.">
+    print displays a value for a human; return gives the value back to the calling code so it can be stored or used in further calculations. Without return, a function gives back None.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why is <code>def add(item, items=[])</code> a bug?" say="Explain when the default is created." check="A famous Python gotcha.">
+    The default list is created once, when the function is defined, and shared by every call, so items pile up across calls. Use `items=None` and create a new list inside: `if items is None: items = []`.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What are *args and **kwargs?" say="One sentence each, with a use case." check="Reading library code.">
+    `*args` collects any number of extra positional inputs into a tuple; `**kwargs` collects extra named inputs into a dictionary. They're used for flexible functions and for passing options through to other functions.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Functions in four lines">
+
+- `def name(inputs):` defines a reusable recipe; calling `name(values)` runs it.
+- `return` sends the result back; without it you get None.
+- Defaults (`percent=10`) make inputs optional.
+- Small, well-named functions make data code easy to test and reuse.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["function", "A named, reusable block of code."],
+  ["argument", "A value passed into a function."],
+  ["return value", "What a function gives back."],
+  ["default", "A value used when an argument is left out."],
+]} />

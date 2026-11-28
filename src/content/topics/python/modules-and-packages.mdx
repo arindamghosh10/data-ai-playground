@@ -1,0 +1,147 @@
+---
+title: "Modules & packages"
+description: "Learn Python imports from zero: the standard library (math, statistics, datetime, collections), installing packages with pip, and virtual environments. Runs live in your browser."
+minutes: 11
+level: Beginner
+prereqs: ["python/functions"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { modules as t } from "../../../data/python2";
+import { moduleSteps } from "../../../data/animations/python";
+
+<Why>you rarely write everything yourself. Python's power in data and AI comes from modules and packages: pandas, NumPy, scikit-learn, PyTorch and thousands more, each one line of import away.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **module** is a file of ready-made functions. `import` switches it on:
+
+<Code lang="python" code={"import statistics\nstatistics.median([42, 38, 51])   # 42"} />
+
+Python ships with a big **standard library** of modules. Extra **packages** written by others are installed with `pip`.
+
+<StepAnimation client:idle steps={moduleSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How imports work">
+
+<OrderSteps steps={[
+  ["import math", "Use it as math.sqrt(16)."],
+  ["from math import sqrt", "Bring in one name; use it as sqrt(16)."],
+  ["import pandas as pd", "A short nickname. pd and np are conventions everyone uses."],
+  ["pip install pandas", "Run in a terminal (not in Python) to install a package."],
+]} />
+
+<Deeper summary="Go deeper: virtual environments">
+
+Different projects need different package versions. A **virtual environment** is a separate folder of packages for one project: `python -m venv .venv`, activate it, then `pip install` inside it. A `requirements.txt` file lists the exact packages so others can recreate it with `pip install -r requirements.txt`. Tools like uv and conda do the same job.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="import statistics, then print(statistics.median([...]))" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: modules" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Running pip inside Python.">
+`pip install pandas` is a terminal command. In a Jupyter notebook, use `%pip install pandas` in a cell.
+</Mistake>
+
+<Mistake title="2. Naming your file after a module.">
+A file called `statistics.py` or `random.py` in your folder hides the real module, and `import statistics` imports your file instead. Give your files other names.
+</Mistake>
+
+<Mistake title="3. import * .">
+`from math import *` dumps every name into your program, so you can't tell where `sqrt` came from, and names can clash. Import what you need.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any data role" role="Analyst / scientist" title="The usual first lines of a notebook" code={"import pandas as pd\nimport numpy as np\nimport matplotlib.pyplot as plt"} />
+  <UseCase industry="Engineering" role="Data engineer" title="Reproducible environments" code={"pandas==2.2.3\nrequests==2.32.3"} note="Pinning exact versions in requirements.txt means the code works the same everywhere." />
+  <UseCase industry="AI" role="AI engineer" title="AI SDKs are packages" code={"pip install anthropic\nimport anthropic"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. After <code>from math import sqrt</code>, how do you call it?" options={[
+  { text: "<code>math.sqrt(9)</code>", why: "Only sqrt was imported, not the name math." },
+  { text: "<code>sqrt(9)</code>", correct: true, why: "from … import brings the name in directly." },
+]} />
+
+<Quiz q="2. Where do you type <code>pip install requests</code>?" options={[
+  { text: "In a terminal", correct: true, why: "pip is a separate program. (In notebooks: %pip install requests.)" },
+  { text: "Inside a Python file", why: "Python would read it as code and fail." },
+]} />
+
+<Quiz q="3. What's the median of Maya's 8 orders (40, 50, 60, 70, 80, 90, 120, 160)?" options={[
+  { text: "75.0", correct: true, why: "An even count: the average of 70 and 80." },
+  { text: "83.75", why: "That's the mean." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "import statistics\nstatistics.median(values)", note: "Import, then use." },
+  { label: "Excel", lang: "text", code: "File → Options → Add-ins", note: "Spreadsheets have add-ins; Python has packages." },
+  { label: "SQL", lang: "sql", code: "-- e.g. PostgreSQL\nCREATE EXTENSION postgis;", note: "Databases have extensions for extra functions." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between a module, a package and a library?" say="Short and practical." check="Vocabulary.">
+    A module is one .py file. A package is a folder of modules installed and imported together (like pandas). "Library" is the everyday word for a package or set of packages you use.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why use a virtual environment?" say="Give the conflict scenario." check="Professional setup habits.">
+    So each project has its own package versions. Without one, upgrading a package for project A can break project B. A requirements file plus a virtual environment makes setups reproducible.
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="What does <code>Counter([&quot;a&quot;, &quot;b&quot;, &quot;a&quot;]).most_common(1)</code> return?" say="Explain what Counter counts." check="Knowing the standard library.">
+    `[('a', 2)]`: the most common value and its count, as a list of (value, count) pairs.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Modules & packages in four lines">
+
+- `import module` switches on ready-made code; `from module import name` brings in one name.
+- The standard library includes math, statistics, datetime, csv, json, collections and random.
+- Install extra packages with `pip install` in a terminal.
+- Use a virtual environment and a requirements file per project.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["module", "A file of Python code you can import."],
+  ["package", "A collection of modules, installed with pip."],
+  ["standard library", "Modules that come with Python."],
+  ["virtual environment", "A separate set of packages for one project."],
+]} />

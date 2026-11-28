@@ -69,7 +69,7 @@ It depends on the database. In PostgreSQL and SQLite, `city = 'tokyo'` does **no
 
 **Now try it yourself.** Change `'London'` to another city, or change the amount.
 
-<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT order_id, city, amount\nFROM orders\nWHERE city = 'London'\n  AND amount >= 60;"} hint="Try OR instead of AND and see how many more rows you get. Then try WHERE product = 'Tea'." label="SQL editor for WHERE" />
+<SqlPlayground client:idle setup={ORDERS_SETUP} initial={"SELECT order_id, city, amount\nFROM orders\nWHERE city = 'London'\n  AND amount >= 60;"} hint="Try OR instead of AND and see how many more rows you get. Then try WHERE product = 'Tea'." label="SQL editor for WHERE" />
 
 </Section>
 

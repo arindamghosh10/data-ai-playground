@@ -1,0 +1,151 @@
+---
+title: "Loops: repeat for every item"
+description: "Learn Python for loops from zero: go through every value, keep running totals, count, group, and write list comprehensions. Runs live in your browser."
+minutes: 14
+level: Beginner
+prereqs: ["python/lists-and-dictionaries", "python/if-else"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { loops as t } from "../../../data/python2";
+import { loopSteps } from "../../../data/animations/python";
+
+<Why>data has many rows, and you want to do the same thing to each one: clean it, check it, add it up. A loop does that without writing the same line a thousand times.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A `for` loop takes each value in a list, one at a time, and runs the same indented lines for it:
+
+<Code lang="python" code={"for a in amounts:\n    total = total + a"} />
+
+Read it as: "for each `a` in `amounts`, add it to the total."
+
+<StepAnimation client:idle steps={loopSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How loops work">
+
+<OrderSteps steps={[
+  ["for x in items:", "x becomes each item in turn. Any name works: for order in orders."],
+  ["Indented block", "Runs once per item."],
+  ["After the loop", "The first line that isn't indented runs once, when the loop has finished."],
+  ["break / continue", "break stops the loop early; continue skips to the next item."],
+  ["while", "Repeats as long as a question is True. Make sure it eventually becomes False!"],
+]} />
+
+<Deeper summary="Go deeper: why do data people avoid loops in pandas?">
+
+Loops in plain Python handle one value at a time, which is fine for thousands of rows but slow for millions. pandas and NumPy apply an operation to a whole column at once ("vectorized"), in fast compiled code. You'll still use loops for files, APIs and logic; just reach for column operations first once you learn pandas.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** Remember: the lines inside the loop start with 4 spaces (press Tab).
+
+<PythonPlayground client:idle initial={t.main.code} hint="Start a counter at 0, loop over the amounts, and add 1 when an amount is under 70." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: loops" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Printing inside the loop by accident.">
+If `print(total)` is indented, it runs on every pass and prints 8 running totals. Un-indent it to print once at the end.
+</Mistake>
+
+<Mistake title="2. Resetting the total inside the loop.">
+`total = 0` must come before the loop. Inside the loop, it's reset on every pass and you only get the last value.
+</Mistake>
+
+<Mistake title="3. A while loop that never ends.">
+`while n < 3:` without changing `n` inside the loop runs forever. (On this site Python stops it after 10 seconds.)
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data engineer" title="Process every file in a folder" code={"for path in Path(\"exports\").glob(\"*.csv\"):\n    load(path)"} />
+  <UseCase industry="APIs" role="Data engineer" title="Fetch page after page" code={"while url:\n    page = get(url)\n    url = page[\"next\"]"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="The training loop" code={"for epoch in range(20):\n    train_one_round(model)"} note="Every model is trained by a loop." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>for i in range(3): print(i)</code> print?" options={[
+  { text: "1 2 3", why: "range starts at 0." },
+  { text: "0 1 2", correct: true, why: "range(3) gives 0, 1, 2: three numbers, stopping before 3." },
+  { text: "0 1 2 3", why: "The end number is not included." },
+]} />
+
+<Quiz q="2. How many times does the indented block run for a list of 8 items?" options={[
+  { text: "1", why: "Once per item." },
+  { text: "8", correct: true, why: "One pass for each item." },
+]} />
+
+<Quiz q="3. What does <code>[a for a in [120, 80, 60] if a &gt;= 80]</code> give?" options={[
+  { text: "[120, 80]", correct: true, why: "It keeps only the amounts that are at least 80." },
+  { text: "[True, True, False]", why: "The if filters items; it doesn't turn them into True/False." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python loop", lang: "python", code: "total = 0\nfor a in amounts:\n    total += a", note: "You write each step." },
+  { label: "Built-in", lang: "python", code: "total = sum(amounts)", note: "Many loops already exist as functions." },
+  { label: "SQL", lang: "sql", code: "SELECT SUM(amount) FROM orders;", note: "SQL has no loops for this: you say what you want, not how." },
+  { label: "pandas", lang: "python", code: "df[\"amount\"].sum()", note: "Works on the whole column at once." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the code" level="Easy" q="Count how many times each city appears in a list, without using any imports." say="Describe the dictionary of counts first." check="Loops plus dictionaries, a very common task.">
+    <Code lang="python" code={"counts = {}\nfor city in cities:\n    counts[city] = counts.get(city, 0) + 1"} />
+    (With imports, `collections.Counter(cities)` does the same.)
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's a list comprehension and when would you use one?" say="Show a loop and the comprehension side by side." check="Idiomatic Python.">
+    A one-line way to build a list from another: `[x * 2 for x in values if x > 0]`. Use it for simple transforms and filters; use a normal loop when the logic needs several steps.
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="What prints?<br/><code>for x in [1, 2, 3, 4]:</code><br/><code>&nbsp;&nbsp;&nbsp;&nbsp;if x == 3: break</code><br/><code>&nbsp;&nbsp;&nbsp;&nbsp;print(x)</code>" say="Walk through each pass." check="Control flow.">
+    `1` and `2`. When x is 3, break ends the loop before printing.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Loops in four lines">
+
+- `for x in items:` runs the indented block once per item.
+- Set up totals and counters before the loop; print results after it.
+- A dictionary of running totals is GROUP BY written by hand.
+- List comprehensions build lists in one line: `[x for x in items if ...]`.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["loop", "Code that repeats for each item."],
+  ["iteration", "One pass of a loop."],
+  ["range", "A sequence of numbers: range(3) is 0, 1, 2."],
+  ["list comprehension", "A one-line loop that builds a list."],
+]} />
