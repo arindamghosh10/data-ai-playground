@@ -1,0 +1,148 @@
+---
+title: "Selecting & filtering in pandas"
+description: "Learn to pick columns and filter rows in pandas from zero: masks, & and |, isin, sorting, loc and iloc. Runs live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["pandas/dataframes", "sql/where"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { selectingSteps } from "../../../data/animations/pandas";
+export const t = PD.selecting;
+
+<Why>almost every analysis starts by narrowing the data: these columns, those rows, this period. It's pandas' version of SQL's SELECT and WHERE, and you'll write it many times a day.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+- **Columns:** `df[["city", "amount"]]` picks columns by name.
+- **Rows:** `df[df["amount"] > 100]` keeps the rows where a condition is True.
+
+The condition `df["amount"] > 100` is a **mask**: a column of True/False. Putting it inside `df[...]` keeps the True rows.
+
+<StepAnimation client:idle steps={selectingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How selection works">
+
+<OrderSteps steps={[
+  ["df[\"col\"]", "One column (a Series)."],
+  ["df[[\"a\", \"b\"]]", "Several columns (a DataFrame)."],
+  ["df[mask]", "Rows where the mask is True."],
+  ["df.loc[rows, cols]", "By labels and masks: df.loc[df[\"city\"] == \"London\", \"amount\"]."],
+  ["df.iloc[rows, cols]", "By position: df.iloc[:2, :2] is the first 2 rows and columns."],
+]} />
+
+<Deeper summary="Go deeper: why & and | need brackets">
+
+In Python, `&` binds more tightly than `>` or `==`. Without brackets, `df["a"] > 1 & df["b"] < 5` is read as `df["a"] > (1 & df["b"]) < 5`, which is nonsense. Always write `(df["a"] > 1) & (df["b"] < 5)`.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Combine two conditions with &, each in brackets, then take [&quot;order_id&quot;].tolist()." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: selecting" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. and / or instead of & / |.">
+`df[(df.a > 1) and (df.b < 5)]` raises "The truth value of a Series is ambiguous". Use `&` and `|`.
+</Mistake>
+
+<Mistake title="2. Changing a filtered copy.">
+`df[df["city"] == "London"]["amount"] = 0` doesn't change `df`. Use `df.loc[df["city"] == "London", "amount"] = 0`.
+</Mistake>
+
+<Mistake title="3. Confusing loc and iloc.">
+`loc` uses labels (index values, column names); `iloc` uses positions (0, 1, 2…). After filtering, label 4 may be at position 1.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="Big orders last month" code={"df[(df[\"total\"] > 500) & (df[\"month\"] == \"2026-10\")]"} />
+  <UseCase industry="Marketing" role="Analyst" title="Customers in target countries" code={"df[df[\"country\"].isin([\"UK\", \"Germany\", \"France\"])]"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Choose feature columns" code={"X = df[[\"age\", \"tenure\", \"monthly_spend\"]]"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. How many rows does <code>df[df[&quot;amount&quot;] &gt; 100]</code> return?" options={[
+  { text: "2", correct: true, why: "Orders 1 ($120) and 5 ($160)." },
+  { text: "3", why: "$90 isn't more than 100." },
+]} />
+
+<Quiz q="2. Which is correct pandas?" options={[
+  { text: "<code>df[(df.a &gt; 1) &amp; (df.b &lt; 5)]</code>", correct: true, why: "& with brackets around each condition." },
+  { text: "<code>df[df.a &gt; 1 and df.b &lt; 5]</code>", why: "and doesn't work on whole columns." },
+]} />
+
+<Quiz q="3. <code>df.iloc[0]</code> returns…" options={[
+  { text: "The first row, by position", correct: true, why: "iloc counts positions from 0." },
+  { text: "The row whose index label is 0, always", why: "That's loc; after sorting, label 0 may not be first." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "df.loc[df[\"amount\"] > 100, [\"city\", \"amount\"]]", note: "Rows and columns in one step." },
+  { label: "SQL", lang: "sql", code: "SELECT city, amount FROM orders WHERE amount > 100;", note: "The same question." },
+  { label: "pandas query", lang: "python", code: "df.query(\"amount > 100 and city == 'London'\")", note: "query() lets you write conditions as text, SQL-style." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between loc and iloc?" say="Labels vs positions, with an example." check="One of the most-asked pandas questions.">
+    loc selects by label (index values and column names): `df.loc[4, "city"]`. iloc selects by integer position: `df.iloc[0, 1]` is the first row's second column.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Easy" q="Select coffee orders under $100." say="Mention brackets around each condition." check="Combining masks.">
+    `df[(df["product"] == "Coffee") & (df["amount"] < 100)]` returns orders 3, 7 and 8.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Medium" q="Why doesn't <code>df[df.city == 'London']['amount'] = 0</code> change df?" say="Explain chained indexing." check="A classic pandas pitfall.">
+    It's chained indexing: the first part makes a new, filtered DataFrame and the assignment changes that copy, not df. Use one `.loc` call: `df.loc[df.city == "London", "amount"] = 0`.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Selecting & filtering in four lines">
+
+- `df[["a", "b"]]` picks columns; `df[mask]` keeps rows where the mask is True.
+- Combine masks with `&` and `|`, each condition in brackets.
+- `loc` uses labels; `iloc` uses positions.
+- Change data with one `.loc[rows, col] = value`, never chained brackets.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["mask", "A True/False column used to filter rows."],
+  ["loc", "Select by labels."],
+  ["iloc", "Select by position."],
+  ["isin", "True when a value is in a list."],
+]} />

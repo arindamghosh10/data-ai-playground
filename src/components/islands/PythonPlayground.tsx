@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { isPythonReady, runPython } from "../../lib/python";
+import { isPythonReady, missingPackages, runPython } from "../../lib/python";
 import { explainPythonError, type PyError } from "../../lib/pyerrors";
 import CodeEditor from "./CodeEditor";
 import "./islands.css";
@@ -13,20 +13,27 @@ interface Props {
 }
 
 /** An editable Python box that runs real Python 3 (Pyodide) in the browser, in a background worker. */
+const packagesLabel = (code: string) => (/^\s*(import|from)\s+pandas\b/m.test(code) ? "pandas" : "a package this code needs");
+
 export default function PythonPlayground({ initial, hint, label = "Python editor", goal }: Props) {
   const [code, setCode] = useState(initial.trim());
   const [out, setOut] = useState<string | null>(null);
   const [err, setErr] = useState<PyError | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [status, setStatus] = useState<"idle" | "starting" | "running">("idle");
+  const [downloading, setDownloading] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const [raw, setRaw] = useState("");
 
   async function run() {
     setStatus(isPythonReady() ? "running" : "starting");
-    setErr(null); setTimedOut(false); setRaw("");
+    setDownloading(missingPackages(code));
+    setErr(null); setTimedOut(false); setRaw(""); setLoadError(null);
     const r = await runPython(code);
+    setDownloading([]);
+    if (r.loadError) { setOut(null); setLoadError(r.loadError); setStatus("idle"); return; }
     setOut(r.stdout);
     setTimedOut(!!r.timedOut);
     if (r.error) { setErr(explainPythonError(r.error)); setRaw(r.error); }
@@ -48,6 +55,8 @@ export default function PythonPlayground({ initial, hint, label = "Python editor
       {showHint && hint && <p class="pg-hint">{hint}</p>}
       <div aria-live="polite" class="py-out-wrap">
         {status === "starting" && <p class="isl-status">Starting Python. The first time, this downloads about 6 MB, so it can take a few seconds on a slow connection.</p>}
+        {status !== "idle" && downloading.length > 0 && <p class="isl-status">Downloading {downloading.join(" and ")} (first time only, a few MB)…</p>}
+        {loadError && status === "idle" && <p class="isl-error"><b>Couldn't download {packagesLabel(code)}.</b> Check your internet connection and press Run again.</p>}
         {out !== null && status === "idle" && (out || (!err && !timedOut)) && (
           <div class="py-out">
             <span class="py-label">Output</span>

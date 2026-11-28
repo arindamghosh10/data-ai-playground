@@ -1,0 +1,152 @@
+---
+title: "groupby: summaries per group"
+description: "Learn pandas groupby from zero: split, apply, combine; totals per group, several summaries at once, size vs count, and transform. Runs live in your browser."
+minutes: 13
+level: Beginner
+prereqs: ["pandas/selecting-and-filtering", "sql/group-by"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { groupbySteps } from "../../../data/animations/pandas";
+export const t = PD.groupby;
+
+<Why>"sales per region", "users per month", "average order per customer": in pandas, every one of these is a groupby. If you know SQL's GROUP BY, you already know the idea.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+`groupby` works in three steps, often called **split, apply, combine**:
+
+1. **Split** the rows into groups (one per city).
+2. **Apply** a calculation to each group (sum the amounts).
+3. **Combine** the answers into one result.
+
+<Code lang="python" code={"sales.groupby(\"city\")[\"amount\"].sum()"} />
+
+<StepAnimation client:idle steps={groupbySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How groupby works">
+
+<OrderSteps steps={[
+  ["groupby(\"col\")", "Split by one column, or a list of columns: groupby([\"city\", \"product\"])."],
+  ["[\"amount\"]", "Pick the column to summarize."],
+  [".sum() / .mean() / …", "One summary per group."],
+  [".agg([…])", "Several summaries at once: agg([\"count\", \"sum\", \"mean\"])."],
+  [".reset_index()", "Turn the group labels back into normal columns."],
+]} />
+
+<Deeper summary="Go deeper: missing values in groups">
+
+Summaries like sum and mean skip NaN, just like SQL. That's why London's `count` is 4 while it has 5 sales: one amount is missing. `size()` counts rows, missing or not.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="sales.groupby(&quot;product&quot;)[&quot;amount&quot;].mean().round(1)" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: groupby" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Forgetting which column to summarize.">
+`sales.groupby("city").sum()` tries to add every column, including dates and product names. Pick the column: `sales.groupby("city")["amount"].sum()`.
+</Mistake>
+
+<Mistake title="2. Confusing size and count.">
+`size()` counts rows; `count()` counts non-missing values. They differ whenever there are gaps.
+</Mistake>
+
+<Mistake title="3. Losing the group names.">
+After groupby, the groups become the index. If you need them as a column (to merge or save), call `.reset_index()` or use `as_index=False`.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="Revenue per category per month" code={"df.groupby([\"month\", \"category\"])[\"revenue\"].sum()"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Customer features for a churn model" code={"df.groupby(\"customer_id\").agg(\n    orders=(\"order_id\", \"count\"),\n    avg_spend=(\"total\", \"mean\"))"} note="Named aggregation gives each result column a clear name." />
+  <UseCase industry="Product" role="Product analyst" title="Each user's share of team activity" code={"df[\"share\"] = df[\"events\"] / df.groupby(\"team\")[\"events\"].transform(\"sum\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What's London's total in this month of sales?" options={[
+  { text: "$420", correct: true, why: "80 + 160 + 50 + 130; the missing amount is skipped." },
+  { text: "$290", why: "That was the smaller 8-order table." },
+]} />
+
+<Quiz q="2. London has 5 sales. Why is its count 4?" options={[
+  { text: "count() skips the missing amount", correct: true, why: "size() would give 5." },
+  { text: "One sale was a duplicate", why: "There are no duplicates here; one amount is NaN." },
+]} />
+
+<Quiz q="3. Which keeps one value per original row, like a window function?" options={[
+  { text: "<code>transform(&quot;sum&quot;)</code>", correct: true, why: "It returns the group's total on every row of that group." },
+  { text: "<code>sum()</code>", why: "sum() returns one row per group." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "sales.groupby(\"city\")[\"amount\"].sum()", note: "Split, apply, combine." },
+  { label: "SQL", lang: "sql", code: "SELECT city, SUM(amount)\nFROM sales GROUP BY city;", note: "The same operation." },
+  { label: "PySpark", lang: "python", code: "sales.groupBy(\"city\").agg(F.sum(\"amount\"))", note: "Spark spreads the groups over many machines." },
+  { label: "Excel", lang: "text", code: "PivotTable: Rows = city, Values = Sum of amount", note: "A pivot table is a groupby." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain split-apply-combine." say="Three steps, one example." check="Core pandas concept.">
+    Split the rows into groups by a key, apply a function to each group (sum, mean, a custom function), and combine the results into one table. groupby does all three.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between agg, transform and apply on a groupby?" say="Shape of the output." check="Using groupby fluently.">
+    agg reduces each group to one row of summaries. transform returns a result the same length as the original, aligned to each row (great for shares and group averages). apply runs any function on each group and is the most flexible but slowest.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Find the city with the highest average sale." say="groupby, mean, then idxmax." check="Chaining operations.">
+    `sales.groupby("city")["amount"].mean().idxmax()` gives London (average $105.0).
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="groupby in four lines">
+
+- groupby splits rows into groups, applies a calculation, and combines the results.
+- Pick the column to summarize; use agg for several summaries.
+- size counts rows; count skips missing values.
+- transform puts a group result on every row; reset_index turns groups back into columns.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["groupby", "Split rows into groups and summarize each."],
+  ["aggregation", "A summary like sum, mean or count."],
+  ["transform", "A group result aligned to every original row."],
+  ["reset_index", "Turn the index back into a normal column."],
+]} />

@@ -386,3 +386,33 @@ test.describe("Python in the browser", () => {
     await expect(page.locator("#code .py-out pre")).toHaveText("back", { timeout: 60_000 });
   });
 });
+
+test.describe("pandas & NumPy topics", () => {
+  test.setTimeout(120_000);
+  for (const slug of ["numpy-arrays", "dataframes", "selecting-and-filtering", "cleaning-messy-data", "missing-values", "groupby", "merging-tables", "reshaping", "dates-and-time-series"]) {
+    test(`pandas topic "${slug}" loads, animates and runs (or explains a failed download)`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/pandas/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
+      await pyReady(page);
+      await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).click();
+      // Where the pandas/NumPy download works (the live site), output appears. Where it's blocked
+      // (like this sandbox), the learner gets a clear message instead of a broken page.
+      const outcome = page.locator("#code .py-out pre, #code .isl-error:has-text(\"Couldn't download\")");
+      await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
+      // Pyodide's own download messages must never leak into the learner's output.
+      await expect(page.locator("#code .py-out", { hasText: "Failed to load" })).toHaveCount(0);
+      await expect(page.locator("#code .py-out", { hasText: "ModuleNotFoundError" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+});

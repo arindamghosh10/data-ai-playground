@@ -25,7 +25,7 @@
 .py-out-wrap { display: flex; flex-direction: column; gap: 8px; }
 .py-out { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 8px 12px; }
 .py-label { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.py-out pre { margin: 4px 0 0; font: 14px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.py-out pre { margin: 4px 0 0; font: 14px/1.55 var(--mono); white-space: pre; overflow-x: auto; }
 .py-raw-btn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; font-size: .88rem; text-decoration: underline; }
 .py-raw { margin: 6px 0 0; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; opacity: .85; }
 .isl-error p { margin: 0; }

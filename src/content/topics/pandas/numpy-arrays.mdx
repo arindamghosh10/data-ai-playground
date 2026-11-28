@@ -1,0 +1,150 @@
+---
+title: "NumPy arrays: fast math on many numbers"
+description: "Learn NumPy from zero: arrays, math on every value at once, filters, 2D arrays and axes. The foundation of pandas and machine learning. Runs live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["python/lists-and-dictionaries", "python/loops"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { numpySteps } from "../../../data/animations/pandas";
+export const t = PD.numpy;
+
+<Why>NumPy is the engine under pandas, scikit-learn, PyTorch and most of data science. Images, sensor data and model weights are all NumPy-style arrays, and "vectorized" math on them is often 10 to 100 times faster than Python loops.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **NumPy array** is like a list of numbers, but every value has the same type and they're stored together. That lets NumPy do math on **every value at once**:
+
+<Code lang="python" code={"cups = np.array([42, 38, 51])\ncups * 2      # array([ 84,  76, 102])"} />
+
+With a plain Python list, `[42, 38, 51] * 2` repeats the list instead. Arrays do math.
+
+<StepAnimation client:idle steps={numpySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How arrays work">
+
+<OrderSteps steps={[
+  ["np.array(list)", "Make an array from a list."],
+  ["Math", "+ − * / and comparisons apply to every value (vectorized)."],
+  ["Masks", "cups > 50 gives True/False per value; cups[mask] keeps the True ones."],
+  ["shape / dtype", "The size (rows, columns) and the type of every value."],
+  ["axis", "On 2D arrays, axis=0 works down columns, axis=1 across rows."],
+]} />
+
+<Deeper summary="Go deeper: why is NumPy so fast?">
+
+A Python list stores separate Python objects scattered in memory, and a loop handles them one at a time. A NumPy array stores raw numbers side by side, and its operations run in compiled C code over the whole block at once. Same answer, far less work per value.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="The standard deviation is cups.std(); round(x, 1) rounds it." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: NumPy" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Using a list where you need an array.">
+`[42, 38] * 2` gives `[42, 38, 42, 38]`. Convert first: `np.array([42, 38]) * 2` gives `[84 76]`.
+</Mistake>
+
+<Mistake title="2. and / or with arrays.">
+`(cups > 40) and (cups < 60)` raises an error. Use `&` and `|`, with brackets around each condition: `(cups > 40) & (cups < 60)`.
+</Mistake>
+
+<Mistake title="3. Mixing up axis=0 and axis=1.">
+axis=0 collapses the rows (one result per column); axis=1 collapses the columns (one result per row). Check `.shape` of the result if unsure.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Machine learning" role="ML engineer" title="Model inputs are arrays" code={"X = np.array(features)   # shape (rows, features)\nmodel.fit(X, y)"} />
+  <UseCase industry="Computer vision" role="AI engineer" title="An image is a 3D array" code={"image.shape   # (height, width, 3 colors)"} />
+  <UseCase industry="Finance" role="Quant analyst" title="Daily returns in one line" code={"returns = prices[1:] / prices[:-1] - 1"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>np.array([1, 2]) * 2</code> give?" options={[
+  { text: "[1, 2, 1, 2]", why: "That's what a plain list does." },
+  { text: "[2 4]", correct: true, why: "Arrays multiply every value." },
+]} />
+
+<Quiz q="2. For a 2D array with shape (2, 7), what does <code>.sum(axis=1)</code> return?" options={[
+  { text: "2 numbers: one total per row", correct: true, why: "axis=1 adds across each row." },
+  { text: "7 numbers: one per column", why: "That's axis=0." },
+]} />
+
+<Quiz q="3. What is the dtype of <code>np.array([1, 2.5])</code>?" options={[
+  { text: "int64", why: "2.5 isn't a whole number, so everything becomes float." },
+  { text: "float64", correct: true, why: "An array has one type; NumPy picks one that fits all values." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "NumPy", lang: "python", code: "cups * 2", note: "Math on every value at once." },
+  { label: "Python list", lang: "python", code: "[c * 2 for c in cups]", note: "The same result with a loop: slower on big data." },
+  { label: "pandas", lang: "python", code: "df[\"cups\"] * 2", note: "pandas columns are built on NumPy arrays." },
+  { label: "Excel", lang: "text", code: "=B2:B8*2", note: "Modern Excel also does math on whole ranges (\"array formulas\")." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why use NumPy arrays instead of Python lists for numbers?" say="Speed, memory, convenience." check="Basic NumPy understanding.">
+    Arrays store numbers of one type compactly and run math in compiled code over the whole array (vectorization), so they're much faster and use less memory. They also support math on every element directly.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What is broadcasting?" say="Give a small example." check="A core NumPy concept.">
+    NumPy stretches smaller arrays to match bigger ones when shapes are compatible. `cups * 2` broadcasts the single 2 to every value; a (2, 7) array minus a (7,) array subtracts the row from each row.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Standardize an array: subtract the mean and divide by the standard deviation." say="Write it in one line." check="Vectorized thinking, used in ML preprocessing.">
+    `z = (x - x.mean()) / x.std()`. Every value is now measured in standard deviations from the mean.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="NumPy in four lines">
+
+- An array holds many numbers of one type; math applies to every value at once.
+- Masks (`cups > 50`) filter values; use `&` and `|` to combine them.
+- `shape`, `dtype` and `axis` describe and control multi-dimensional arrays.
+- pandas, scikit-learn and PyTorch are all built on this idea.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["array", "A grid of numbers of one type."],
+  ["vectorized", "Math applied to a whole array at once."],
+  ["mask", "An array of True/False used to filter."],
+  ["axis", "The direction an operation works along."],
+]} />

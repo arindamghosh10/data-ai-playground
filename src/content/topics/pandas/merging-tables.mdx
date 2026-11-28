@@ -1,0 +1,149 @@
+---
+title: "Merging tables"
+description: "Learn pandas merge from zero: join tables on a key, inner vs left, find rows with no match, stack tables with concat, and avoid duplicated rows. Runs live in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["pandas/groupby", "sql/joins"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { mergingSteps } from "../../../data/animations/pandas";
+export const t = PD.merging;
+
+<Why>analysis almost always combines tables: sales with customers, events with users, prices with products. merge is pandas' JOIN, and getting it wrong (a duplicated row, a dropped row) silently breaks every number after it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+`sales` knows each sale's `customer_id`; `customers` knows names and countries. `merge` matches rows on that shared column and puts their columns side by side:
+
+<Code lang="python" code={"sales.merge(customers, on=\"customer_id\", how=\"left\")"} />
+
+`how` decides what happens to rows with no match, exactly like SQL joins.
+
+<StepAnimation client:idle steps={mergingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How merge works">
+
+<OrderSteps steps={[
+  ["on=", "The key column both tables share. Use left_on= / right_on= if the names differ."],
+  ["how=\"inner\"", "Only rows that match in both tables (the default)."],
+  ["how=\"left\"", "Every row of the left table; missing matches become NaN."],
+  ["how=\"outer\"", "Every row of both tables."],
+  ["validate=", "Check the key's uniqueness, e.g. many_to_one, so mistakes fail loudly."],
+]} />
+
+<Deeper summary="Go deeper: merge vs join vs concat">
+
+`merge` matches rows by key columns. `df.join(other)` is a shortcut that matches on the index. `pd.concat([a, b])` doesn't match anything: it stacks tables on top of each other (same columns) or side by side.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="After merging, (m[&quot;country&quot;] == &quot;USA&quot;).sum() counts the USA rows." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: merging" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Duplicated rows after a merge.">
+If the right table has the same key twice (a customer listed twice), every matching sale is repeated and totals inflate. Check `len()` before and after, or use `validate="many_to_one"`.
+</Mistake>
+
+<Mistake title="2. Keys of different types.">
+Merging a text "101" with a number 101 finds no matches. Make the key types the same first (`astype`).
+</Mistake>
+
+<Mistake title="3. Forgetting how=.">
+The default is inner, which quietly drops sales without a customer. Choose `how` deliberately and count rows before and after.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="Add product details to orders" code={"orders.merge(products, on=\"product_id\", how=\"left\", validate=\"many_to_one\")"} />
+  <UseCase industry="Job platforms" role="Data engineer" title="Attach company info to job posts" code={"jobs.merge(companies, left_on=\"company\", right_on=\"name\", how=\"left\")"} note="Case study: Pinnedrole enriches each job post with company data." />
+  <UseCase industry="Machine learning" role="Data scientist" title="One table of features from many sources" code={"users.merge(activity, on=\"user_id\", how=\"left\")\n     .merge(support, on=\"user_id\", how=\"left\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. How many rows does an inner merge of sales and customers give?" options={[
+  { text: "10", correct: true, why: "The 2 sales with no customer have no match." },
+  { text: "12", why: "That's the left merge, which keeps every sale." },
+]} />
+
+<Quiz q="2. Which country has the highest total?" options={[
+  { text: "USA", correct: true, why: "$390, ahead of the UK ($370) and Japan ($135)." },
+  { text: "UK", why: "UK has $370; USA has $390." },
+]} />
+
+<Quiz q="3. What does <code>pd.concat([nov, dec])</code> do?" options={[
+  { text: "Stacks the two tables on top of each other", correct: true, why: "concat doesn't match keys; it stacks." },
+  { text: "Joins them on a key", why: "That's merge." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "sales.merge(customers, on=\"customer_id\", how=\"left\")", note: "merge = JOIN." },
+  { label: "SQL", lang: "sql", code: "SELECT * FROM sales s\nLEFT JOIN customers c ON c.customer_id = s.customer_id;", note: "The same left join." },
+  { label: "Excel / Sheets", lang: "text", code: "=XLOOKUP(F2, customers!A:A, customers!B:B)", note: "A lookup adds one column at a time." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between an inner and a left merge?" say="What happens to unmatched rows." check="Core join knowledge.">
+    Inner keeps only rows whose key exists in both tables. Left keeps every row of the left table and fills the right table's columns with NaN where there's no match.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="After a merge, total revenue went up. Nothing else changed. Why?" say="Name the cause and the check." check="Debugging fan-out.">
+    The right table has duplicate keys, so some left rows matched twice and were repeated. Check with `customers["customer_id"].duplicated().sum()`, fix the duplicates, and use `validate="many_to_one"` so it can't happen silently again.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Find customers who never bought anything." say="Mention indicator=True or an anti-join." check="Finding non-matches.">
+    `m = customers.merge(sales[["customer_id"]].drop_duplicates(), how="left", indicator=True)`, then `m[m["_merge"] == "left_only"]`. Here: Grace.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Merging in four lines">
+
+- merge matches rows on a key column; how= decides what happens without a match.
+- left keeps every left row; inner keeps only matches.
+- Count rows before and after, and use validate= to catch duplicated keys.
+- concat stacks tables; it doesn't match keys.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["merge", "Join two tables on matching keys."],
+  ["key", "The column used to match rows."],
+  ["left merge", "Keep every row of the left table."],
+  ["concat", "Stack tables together."],
+]} />

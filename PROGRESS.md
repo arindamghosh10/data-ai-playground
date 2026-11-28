@@ -17,15 +17,19 @@
 - SQL track complete (14 topics): SELECT, WHERE, ORDER BY & LIMIT, GROUP BY, HAVING, JOINs, NULLs, CASE WHEN, Dates & times, Subqueries, CTEs, Window functions, Creating tables, Indexes & speed.
 - `sales` + `customers` tables (a month of data with deliberate NULLs) and a 100,000-row `events` table for indexes; IndexLab times queries on the learner's device.
 - Every animation is checked to fit a phone screen without sideways scrolling.
+- pandas & NumPy track complete (9 topics): NumPy arrays, DataFrames, Selecting & filtering, Cleaning messy data, Missing values, groupby, Merging tables, Reshaping, Dates & time series.
+- pandas examples are run with the same pandas/NumPy versions as Pyodide (.venv-py); outputs saved by `npm run gen:outputs` and re-checked by tests.
+- Package downloads (pandas, NumPy) happen before the time limit, show progress, and fail with a clear message.
 - Reusable step animation (`StepAnimation`) driven by data in `src/data/animations/`.
 - Second dataset (`cities`) for joins; every quoted number checked in `tests/unit/sql-track-facts.test.ts`.
 - Tests: unit (course data, highlighter, lesson facts) and Playwright (phone + desktop).
 
 ## Next
-1. pandas & NumPy track (needs the pandas package from the Pyodide CDN; check it loads in a real browser).
-2. Choose the name and domain; set `SITE.name` and `site` in `astro.config.mjs`; deploy to Cloudflare Pages.
-3. Self-host the fonts (faster on slow networks, no third-party requests).
-4. Sitemap and per-topic social images.
+1. Charts & storytelling track (7 topics), then Statistics, Math for ML, Machine learning, Deep learning, LLMs, AI agents.
+2. After deploying: check that pandas downloads and runs in a real browser (couldn't be tested in the sandbox).
+3. Choose the name and domain; set `SITE.name` and `site` in `astro.config.mjs`; deploy to Cloudflare Pages.
+4. Self-host the fonts (faster on slow networks, no third-party requests).
+5. Sitemap and per-topic social images.
 
 ## Decisions still open
 - Name and domain.

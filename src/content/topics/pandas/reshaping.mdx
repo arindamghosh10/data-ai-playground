@@ -1,0 +1,147 @@
+---
+title: "Reshaping: pivot and melt"
+description: "Learn to reshape data in pandas from zero: long vs wide tables, pivot_table, melt, crosstab and unstack. Runs live in your browser."
+minutes: 12
+level: Intermediate
+prereqs: ["pandas/groupby", "sheets/pivot-tables"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { reshapingSteps } from "../../../data/animations/pandas";
+export const t = PD.reshaping;
+
+<Why>the same numbers can be laid out two ways: long (one row per measurement) or wide (one column per category). Reports need wide, while most tools and charts need long. Switching between them is a constant, small task in data work.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+- **Long:** one row per city and product, with an amount column. Good for code: filtering, grouping, charting.
+- **Wide:** one row per city, one column per product. Good for people: easy to read and compare.
+
+`pivot_table` goes from long to wide; `melt` goes from wide to long.
+
+<StepAnimation client:idle steps={reshapingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How reshaping works">
+
+<OrderSteps steps={[
+  ["pivot_table", "index= rows, columns= new columns, values= what to put in cells, aggfunc= how to combine."],
+  ["melt", "id_vars= columns to keep; the rest become rows of (variable, value)."],
+  ["crosstab", "A quick count table of two columns."],
+  ["unstack / stack", "Move an index level into columns, or back."],
+]} />
+
+<Deeper summary="Go deeper: tidy data">
+
+"Tidy data" means one row per observation and one column per variable, which is usually the long form. Most pandas, plotting and machine learning tools expect it. Convert to wide only at the end, for display.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="pd.crosstab(sales[&quot;city&quot;], sales[&quot;product&quot;]) counts the rows in each pair." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: reshaping" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Using pivot when there are repeated pairs.">
+`pivot` (without "_table") fails if a city and product appear more than once, because it can't put two values in one cell. `pivot_table` combines them with aggfunc.
+</Mistake>
+
+<Mistake title="2. Forgetting aggfunc.">
+pivot_table's default aggfunc is the **mean**, not the sum. Say what you want: `aggfunc="sum"`.
+</Mistake>
+
+<Mistake title="3. Analyzing the wide table.">
+Wide tables are for reading. To filter, group or chart, melt back to long first.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Finance" role="Analyst" title="Revenue by region × quarter for a slide" code={"df.pivot_table(index=\"region\", columns=\"quarter\", values=\"revenue\", aggfunc=\"sum\")"} />
+  <UseCase industry="Research" role="Data scientist" title="Survey with one column per question" code={"survey.melt(id_vars=\"respondent\", var_name=\"question\", value_name=\"answer\")"} note="Melting makes every answer one row, ready to group by question." />
+  <UseCase industry="Product" role="Analyst" title="Users by plan and country" code={"pd.crosstab(users[\"plan\"], users[\"country\"])"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which is the wide version?" options={[
+  { text: "One row per city, a column per product", correct: true, why: "Categories spread across columns." },
+  { text: "One row per city and product", why: "That's long." },
+]} />
+
+<Quiz q="2. What is pivot_table's default aggfunc?" options={[
+  { text: "mean", correct: true, why: "Always set aggfunc=\"sum\" when you want totals." },
+  { text: "sum", why: "It's the mean, a common surprise." },
+]} />
+
+<Quiz q="3. How many London coffee sales are there?" options={[
+  { text: "3", correct: true, why: "Sales 5, 8 and 12." },
+  { text: "4", why: "London has 5 sales: 3 coffee and 2 tea." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "sales.pivot_table(index=\"city\", columns=\"product\", values=\"amount\", aggfunc=\"sum\")", note: "Long → wide." },
+  { label: "SQL", lang: "sql", code: "SELECT city,\n  SUM(CASE WHEN product = 'Coffee' THEN amount END) AS coffee,\n  SUM(CASE WHEN product = 'Tea' THEN amount END) AS tea\nFROM sales GROUP BY city;", note: "SUM(CASE …) is a pivot in SQL." },
+  { label: "Excel", lang: "text", code: "PivotTable: Rows = city, Columns = product, Values = Sum of amount", note: "The original pivot table." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between long and wide data?" say="Shape plus when to use each." check="A basic data-shape concept.">
+    Long has one row per observation (city, product, amount); wide spreads one variable across columns (a column per product). Long is better for analysis tools; wide is better for reading and reports.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="pivot vs pivot_table: when does pivot fail?" say="Duplicates." check="Practical pandas knowledge.">
+    pivot only reshapes; if any index/column pair appears more than once, it raises an error. pivot_table aggregates duplicates with aggfunc (mean by default).
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Turn a table with columns month, jan, feb, mar into one row per month value." say="Name melt and its arguments." check="Using melt.">
+    With columns like store, jan, feb, mar: `df.melt(id_vars="store", var_name="month", value_name="sales")` gives one row per store and month.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Reshaping in four lines">
+
+- Long: one row per observation. Wide: one column per category.
+- pivot_table goes long → wide (set aggfunc!); melt goes wide → long.
+- crosstab counts combinations; unstack moves an index level into columns.
+- Analyze long, present wide.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["long format", "One row per observation."],
+  ["wide format", "Categories spread across columns."],
+  ["pivot_table", "Reshape long to wide, combining duplicates."],
+  ["melt", "Reshape wide to long."],
+]} />

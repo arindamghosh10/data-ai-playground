@@ -1,0 +1,151 @@
+---
+title: "Cleaning messy data"
+description: "Learn to clean real-world data in pandas from zero: spaces and capitals, numbers stored as text, duplicates, bad dates and suspicious outliers. Runs live in your browser."
+minutes: 15
+level: Beginner
+prereqs: ["pandas/selecting-and-filtering", "python/strings"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { MESSY_CSV } from "../../../data/files";
+import { cleaningSteps } from "../../../data/animations/pandas";
+export const t = PD.cleaning;
+
+<Why>surveys of data scientists often say cleaning and preparing data takes a large share of their time. Real exports are full of stray spaces, inconsistent spelling, numbers stored as text and duplicates, and every one of them makes totals and charts wrong.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Here's a real-looking export, `/data/messy_orders.csv`. Count the problems before reading on:
+
+<Code lang="text" code={MESSY_CSV.trim()} />
+
+Spaces around "new york", three spellings of capitals, "$120.00" and "$1,160.00" stored as text, order 3 twice, a missing amount, and "not recorded" instead of a date. **Cleaning** means fixing these problems so every value is consistent and usable, and checking what's left.
+
+<StepAnimation client:idle steps={cleaningSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="A cleaning checklist">
+
+<OrderSteps steps={[
+  ["Look", "head(), dtypes, value_counts() on text columns: spot the variations."],
+  ["Text", "str.strip() removes spaces; str.title() / str.lower() standardizes capitals."],
+  ["Numbers", "Remove $ and , with str.replace, then astype(float) or pd.to_numeric."],
+  ["Dates", "pd.to_datetime(…, errors=\"coerce\") turns bad dates into NaT you can count."],
+  ["Duplicates", "duplicated().sum() to count, drop_duplicates() to remove."],
+  ["Sanity check", "describe() and sorting: do the min and max make sense?"],
+]} />
+
+<Deeper summary="Go deeper: keep the raw data">
+
+Never overwrite the original file. Load it, clean it in code, and save the result separately. Then the cleaning is repeatable (new exports get the same treatment), reviewable (a teammate can read each step), and reversible (you can always go back to the raw data).
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** Then try fixing order 5's amount with `df.loc[df["order_id"] == 5, "amount"] = 160`.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add print(len(df)) at the end." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: cleaning" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Cleaning by hand in Excel.">
+Fixing cells by hand isn't repeatable: next month's export has the same problems and nobody knows what was changed. Clean with code.
+</Mistake>
+
+<Mistake title="2. Deleting rows that look odd.">
+The $1,160 order might be a typo, or a real catering order. Check the source or ask before changing or deleting it, and write down what you decided.
+</Mistake>
+
+<Mistake title="3. Forgetting to check after cleaning.">
+After each step, look again: value_counts() for categories, describe() for numbers, isna().sum() for gaps. Cleaning often reveals the next problem.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Monthly export clean-up script" code={"df = clean(pd.read_csv(\"export.csv\"))\ndf.to_csv(\"clean.csv\", index=False)"} />
+  <UseCase industry="Job platforms" role="Data engineer" title="Standardize job titles and salaries" code={"df[\"salary\"] = pd.to_numeric(\n  df[\"salary\"].str.replace(\"[$,k]\", \"\", regex=True),\n  errors=\"coerce\")"} note="Case study: job posts write pay in many formats; Pinnedrole normalizes them before matching." />
+  <UseCase industry="Machine learning" role="Data scientist" title="Clean before training" code={"df = df.drop_duplicates().dropna(subset=[\"label\"])"} note="Duplicates and bad labels quietly make models worse." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which turns &quot; new york &quot; into &quot;New York&quot;?" options={[
+  { text: "<code>.str.strip().str.title()</code>", correct: true, why: "strip removes the spaces; title capitalizes each word." },
+  { text: "<code>.str.upper()</code>", why: "That gives \" NEW YORK \", spaces included." },
+]} />
+
+<Quiz q="2. How many duplicate rows does the messy file have?" options={[
+  { text: "1", correct: true, why: "Order 3 appears twice; duplicated() marks the second copy." },
+  { text: "2", why: "Only the second copy counts as a duplicate." },
+]} />
+
+<Quiz q="3. What does <code>pd.to_datetime(..., errors=&quot;coerce&quot;)</code> do with &quot;not recorded&quot;?" options={[
+  { text: "Turns it into NaT (a missing date)", correct: true, why: "So you can count and handle bad dates instead of crashing." },
+  { text: "Raises an error", why: "That's what happens without errors=\"coerce\"." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "df[\"city\"].str.strip().str.title()", note: "Whole-column text cleaning." },
+  { label: "SQL", lang: "sql", code: "SELECT DISTINCT TRIM(city) FROM raw_orders;", note: "TRIM, UPPER, REPLACE and CAST do the same in SQL." },
+  { label: "Excel / Sheets", lang: "text", code: "=PROPER(TRIM(B2))   Data → Remove duplicates", note: "Fine once; code is better for repeated jobs." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Real scenario" level="Medium" q="You receive a messy customer file. Walk me through how you'd clean it." say="Give your steps in order, and mention checking." check="A structured, careful approach. Asked in nearly every analyst interview.">
+    Keep the raw file untouched. Look at the data (head, dtypes, value_counts, isna, describe). Standardize text (strip, case, known variants), convert numbers and dates with errors="coerce" and count what failed, remove duplicates (and decide which columns define a duplicate), investigate outliers rather than deleting them, then re-check everything and document each decision in the code.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Easy" q="Convert a column like &quot;$1,200.50&quot; into numbers." say="Remove the symbols, then convert." check="A practical everyday task.">
+    `pd.to_numeric(df["amount"].str.replace("[$,]", "", regex=True), errors="coerce")`. errors="coerce" turns anything that still isn't a number into NaN so you can find it.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="drop_duplicates() removed nothing, but you know there are repeated customers. Why?" say="Think about what makes rows identical." check="Understanding duplicates precisely.">
+    By default it only removes rows that are identical in every column. Repeated customers often differ in a timestamp or a spelling. Use `subset=["email"]` (after cleaning the email) to define duplicates by the key that matters, and `keep=` to choose which copy stays.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Cleaning in four lines">
+
+- Look first: value_counts, dtypes, isna and describe reveal the problems.
+- Standardize text, convert numbers and dates (errors="coerce"), remove duplicates.
+- Investigate outliers; don't delete them blindly.
+- Clean with code, keep the raw file, and check again after each step.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["data cleaning", "Making values consistent, correct and usable."],
+  ["coerce", "Turn values that can't be converted into missing values."],
+  ["duplicate", "A row that repeats another."],
+  ["outlier", "A value far from the rest; maybe an error, maybe real."],
+]} />

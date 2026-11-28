@@ -65,6 +65,13 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
 - `<CodeOutputTabs>` shows small examples with their output, without running anything.
 - In MDX attribute strings, write `&quot;` for a double quote, never `\"`.
 
+## pandas & NumPy topics
+
+- Put examples in `src/data/pandas.ts` (`SOURCES`). Don't type outputs: run `npm run gen:outputs`, review the
+  diff of `src/data/pandas-outputs.json`, and commit both. `tests/unit/pandas-facts.test.ts` re-runs everything.
+- Numbers quoted in the text go in the "numbers quoted" list of that test.
+- Needs `npm run setup:py` once (same pandas/NumPy versions as Pyodide).
+
 ## Writing rules
 
 - Plain US English. Short sentences. One idea per paragraph.

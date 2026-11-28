@@ -23,6 +23,8 @@ npm run dev        # http://localhost:4321
 | `npm test` | Unit tests (course data, engines, and every lesson number checked with real SQL and real Python) |
 | `npm run test:e2e` | Browser tests on a phone and a desktop (Playwright) |
 | `npm run check` | Type check |
+| `npm run setup:py` | One-time: creates `.venv-py` with the same pandas/NumPy versions as Pyodide (needed by `npm test`) |
+| `npm run gen:outputs` | Re-runs every pandas example and saves its real output (after changing an example) |
 
 ## How it's built
 
@@ -32,7 +34,9 @@ npm run dev        # http://localhost:4321
 - **Real Python in the browser** with Pyodide (Python 3.14 as WebAssembly, about 6 MB compressed). It's served
   by the site from `/pyodide/` (copied from `node_modules` by `scripts/copy-pyodide.mjs` before `dev` and `build`),
   runs in a background worker, starts only when a learner presses Run, and stops programs after 10 seconds.
-  Extra packages such as pandas are fetched from the official Pyodide CDN only when a lesson imports them.
+  pandas and NumPy download the first time a lesson imports them. The build tries to fetch them so the site
+  serves them itself; if it can't, they load from the official Pyodide CDN. Downloads happen before the
+  10-second limit starts, and a failed download shows a clear message.
 - **Progress** is saved in the learner's browser (`localStorage`). No accounts yet.
 - **No tracking scripts.**
 
@@ -50,6 +54,10 @@ npm run dev        # http://localhost:4321
 | `demo/` | The early layout demos (not part of the site) |
 
 ## Deploy (Cloudflare Pages)
+
+After the first deploy, open a pandas topic (for example /topics/pandas/dataframes/) on a phone and press Run
+to confirm pandas downloads and runs. This couldn't be tested in the development sandbox.
+
 
 Connect the repository in Cloudflare Pages with:
 

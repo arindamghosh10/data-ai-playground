@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
     "predev": "node scripts/copy-pyodide.mjs",
-    "prebuild": "node scripts/copy-pyodide.mjs"
+    "prebuild": "node scripts/copy-pyodide.mjs",
+    "setup:py": "bash scripts/setup-py.sh",
+    "gen:outputs": "tsx scripts/gen-outputs.mts"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
@@ -26,6 +28,7 @@
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "@types/sql.js": "^1.16.1",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },

@@ -11,5 +11,6 @@ Data & AI course website. Read `README.md` for structure and `PROGRESS.md` for w
 - Heavy code (SQL engine, later Python) loads only when the learner needs it.
 - Open-licensed dependencies only; record them in `CREDITS.md` and `src/pages/credits.astro`.
 - No secrets in git. No tracking scripts.
-- Before committing: `npm test`, `npm run check`, `npm run test:e2e`.
+- Before committing: `npm test`, `npm run check`, `npm run test:e2e`. (`npm run setup:py` once, for the pandas tests.)
+- pandas example outputs come from `npm run gen:outputs`, never typed by hand.
 - Keep commits small and update `PROGRESS.md`.

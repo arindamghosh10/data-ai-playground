@@ -6,12 +6,23 @@ export interface RunResult {
   stdout: string;
   error?: string;
   timedOut?: boolean;
+  /** A package (like pandas) couldn't be downloaded. */
+  loadError?: string;
 }
+
+/** Packages the lessons use that need a download the first time. */
+const HEAVY = [["pandas", "pandas"], ["numpy", "NumPy"]] as const;
+const importsOf = (code: string) => HEAVY.filter(([mod]) => new RegExp(`^\\s*(import|from)\\s+${mod}\\b`, "m").test(code));
+/** Display names of heavy packages the code imports (for messages). */
+export const packagesIn = (code: string): string[] => importsOf(code).map(([, name]) => name);
+/** Pyodide package names the code imports (pandas needs numpy too). */
+const pyodidePackages = (code: string): string[] => [...new Set(importsOf(code).flatMap(([mod]) => (mod === "pandas" ? ["pandas", "numpy"] : [mod])))];
 
 let worker: Worker | null = null;
 let ready = false;
 let nextId = 1;
-const pending = new Map<number, (r: RunResult & { ready?: boolean }) => void>();
+const pending = new Map<number, (r: RunResult & { ready?: boolean; loaded?: boolean }) => void>();
+const downloaded = new Set<string>();
 
 function getWorker(): Worker {
   if (!worker) {
@@ -27,7 +38,7 @@ function getWorker(): Worker {
   return worker;
 }
 
-function send(msg: object, timeoutMs: number): Promise<RunResult & { ready?: boolean }> {
+function send(msg: object, timeoutMs: number): Promise<RunResult & { ready?: boolean; loaded?: boolean }> {
   const id = nextId++;
   const w = getWorker();
   return new Promise((resolve) => {
@@ -36,6 +47,7 @@ function send(msg: object, timeoutMs: number): Promise<RunResult & { ready?: boo
       w.terminate();
       worker = null;
       ready = false;
+      downloaded.clear();
       resolve({ stdout: "", timedOut: true });
     }, timeoutMs);
     pending.set(id, (r) => { clearTimeout(t); resolve(r); });
@@ -52,8 +64,17 @@ export async function warmPython(): Promise<boolean> {
   return !r.timedOut;
 }
 
-/** Run code. Programs get 10 seconds once Python has started. */
+/** Packages this code needs that haven't been downloaded in this visit yet. */
+export const missingPackages = (code: string) => packagesIn(code).filter((p) => !downloaded.has(p));
+
+/** Run code. Package downloads happen first; the program itself then gets 10 seconds. */
 export async function runPython(code: string, limitMs = 10_000): Promise<RunResult> {
   if (!ready && !(await warmPython())) return { stdout: "", error: "Python took too long to start. Check your connection and try again." };
+  const need = missingPackages(code);
+  if (need.length) {
+    const r = await send({ load: code, packages: pyodidePackages(code) }, 180_000);
+    if (r.timedOut || r.loadError) return { stdout: "", loadError: r.loadError ?? "the download took too long" };
+    need.forEach((p) => downloaded.add(p));
+  }
   return send({ code }, limitMs);
 }

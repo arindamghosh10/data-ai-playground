@@ -1,0 +1,148 @@
+---
+title: "DataFrames: tables in Python"
+description: "Learn pandas DataFrames from zero: load a CSV, look at the data, check types, add columns and count values. Runs live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["pandas/numpy-arrays", "python/reading-csv-and-json"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { dataframeSteps } from "../../../data/animations/pandas";
+export const t = PD.dataframes;
+
+<Why>pandas is the most-used tool for data analysis in Python. Most analysts and data scientists open every new dataset with `pd.read_csv` and spend much of their day working with DataFrames.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **DataFrame** is a table inside Python: named columns, rows, and a type for each column, like a spreadsheet or a SQL table you can program.
+
+Each column is a **Series**: one column of values with an **index** (row labels). Most of pandas is about selecting, changing and summarizing these.
+
+<StepAnimation client:idle steps={dataframeSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to get to know a new DataFrame">
+
+<OrderSteps steps={[
+  ["pd.read_csv(path)", "Load a file. pandas also reads Excel, JSON, Parquet and SQL."],
+  ["df.head()", "Look at the first rows. Always do this first."],
+  ["df.shape", "How many rows and columns."],
+  ["df.dtypes", "Each column's type: int64, float64, str, datetime64…"],
+  ["df.describe()", "Count, mean, spread and percentiles of the number columns."],
+]} />
+
+<Deeper summary="Go deeper: the index">
+
+The numbers printed on the left are the **index**: labels for the rows. By default they're 0, 1, 2…, but any column can become the index (`df.set_index("order_id")`). Filtering keeps the original labels, which is why a filtered DataFrame can show 0 and 4 with nothing in between. `reset_index()` renumbers.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="df[&quot;amount&quot;].mean() gives the average of a column." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: DataFrames" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Never looking at the data.">
+Jumping straight to analysis without `head()`, `shape` and `dtypes` is how wrong results happen: numbers read as text, a shifted header, an empty file.
+</Mistake>
+
+<Mistake title="2. Single vs double brackets.">
+`df["city"]` gives one column (a Series). `df[["city", "amount"]]` (a list inside the brackets) gives a smaller DataFrame.
+</Mistake>
+
+<Mistake title="3. Looping over rows.">
+`for i, row in df.iterrows():` works but is slow. Most tasks have a column operation instead: `df["tip"] = df["amount"] * 0.1`.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="First look at a new file" code={"df = pd.read_csv(\"export.csv\")\ndf.head(); df.shape; df.dtypes; df.describe()"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Prepare training data" code={"X = df[[\"age\", \"plan\", \"spend\"]]\ny = df[\"churned\"]"} />
+  <UseCase industry="Data engineering" role="Data engineer" title="Save in a faster format" code={"df.to_parquet(\"orders.parquet\")"} note="Parquet is compressed and keeps column types." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>df.shape</code> return for Maya's orders?" options={[
+  { text: "(8, 4)", correct: true, why: "8 rows, 4 columns." },
+  { text: "(4, 8)", why: "Rows come first." },
+]} />
+
+<Quiz q="2. What is <code>df[&quot;amount&quot;]</code>?" options={[
+  { text: "A DataFrame", why: "One column with single brackets is a Series." },
+  { text: "A Series", correct: true, why: "A single column, with the index." },
+]} />
+
+<Quiz q="3. Which shows count, mean, min and max of a number column?" options={[
+  { text: "<code>describe()</code>", correct: true, why: "It summarizes the column." },
+  { text: "<code>head()</code>", why: "head shows the first rows." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "df = pd.read_csv(\"orders.csv\")\ndf.head()", note: "A table in Python." },
+  { label: "SQL", lang: "sql", code: "SELECT * FROM orders LIMIT 5;", note: "head() is LIMIT 5." },
+  { label: "Excel", lang: "text", code: "File → Open → orders.csv", note: "The same table, by hand." },
+  { label: "PySpark", lang: "python", code: "df = spark.read.csv(\"orders.csv\", header=True)\ndf.show(5)", note: "DataFrames for data too big for one computer." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between a Series and a DataFrame?" say="One-dimensional vs two-dimensional." check="Basic pandas vocabulary.">
+    A Series is one column of values with an index. A DataFrame is a table: several Series that share the same index.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Easy" q="You get a new CSV. What are your first five commands?" say="List them in order and say why." check="Good habits.">
+    `df.head()` to see it, `df.shape` for its size, `df.dtypes` for types, `df.isna().sum()` for gaps, and `df.describe()` for ranges and outliers.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why is iterating over rows with iterrows() usually a bad idea?" say="Speed, then the alternative." check="Writing efficient pandas.">
+    It's slow, because it creates a Python object for each row. Vectorized column operations (or groupby, merge and apply-free methods) do the same work in fast compiled code.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="DataFrames in four lines">
+
+- A DataFrame is a table; each column is a Series with a shared index.
+- Start every dataset with head, shape, dtypes and describe.
+- `df["col"]` is one column; `df[["a", "b"]]` is several.
+- Work on whole columns, not row by row.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["DataFrame", "A pandas table with named columns."],
+  ["Series", "One column with an index."],
+  ["index", "The row labels."],
+  ["dtype", "A column's data type."],
+]} />

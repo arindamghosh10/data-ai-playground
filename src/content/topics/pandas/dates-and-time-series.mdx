@@ -1,0 +1,149 @@
+---
+title: "Dates & time series in pandas"
+description: "Learn time series in pandas from zero: parse dates, use the .dt tools, filter date ranges, resample by week, and smooth with rolling averages. Runs live in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["pandas/groupby", "sql/dates-and-times"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { dateSteps } from "../../../data/animations/pandas";
+export const t = PD.dates;
+
+<Why>sales per week, users per day, temperature per hour: data over time is everywhere, and forecasting it is one of the most common jobs in data science. pandas was originally built for exactly this, for financial time series.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **time series** is a measurement repeated over time. To work with one in pandas:
+
+1. Make the date column a **real date** (`parse_dates` or `pd.to_datetime`).
+2. Use **.dt** to get parts of dates: weekday, month, day.
+3. **resample** to change the time step: from individual sales to weekly totals.
+
+<StepAnimation client:idle steps={dateSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How dates work in pandas">
+
+<OrderSteps steps={[
+  ["parse_dates=[…]", "Read the column as datetime64 while loading."],
+  [".dt.day_name() / .dt.month", "Parts of each date, for the whole column."],
+  ["Compare", "sales[sales[\"sale_date\"] >= \"2026-11-09\"] works with date strings."],
+  ["resample(\"W\")", "Group by time period: \"D\" day, \"W\" week, \"MS\" month start."],
+  ["rolling(n)", "A moving window: rolling(3).mean() is a 3-step moving average."],
+]} />
+
+<Deeper summary="Go deeper: what &quot;W&quot; means">
+
+`resample("W")` makes weeks that **end on Sunday** and labels each week with that Sunday (shown as `Freq: W-SUN`). That's why a sale on Monday November 2 appears under 2026-11-08. Use `"W-MON"` and similar to change the day weeks end on.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Filter with sales[&quot;sale_date&quot;].dt.day_name() == &quot;Monday&quot;, then sum the amount." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: time series" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Dates left as text.">
+If `dtype` says `str` (or `object`), `.dt` fails and sorting may be wrong. Convert with `parse_dates` or `pd.to_datetime`.
+</Mistake>
+
+<Mistake title="2. Day and month swapped.">
+"03/04/2026" is March 4 in the US and April 3 in most other countries. Pass a `format=` (or `dayfirst=True`) when dates aren't in YYYY-MM-DD.
+</Mistake>
+
+<Mistake title="3. Missing days in the series.">
+groupby on dates only shows days that had sales; resample shows every period, with 0 (for sums) or NaN for empty ones. For charts and moving averages, resample so gaps are visible.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data scientist" title="Weekly demand for forecasting" code={"weekly = df.set_index(\"date\")[\"units\"].resample(\"W\").sum()"} />
+  <UseCase industry="Finance" role="Analyst" title="30-day moving average price" code={"prices[\"ma30\"] = prices[\"close\"].rolling(30).mean()"} />
+  <UseCase industry="Product" role="Product analyst" title="Daily active users" code={"events.set_index(\"time\").resample(\"D\")[\"user_id\"].nunique()"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. In which weekly bucket does a sale on Monday 2026-11-02 fall with resample(&quot;W&quot;)?" options={[
+  { text: "2026-11-08", correct: true, why: "Weeks end on Sunday; that week's Sunday is November 8." },
+  { text: "2026-11-02", why: "Weeks are labeled with their last day (Sunday)." },
+]} />
+
+<Quiz q="2. How many days had Felix been a customer by 2026-11-30?" options={[
+  { text: "10", correct: true, why: "He signed up on 2026-11-20." },
+  { text: "11", why: "It's the gap between the dates: 30 − 20 = 10." },
+]} />
+
+<Quiz q="3. Why are the first two values of rolling(3).mean() NaN?" options={[
+  { text: "There aren't 3 values yet to average", correct: true, why: "The window needs 3 values; use min_periods=1 to allow fewer." },
+  { text: "The data is missing", why: "The data is there; the window isn't full yet." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "sales.set_index(\"sale_date\")[\"amount\"].resample(\"W\").sum()", note: "Weekly totals." },
+  { label: "SQL", lang: "sql", code: "SELECT strftime('%W', sale_date) AS week, SUM(amount)\nFROM sales GROUP BY week;", note: "Group by a date part." },
+  { label: "Excel", lang: "text", code: "=WEEKNUM(B2)   then a pivot table by week", note: "Spreadsheets can do it, with more steps." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between groupby on a date column and resample?" say="Missing periods." check="Time-series fluency.">
+    groupby only creates groups for dates that appear in the data. resample works on a datetime index and creates every period in the range, so empty days or weeks appear (as 0 or NaN), which is what charts, moving averages and forecasts need.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Compute a 7-day moving average of daily sales." say="Resample to days first, then roll." check="A common time-series task.">
+    `daily = df.set_index("date")["amount"].resample("D").sum()` then `daily.rolling(7).mean()`. Resampling first makes sure missing days count as zero rather than being skipped.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="When you split time-series data for a model, why not shuffle it randomly?" say="Explain looking into the future." check="Avoiding leakage in forecasting.">
+    Random splits let the model train on later dates and test on earlier ones, effectively seeing the future. Split by time instead: train on the past, test on the most recent period.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Time series in four lines">
+
+- Convert date columns to real dates first (parse_dates, to_datetime).
+- .dt gives weekday, month and more; date strings work in comparisons.
+- resample changes the time step and shows empty periods; rolling smooths.
+- Be explicit about date formats and week boundaries.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["time series", "A measurement repeated over time."],
+  ["datetime64", "pandas' date-and-time type."],
+  ["resample", "Group by a time period."],
+  ["rolling", "A moving window over the series."],
+]} />

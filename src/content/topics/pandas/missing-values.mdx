@@ -1,0 +1,147 @@
+---
+title: "Missing values in pandas"
+description: "Learn how pandas handles missing data from zero: NaN, isna, dropna, fillna, how gaps change averages, and why ids turn into decimals. Runs live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["pandas/cleaning-messy-data", "sql/nulls"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PD } from "../../../data/pandas";
+import { missingSteps } from "../../../data/animations/pandas";
+export const t = PD.missing;
+
+<Why>every real dataset has gaps, and machine learning models can't use them as they are. How you handle missing values changes averages, reports and model results, and interviewers ask about it all the time.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+In pandas, a missing value is **NaN** ("not a number"), or NaT for dates. It's the same idea as SQL's NULL: **unknown**.
+
+This lesson uses the month of sales (`/data/sales.csv`): one sale has no amount and two have no customer. You'll find them, count them, and decide what to do: **drop**, **fill**, or **keep** them.
+
+<StepAnimation client:idle steps={missingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to handle missing values">
+
+<OrderSteps steps={[
+  ["Find", "df.isna().sum() counts gaps per column; df[df[\"col\"].isna()] shows the rows."],
+  ["Understand", "Why is it missing? Not entered, not applicable, or a broken pipeline?"],
+  ["Drop", "dropna(subset=[…]) when the row is useless without that value."],
+  ["Fill", "fillna(0), fillna(median), or a forward fill for time series, when you can justify it."],
+  ["Keep", "Often the honest choice: most calculations skip NaN automatically."],
+]} />
+
+<Deeper summary="Go deeper: missing values as information">
+
+Sometimes the fact that a value is missing is itself useful: customers who skipped the phone field may behave differently. Data scientists often add a flag column (`df["phone_missing"] = df["phone"].isna()`) before filling the gap, so a model can learn from it.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="sales[&quot;customer_id&quot;].isna().sum() counts the missing customers." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: missing values" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Filling with 0 without thinking.">
+A missing amount filled with 0 lowers the average from $91.36 to $83.75. If the value is truly unknown, 0 is a made-up number.
+</Mistake>
+
+<Mistake title="2. Comparing with NaN.">
+`df[df["amount"] == np.nan]` finds nothing, because NaN never equals anything, not even NaN. Use `isna()`.
+</Mistake>
+
+<Mistake title="3. Dropping too much.">
+`df.dropna()` with no arguments drops a row if **any** column is missing, which can delete most of a wide dataset. Name the columns that matter: `dropna(subset=["amount"])`.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Data-quality report" code={"(df.isna().mean() * 100).round(1)   # % missing per column"} />
+  <UseCase industry="IoT" role="Data engineer" title="Fill sensor gaps from the last reading" code={"readings[\"temp\"] = readings[\"temp\"].ffill()"} note="Forward fill suits values that change slowly over time." />
+  <UseCase industry="Machine learning" role="Data scientist" title="Impute, and flag that you did" code={"df[\"age_missing\"] = df[\"age\"].isna()\ndf[\"age\"] = df[\"age\"].fillna(df[\"age\"].median())"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>sales[&quot;amount&quot;].count()</code> return?" options={[
+  { text: "12", why: "count() skips missing values; len() gives 12." },
+  { text: "11", correct: true, why: "One amount is missing." },
+]} />
+
+<Quiz q="2. Why is customer_id shown as 101.0 instead of 101?" options={[
+  { text: "NaN is a float, so the whole column becomes float", correct: true, why: "Use the Int64 type to keep whole numbers with gaps." },
+  { text: "The CSV file stores decimals", why: "The file has 101; the gap changes the type." },
+]} />
+
+<Quiz q="3. Which removes only rows with a missing amount?" options={[
+  { text: "<code>dropna(subset=[&quot;amount&quot;])</code>", correct: true, why: "Other gaps (like customer_id) are kept." },
+  { text: "<code>dropna()</code>", why: "This also drops the rows missing a customer: 3 rows instead of 1." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "df[\"amount\"].isna().sum()\ndf[\"amount\"].fillna(0)", note: "NaN / isna / fillna." },
+  { label: "SQL", lang: "sql", code: "SELECT COUNT(*) - COUNT(amount) FROM sales;\nSELECT COALESCE(amount, 0) FROM sales;", note: "NULL / IS NULL / COALESCE." },
+  { label: "Excel", lang: "text", code: "=COUNTBLANK(E2:E13)\n=IF(ISBLANK(E2), 0, E2)", note: "Blank cells." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Medium" q="How do you decide whether to drop, fill or keep missing values?" say="Depends on why it's missing, how much, and what it's used for." check="Judgment, the core of the question.">
+    First find out why it's missing and how much. Drop rows if few are affected and the value is essential. Fill when there's a sensible value (0 for "no purchases", the median for a measurement, the last reading for slow-changing sensors) and flag that you filled it. Keep NaN when summaries can skip it honestly. Always report what you did.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Why does <code>np.nan == np.nan</code> give False?" say="Explain what NaN represents." check="Understanding NaN semantics.">
+    NaN means "unknown", and two unknown values can't be said to be equal. That's why you test with `isna()` (or `np.isnan`), never `==`.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Hard" q="What's the risk of filling missing values with the mean before splitting data for a model?" say="Name data leakage." check="ML awareness.">
+    The mean is computed from all rows, including the test set, so information from the test data leaks into training, making results look better than they'll be on new data. Compute fill values from the training set only, then apply them to the test set.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Missing values in four lines">
+
+- NaN (NaT for dates) means missing; find it with `isna()`, never `==`.
+- Most calculations skip NaN; filling it changes results.
+- Drop, fill or keep based on why it's missing, and say what you did.
+- A gap turns whole-number columns into floats; Int64 keeps them whole.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["NaN", "pandas' marker for a missing value."],
+  ["impute", "Fill missing values with a chosen value."],
+  ["forward fill", "Fill a gap with the last known value."],
+  ["data leakage", "Information from test data sneaking into training."],
+]} />
