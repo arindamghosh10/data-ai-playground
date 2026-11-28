@@ -1,0 +1,52 @@
+---
+/** Tabs of small examples, each showing code and the exact output it prints (checked by tests). */
+import { highlight, type Lang } from "../../lib/highlight";
+interface Tab { name: string; why: string; s: { code: string; output: string } }
+interface Props { tabs: Tab[]; lang?: Lang }
+const { tabs, lang = "python" } = Astro.props;
+const uid = "co" + Math.random().toString(36).slice(2, 8);
+---
+<div class="cot" data-cot>
+  <div class="tabs" role="tablist" aria-label="Example">
+    {tabs.map((t, i) => (
+      <button type="button" role="tab" class="tab" id={`${uid}-t${i}`} aria-controls={`${uid}-p${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{t.name}</button>
+    ))}
+  </div>
+  {tabs.map((t, i) => (
+    <div role="tabpanel" id={`${uid}-p${i}`} aria-labelledby={`${uid}-t${i}`} hidden={i !== 0} class="panel">
+      <p><b>{t.why}</b></p>
+      <pre class="code" set:html={highlight(t.s.code, lang)} />
+      <div class="out"><span class="lbl">Output</span><pre>{t.s.output}</pre></div>
+    </div>
+  ))}
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-cot]").forEach((box) => {
+    const tabs = [...box.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const select = (t: HTMLButtonElement) => tabs.forEach((x) => {
+      const on = x === t;
+      x.setAttribute("aria-selected", String(on));
+      x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")!)!.hidden = !on;
+    });
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(t));
+      t.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        const n = tabs[(i + d + tabs.length) % tabs.length];
+        select(n); n.focus();
+      });
+    });
+  });
+</script>
+<style>
+  .cot { display: flex; flex-direction: column; gap: 10px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: .92rem; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .panel { display: flex; flex-direction: column; gap: 8px; }
+  .out { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+  .lbl { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .out pre { margin: 4px 0 0; font: 14px/1.55 var(--mono); white-space: pre-wrap; }
+</style>

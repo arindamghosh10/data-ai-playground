@@ -57,6 +57,14 @@ Charts follow the dataviz rules: one axis, bars from zero, thin marks, a table v
 Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbers used in lessons live in
 `src/data/` and are checked in `tests/unit/*-facts.test.ts`.
 
+## Python topics
+
+- Put every Python example in `src/data/python.ts` as `{ code, output }`. `tests/unit/python-facts.test.ts` runs each
+  one with real Python and fails if the output changed. Quiz and interview claims go in the same test file.
+- `<PythonPlayground>` runs code in the browser; give it a `goal` (expected output) for the challenge.
+- `<CodeOutputTabs>` shows small examples with their output, without running anything.
+- In MDX attribute strings, write `&quot;` for a double quote, never `\"`.
+
 ## Writing rules
 
 - Plain US English. Short sentences. One idea per paragraph.

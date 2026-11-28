@@ -1,0 +1,170 @@
+---
+title: "Strings: working with text"
+description: "Learn Python strings from zero: positions, slices, f-strings, and cleaning text with strip, split, replace and upper. Runs live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["python/variables-and-types"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { strings, strPatterns, strChallenge } from "../../../data/python";
+import { stringSteps } from "../../../data/animations/python";
+
+<Why>real data is full of text: names, cities, product codes, dates, reviews, and every prompt you send to an AI model. Cleaning and reshaping text is a daily task for data people.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **string** (`str`) is text: a row of characters inside quotes. Each character has a **position**, counting from **0**.
+
+<Code lang="python" code={'city = "new york"\nprint(city[0])      # n\nprint(city.title()) # New York'} />
+
+Strings come with built-in tools called **methods**, written after a dot: `city.title()`, `city.upper()`, `city.strip()`.
+
+<StepAnimation client:idle steps={stringSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How strings work">
+
+<OrderSteps steps={[
+  ["text[i]", "One character. [0] is the first, [-1] the last."],
+  ["text[a:b]", "A slice: from position a up to, but not including, b."],
+  ["len(text)", "How many characters, spaces included."],
+  ["text.method()", "A tool for this text: upper(), lower(), title(), strip(), replace(), split()."],
+  ["f\"…{x}…\"", "An f-string puts values inside text: f\"{city} sold ${total}\"."],
+]} />
+
+Methods never change the original string; they give you a new one. To keep the result, store it: `city = city.title()`.
+
+<Deeper summary="Go deeper: why do strings never change?">
+
+Strings in Python are **immutable**: once made, they can't be changed in place. `city.upper()` creates a new string and leaves `city` alone. This makes text safe to share between parts of a program. Lists, which you'll meet next, are mutable: they can be changed in place.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={strings.code.split("\n").map((code, i) => ({ code, why: [
+  "Store the text \"new york\" in city.",
+  "title() gives a copy with each word capitalized: New York.",
+  "len() counts the characters, including the space: 8.",
+  "[0] is the first character, [-1] the last: n and k.",
+  "An empty line for readability.",
+  "A number we'll put inside some text.",
+  "An f-string: the f before the quote lets you put {values} inside text.",
+][i] }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:visible initial={strings.code} hint="An f-string starts with f before the quote: f&quot;Hello {name}&quot;. Use .title() to capitalize." goal={{ output: strChallenge.output, text: "with name = \"tokyo\", print exactly: Welcome to Tokyo!" }} label="Python editor: strings" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={strPatterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Forgetting that counting starts at 0.">
+In `"Tokyo"`, `[1]` is "o", not "T". The last character of a 5-letter word is `[4]` (or `[-1]`). Asking for `[5]` gives an **IndexError**.
+</Mistake>
+
+<Mistake title="2. Expecting a method to change the variable.">
+`city.upper()` on its own line does nothing useful: the result is thrown away. Write `city = city.upper()`.
+</Mistake>
+
+<Mistake title="3. Joining text and numbers with +.">
+`"Total: " + 670` fails with a **TypeError**. Use an f-string: `f"Total: {670}"`, or `"Total: " + str(670)`.
+</Mistake>
+
+<Mistake title="4. Invisible spaces.">
+`"London " == "London"` is False because of the trailing space. Clean text with `.strip()` before comparing; it's one of the most common data bugs.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data engineer" title="Clean names before joining tables" code={"name = name.strip().lower()"} note="So London with a trailing space and london both become london and match." />
+  <UseCase industry="E-commerce" role="Analyst" title="Split a product code" code={"code = \"SHOE-RED-42\"\ncategory, color, size = code.split(\"-\")"} />
+  <UseCase industry="Finance" role="Analyst" title="Readable report lines" code={"print(f\"{region}: ${revenue:,.0f}\")"} note=":,.0f adds thousands separators: $1,234,567." />
+  <UseCase industry="AI" role="AI engineer" title="Build a prompt" code={"prompt = f\"Summarize this review: {review}\""} note="Prompts for AI models are strings built with f-strings." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What is <code>&quot;Coffee&quot;[1]</code>?" options={[
+  { text: "C", why: "Counting starts at 0, so [0] is C." },
+  { text: "o", correct: true, why: "[0] is C, [1] is o." },
+  { text: "f", why: "That's [2]." },
+]} />
+
+<Quiz q="2. What is <code>&quot;2026-11-27&quot;[5:7]</code>?" options={[
+  { text: "11", correct: true, why: "Positions 5 and 6: the month." },
+  { text: "-11", why: "Position 4 is the dash; the slice starts at 5." },
+  { text: "11-", why: "The end position (7) is not included." },
+]} />
+
+<Quiz q="3. After <code>city = &quot;tokyo&quot;</code> and <code>city.upper()</code>, what is <code>city</code>?" options={[
+  { text: "TOKYO", why: "upper() returns a new string; city is unchanged unless you store the result." },
+  { text: "tokyo", correct: true, why: "Strings never change in place." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "name.strip().title()", note: "Methods can be chained: strip, then title." },
+  { label: "SQL", lang: "sql", code: "SELECT UPPER(TRIM(city)) FROM orders;", note: "SQL has the same tools as functions: TRIM, UPPER, LOWER, SUBSTR, REPLACE." },
+  { label: "pandas", lang: "python", code: "df[\"city\"] = df[\"city\"].str.strip().str.title()", note: "The .str accessor applies string methods to a whole column." },
+  { label: "Excel / Sheets", lang: "text", code: "=PROPER(TRIM(B2))", note: "PROPER is Excel's title()." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the code" level="Easy" q="Reverse the string <code>&quot;data&quot;</code>." say="Explain the slice you use." check="Slicing fluency, a very common warm-up.">
+    `"data"[::-1]` gives "atad". A slice can take a third number, the step; -1 walks backwards.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What does it mean that strings are immutable?" say="Definition plus a small example." check="Understanding Python's data model.">
+    A string can't be changed in place. `s.upper()` returns a new string and leaves `s` unchanged; you must assign the result (`s = s.upper()`) to keep it.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Check whether a word is a palindrome, ignoring case: &quot;Level&quot; → True." say="Clean first, then compare with its reverse." check="Combining methods and slices.">
+    `w = word.lower()` then `w == w[::-1]`. For "Level": "level" equals its reverse, so True.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A city column has values like &quot; london&quot;, &quot;LONDON&quot; and &quot;London &quot;. How do you clean it?" say="Name each step." check="Practical data cleaning.">
+    Strip spaces and standardize capitals: `city.strip().title()`. In pandas, `df["city"].str.strip().str.title()`. Then check the distinct values to catch typos.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Strings in four lines">
+
+- A string is text; positions start at 0, and `[-1]` is the last character.
+- Slices `text[a:b]` take part of a string (b not included).
+- `strip`, `split`, `replace`, `upper`, `lower`, `title` clean and reshape text.
+- f-strings put values into text: `f"{city} sold ${total}"`.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["string", "Text, written in quotes."],
+  ["index", "A character's position, starting at 0."],
+  ["slice", "Part of a string: text[a:b]."],
+  ["method", "A built-in tool used with a dot: text.upper()."],
+  ["f-string", "Text with {values} inside, starting with f."],
+]} />

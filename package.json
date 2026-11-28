@@ -9,13 +9,16 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
-    "test:e2e": "playwright test --trace off"
+    "test:e2e": "playwright test --trace off",
+    "predev": "node scripts/copy-pyodide.mjs",
+    "prebuild": "node scripts/copy-pyodide.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/preact": "^6.1.6",
     "astro": "^7.4.12",
     "preact": "^11.2.0",
+    "pyodide": "^314.0.8",
     "sql.js": "^1.17.0"
   },
   "devDependencies": {

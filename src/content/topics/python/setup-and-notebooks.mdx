@@ -1,0 +1,157 @@
+---
+title: "Python: your first program"
+description: "Start Python from zero: what Python is, where data people write it (notebooks, Colab, VS Code), and your first program, running live in your browser."
+minutes: 10
+level: Beginner
+prereqs: ["basics/what-is-data"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { hello, calculator, setupChallenge } from "../../../data/python";
+import { setupSteps } from "../../../data/animations/python";
+
+<Why>Python is the most-used language in data and AI. pandas, PySpark, scikit-learn, PyTorch and most AI tools are Python, so learning it opens every later track in this course.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Python is a language for giving a computer instructions.** You write lines of text; Python reads them from top to bottom and does what they say.
+
+The first instruction everyone learns is `print`, which shows something on the screen:
+
+<Code lang="python" code={hello.code} />
+
+That prints:
+
+<Code lang="text" code={hello.output} />
+
+<StepAnimation client:idle steps={setupSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="Where data people write Python">
+
+<OrderSteps steps={[
+  ["This website", "Every Python box in this course runs real Python in your browser. Nothing to install."],
+  ["Notebooks", "Jupyter notebooks mix code, output and notes in \"cells\" you run one at a time. The everyday tool for data analysis."],
+  ["Google Colab", "Free notebooks in the browser, with a Google account. Great for practice and machine learning."],
+  ["VS Code", "A free code editor for bigger projects: scripts, apps and data pipelines."],
+]} />
+
+<Deeper summary="Go deeper: installing Python on your own computer">
+
+When you're ready, install Python from python.org (or the Anaconda distribution, which bundles Jupyter and data packages), then VS Code with its Python extension. You don't need any of this for this course: every lesson runs in the page. Packages are added with `pip install pandas` in a terminal.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: run your first program">
+
+<CodeExplain client:idle lang="python" lines={[
+  { code: 'print("Hello, data!")', why: "print shows whatever is inside the brackets. Text goes in quotes." },
+  { code: "print(2 + 3)", why: "Without quotes, Python works out the math first, then prints the answer: 5." },
+  { code: "print(670 / 8)", why: "/ divides. 670 ÷ 8 = 83.75, Maya's average order." },
+]} />
+
+Press **Run**. Then change the text, or the numbers, and run again.
+
+<PythonPlayground client:visible initial={hello.code} hint="Text needs quotes: print(&quot;Hi&quot;). Numbers don't: print(10 * 3)." goal={{ output: setupChallenge.output, text: "print the total of Maya's 8 orders: 120, 80, 60, 90, 160, 40, 70 and 50. (Answer: 670.)" }} label="Python editor: first program" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Python as a calculator">
+
+<CodeOutputTabs tabs={[{ name: "Math", why: "Python follows the usual math rules. # starts a comment: a note Python ignores.", s: calculator }]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Forgetting the quotes around text.">
+`print(Hello)` gives a **NameError**: without quotes, Python thinks Hello is the name of something. Write `print("Hello")`.
+</Mistake>
+
+<Mistake title="2. Capital letters.">
+Python is case-sensitive. `Print("hi")` fails; it must be `print`.
+</Mistake>
+
+<Mistake title="3. Smart quotes from word processors.">
+Copying code from a document can turn `"` into curly quotes “ ”, which Python doesn't accept. Type the quotes yourself in the editor.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Analyze a spreadsheet too big for Excel" code={"import pandas as pd\nsales = pd.read_csv(\"sales.csv\")"} />
+  <UseCase industry="Tech" role="Data engineer" title="Move data every night" code={"# a pipeline script that runs on a schedule\nload(transform(extract()))"} />
+  <UseCase industry="Finance" role="Quant analyst" title="Model prices and risk" code={"returns = prices.pct_change()"} />
+  <UseCase industry="AI" role="AI engineer" title="Call an AI model" code={"reply = client.messages.create(...)"} note="Almost every AI SDK has a Python version first." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>print(10 / 4)</code> show?" options={[
+  { text: "2", why: "/ keeps the decimal part." },
+  { text: "2.5", correct: true, why: "10 ÷ 4 = 2.5." },
+  { text: "10 / 4", why: "Without quotes, Python works out the math." },
+]} />
+
+<Quiz q="2. What does <code>print(&quot;10 / 4&quot;)</code> show?" options={[
+  { text: "2.5", why: "With quotes, it's text, so Python prints it exactly." },
+  { text: "10 / 4", correct: true, why: "Quotes make it text." },
+]} />
+
+<Quiz q="3. In which order does Python run the lines of a program?" options={[
+  { text: "Top to bottom, one at a time", correct: true, why: "Unless you tell it otherwise (with loops or functions), Python goes line by line, from the top." },
+  { text: "All at the same time", why: "Python runs one line, then the next." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "print(670 / 8)", note: "Shows 83.75." },
+  { label: "Excel / Sheets", lang: "text", code: "=670/8", note: "A spreadsheet formula is a tiny one-line program." },
+  { label: "SQL", lang: "sql", code: "SELECT 670.0 / 8;", note: "SQL can do math too, but it's built for asking questions of tables." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why is Python so popular for data and AI?" say="Give two or three concrete reasons." check="Awareness of the ecosystem you'll work in.">
+    It's easy to read and learn, and it has a huge set of free libraries for every step of data work: pandas for tables, NumPy for numbers, scikit-learn for machine learning, PyTorch for deep learning, and SDKs for AI models. Most data tools offer Python first.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Easy" q="What's a Jupyter notebook and when would you use one instead of a script?" say="Compare them in one line each." check="Knowing the everyday tools.">
+    A notebook mixes code, results and notes in cells you run one at a time; it's great for exploring data and sharing analysis. A script (.py file) runs top to bottom and suits repeatable jobs like pipelines and apps.
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Easy" q="What does <code>print(2 + 3 * 4)</code> show?" say="Mention the order of operations." check="Basic math rules in code.">
+    **14**. Multiplication happens before addition: 3 × 4 = 12, then 2 + 12.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Your first program in four lines">
+
+- Python runs instructions from top to bottom, one line at a time.
+- `print(...)` shows a value. Text needs quotes; math doesn't.
+- `#` starts a comment that Python ignores.
+- Data people write Python in notebooks (Jupyter, Colab) and editors (VS Code).
+
+</Summary>
+
+<KeyTerms terms={[
+  ["program", "A list of instructions for the computer."],
+  ["print", "Shows a value on the screen."],
+  ["comment", "A note after #, ignored by Python."],
+  ["notebook", "A document of code cells, output and notes."],
+]} />

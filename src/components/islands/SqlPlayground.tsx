@@ -1,6 +1,6 @@
-import { useRef, useState } from "preact/hooks";
-import { highlight } from "../../lib/highlight";
+import { useState } from "preact/hooks";
 import { friendlyError, runQuery, type QueryResult } from "../../lib/sql";
+import CodeEditor from "./CodeEditor";
 import ResultTable from "./ResultTable";
 import "./islands.css";
 
@@ -18,7 +18,6 @@ export default function SqlPlayground({ setup, initial, hint, label = "SQL edito
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "done">("idle");
   const [showHint, setShowHint] = useState(false);
-  const ta = useRef<HTMLTextAreaElement>(null);
 
   async function run() {
     setStatus("loading");
@@ -32,31 +31,9 @@ export default function SqlPlayground({ setup, initial, hint, label = "SQL edito
     setStatus("done");
   }
 
-  function onKey(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault();
-      run();
-    }
-  }
-
   return (
     <div class="pg">
-      <div class="pg-scroll">
-        <div class="pg-editor">
-          <pre aria-hidden="true"><code dangerouslySetInnerHTML={{ __html: highlight(code, "sql") + "\n" }} /></pre>
-          <textarea
-            ref={ta}
-            aria-label={label}
-            spellcheck={false}
-            wrap="off"
-            autocapitalize="off"
-            autocomplete="off"
-            value={code}
-            onInput={(e) => setCode((e.target as HTMLTextAreaElement).value)}
-            onKeyDown={onKey}
-          />
-        </div>
-      </div>
+      <CodeEditor value={code} onChange={setCode} onRun={run} lang="sql" label={label} />
       <div class="row">
         <button type="button" class="btn" onClick={run} disabled={status === "loading"}>
           {status === "loading" ? "Running…" : "▶ Run"}

@@ -15,3 +15,4 @@ export { default as InterviewQ } from "./InterviewQ.astro";
 export { default as Variants } from "./Variants.astro";
 export { default as Summary } from "./Summary.astro";
 export { default as KeyTerms } from "./KeyTerms.astro";
+export { default as CodeOutputTabs } from "./CodeOutputTabs.astro";

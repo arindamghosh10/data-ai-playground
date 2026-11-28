@@ -20,7 +20,7 @@ npm run dev        # http://localhost:4321
 | `npm run dev` | Local dev server with hot reload |
 | `npm run build` | Builds the static site into `dist/` |
 | `npm run preview` | Serves `dist/` locally |
-| `npm test` | Unit tests (course data, highlighter, lesson facts checked with real SQL) |
+| `npm test` | Unit tests (course data, engines, and every lesson number checked with real SQL and real Python) |
 | `npm run test:e2e` | Browser tests on a phone and a desktop (Playwright) |
 | `npm run check` | Type check |
 
@@ -29,6 +29,10 @@ npm run dev        # http://localhost:4321
 - **Astro** static site, lessons written in **MDX**, small **Preact** islands for the interactive parts.
 - **Real SQL in the browser** with sql.js (SQLite as WebAssembly, ~690 KB). It downloads only when a
   learner presses Run, so pages stay light on slow connections.
+- **Real Python in the browser** with Pyodide (Python 3.14 as WebAssembly, about 6 MB compressed). It's served
+  by the site from `/pyodide/` (copied from `node_modules` by `scripts/copy-pyodide.mjs` before `dev` and `build`),
+  runs in a background worker, starts only when a learner presses Run, and stops programs after 10 seconds.
+  Extra packages such as pandas are fetched from the official Pyodide CDN only when a lesson imports them.
 - **Progress** is saved in the learner's browser (`localStorage`). No accounts yet.
 - **No tracking scripts.**
 

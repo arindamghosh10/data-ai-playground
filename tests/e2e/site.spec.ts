@@ -284,3 +284,54 @@ test("charts: verdicts and the misleading axis", async ({ page }) => {
   await page.getByRole("button", { name: "Show as table" }).click();
   await expect(page.locator("#code .isl-result")).toContainText("$290");
 });
+
+test.describe("Python in the browser", () => {
+  test.setTimeout(90_000);
+
+  for (const slug of ["setup-and-notebooks", "variables-and-types", "strings"]) {
+    test(`python topic "${slug}" runs its starting code`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/python/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      while (await next.isVisible()) await next.click();
+      await ready(page, "#code");
+      await page.locator("#code").getByRole("button", { name: "▶ Run" }).click();
+      await expect(page.locator("#code .py-out pre")).not.toBeEmpty({ timeout: 60_000 });
+      await expect(page.locator("#code .isl-error")).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("first program: output, challenge, friendly errors and the time limit", async ({ page }) => {
+    await page.goto("/topics/python/setup-and-notebooks/");
+    await ready(page, "#code");
+    const editor = page.getByLabel("Python editor: first program");
+    const run = page.locator("#code").getByRole("button", { name: "▶ Run" });
+    await run.click();
+    await expect(page.locator("#code .py-out pre")).toHaveText("Hello, data!\n5\n83.75", { timeout: 60_000 });
+
+    await editor.fill("print(120 + 80 + 60 + 90 + 160 + 40 + 70 + 50)");
+    await run.click();
+    await expect(page.locator("#code .sl-goal")).toContainText("Challenge solved");
+
+    await editor.fill("total = 670\nprint(totl)");
+    await run.click();
+    await expect(page.locator("#code .isl-error")).toContainText("NameError on line 2");
+    await expect(page.locator("#code .isl-error")).toContainText('doesn\'t know "totl"');
+
+    await editor.fill("while True:\n    pass");
+    await run.click();
+    await expect(page.locator("#code .isl-error")).toContainText("Stopped after 10 seconds", { timeout: 30_000 });
+
+    // Python restarts cleanly after being stopped.
+    await editor.fill('print("back")');
+    await run.click();
+    await expect(page.locator("#code .py-out pre")).toHaveText("back", { timeout: 60_000 });
+  });
+});

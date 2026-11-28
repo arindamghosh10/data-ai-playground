@@ -1,0 +1,178 @@
+---
+title: "Variables & types"
+description: "Learn Python variables and types from zero: store values with names, work with int, float, str and bool, and convert between them. Runs live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["python/setup-and-notebooks", "basics/types-of-data"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { variables, varPatterns, varChallenge, floatSurprise } from "../../../data/python";
+import { variableSteps } from "../../../data/animations/python";
+
+<Why>every data program stores values with names: a file's path, a total, a threshold. And the type of each value (number, text, true/false) decides what you can do with it, exactly like the column types you met in Data basics.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **variable** is a name for a value, like a labeled box. You create one with `=`:
+
+<Code lang="python" code={'cups = 42'} />
+
+Now `cups` means 42 anywhere below that line. Every value also has a **type**:
+
+<DataTable columns={["Type", "Name in Python", "Examples"]} rows={[
+  ["Whole number", "int", "42, 0, -7"],
+  ["Decimal number", "float", "3.5, 83.75"],
+  ["Text", "str (string)", "\"London\", \"Coffee\""],
+  ["True or false", "bool", "True, False"],
+]} />
+
+<StepAnimation client:idle steps={variableSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How variables work">
+
+<OrderSteps steps={[
+  ["name = value", "= means \"store\", not \"equals\". The value on the right goes into the name on the left."],
+  ["Use it", "Write the name anywhere you'd write the value: cups * price."],
+  ["Change it", "Assigning again replaces the old value: cups = 50."],
+  ["Names", "Use lowercase words joined by _ (total_sales). No spaces, can't start with a number."],
+]} />
+
+`type(x)` tells you the type of any value, and `int()`, `float()`, `str()` convert between types.
+
+<Deeper summary="Go deeper: why does 0.1 + 0.2 print 0.30000000000000004?">
+
+Computers store decimals in binary, and some decimals (like 0.1) can't be stored exactly, just as 1/3 can't be written exactly as a decimal. The tiny error shows up when you print. It's the same in almost every language. For display, use `round(x, 2)`; for money, professionals often use whole cents (an int) or Python's `decimal` module.
+
+<CodeOutputTabs tabs={[{ name: "Try it", why: "Floating-point surprise:", s: floatSurprise }]} />
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={variables.code.split("\n").map((code, i) => ({ code, why: [
+  'Store the text "London" in a variable called city. Text goes in quotes.',
+  "Store the whole number 42 in cups: an int.",
+  "3.5 has a decimal point, so price is a float.",
+  "True (capital T) is a bool: a yes/no value.",
+  "An empty line, just to make the code easier to read.",
+  "Multiply the values in cups and price, and store the answer (147.0) in revenue.",
+  "print can show several values, separated by commas.",
+  "type() tells you what kind of value something is.",
+  "Text is str; True/False is bool.",
+][i] }))} />
+
+**Now try it yourself.** Change the numbers, or add your own variable.
+
+<PythonPlayground client:visible initial={variables.code} hint="Create variables on their own lines, like price = 4, then print(cups * price)." goal={{ output: varChallenge.output, text: "set price to 4, then print the revenue from 42 cups. (Answer: 168.)" }} label="Python editor: variables" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={varPatterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Numbers stored as text.">
+`"120" + 1` fails with a **TypeError**, because "120" is text. Data from files and forms often arrives as text; convert it first: `int("120") + 1`.
+</Mistake>
+
+<Mistake title="2. Using a variable before creating it.">
+Python runs top to bottom. If `print(total)` comes before `total = 670`, you get a **NameError**.
+</Mistake>
+
+<Mistake title="3. Confusing = and ==.">
+`=` stores a value. `==` asks a question: `cups == 42` gives True or False. You'll use `==` with if-statements soon.
+</Mistake>
+
+<Mistake title="4. Expecting variables to update themselves.">
+`revenue = cups * price` is worked out once. Changing `cups` later doesn't change `revenue`; you have to calculate it again. (A spreadsheet formula would update; a variable doesn't.)
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Settings at the top of a script" code={"INPUT_FILE = \"sales_2026.csv\"\nMIN_AMOUNT = 100"} note="Names in capitals are a convention for values that shouldn't change." />
+  <UseCase industry="E-commerce" role="Data engineer" title="Convert text from a file" code={"amount = float(row[\"amount\"])"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Training settings" code={"learning_rate = 0.001\nepochs = 20"} />
+  <UseCase industry="AI" role="AI engineer" title="Model and prompt settings" code={"model = \"claude-sonnet-5-5\"\nmax_tokens = 1024"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What type is <code>3.0</code>?" options={[
+  { text: "int", why: "It has a decimal point, so it's a float, even though it's a whole number." },
+  { text: "float", correct: true, why: "Any number written with a decimal point is a float." },
+  { text: "str", why: "It has no quotes." },
+]} />
+
+<Quiz q="2. After <code>a = 5</code>, <code>b = a</code>, <code>a = 10</code>, what is <code>b</code>?" options={[
+  { text: "5", correct: true, why: "b got the value 5 when it was created. Changing a later doesn't affect b." },
+  { text: "10", why: "b = a copies the value at that moment." },
+]} />
+
+<Quiz q="3. What does <code>print(int(&quot;7&quot;) + 3)</code> show?" options={[
+  { text: "73", why: "int() turns the text \"7\" into the number 7 first." },
+  { text: "10", correct: true, why: "7 + 3 = 10." },
+  { text: "An error", why: "int() can convert \"7\" because it looks like a whole number." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "price = 3.5\nprint(type(price))   # <class 'float'>", note: "Types are decided by the value." },
+  { label: "SQL", lang: "sql", code: "CREATE TABLE prices (item TEXT, price REAL);", note: "In SQL, each column's type is declared up front." },
+  { label: "pandas", lang: "python", code: "df[\"amount\"] = df[\"amount\"].astype(int)", note: "Converting a whole column at once." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What are Python's basic data types?" say="Name each with an example." check="Fundamentals.">
+    int (42), float (3.5), str ("London") and bool (True/False). There's also None, meaning "no value".
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="What does <code>print(7 // 2, 7 % 2, 7 / 2)</code> show?" say="Explain each operator." check="Common operators.">
+    `3 1 3.5`. `//` is whole division, `%` is the remainder, `/` is normal division.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Why is <code>0.1 + 0.2 == 0.3</code> False in Python?" say="Explain binary floating point simply, then the fix." check="A classic gotcha.">
+    0.1 and 0.2 can't be stored exactly in binary, so their sum is 0.30000000000000004. Compare with a tolerance instead: `math.isclose(0.1 + 0.2, 0.3)` is True.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Easy" q="Why does <code>total = &quot;100&quot; + 50</code> fail, and how do you fix it?" say="Name the types involved." check="Understanding types.">
+    "100" is a string and 50 is an int; Python won't add text to a number. Use `int("100") + 50` (150) or, to join as text, `"100" + str(50)` ("10050").
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Variables & types in four lines">
+
+- `name = value` stores a value; the name can be used below it.
+- Main types: int, float, str, bool. `type(x)` tells you which.
+- Convert with `int()`, `float()`, `str()`; data from files is often text.
+- A variable keeps the value it was given until you assign it again.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["variable", "A name that refers to a value."],
+  ["int / float", "Whole number / decimal number."],
+  ["str", "Text (a string of characters)."],
+  ["bool", "True or False."],
+]} />
