@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
-/* Layout: one column. Home (two doors) → Road (guided) or Library (everything) → Topic page */
+/* Layout: one column. Home (two doors) → Road (guided) or Library (everything) → Topic page (short first, "go deeper" for more) */
 :root {
   --bg: #f4f8f7;
   --surface: #ffffff;
@@ -21,7 +21,7 @@
   --c1: #2f7fd8; --c1s: #dceafb;
   --c2: #d9623b; --c2s: #fbe3da;
   --c3: #8a5cc8; --c3s: #ece3f8;
-  --code-bg: #10201d; --code-fg: #d8efe9; --code-hl: #1f3a35; --code-kw: #f5c652; --code-fn: #7fd8c6;
+  --code-bg: #10201d; --code-fg: #d8efe9; --code-hl: #1f3a35; --code-kw: #f5c652; --code-fn: #7fd8c6; --code-str: #f2a88e;
   --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
   --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -45,7 +45,7 @@
 }
 * { box-sizing: border-box; }
 body {
-  background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body);
+  background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
@@ -60,7 +60,7 @@ p { margin: 0; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
-code { font-family: var(--mono); font-size: .92em; background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; }
+code { font-family: var(--mono); font-size: .9em; background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .brand { font-family: var(--display); font-weight: 600; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; }
@@ -96,6 +96,8 @@ body.hide-notes .note { display: none; }
 .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .who > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: .9rem; display: flex; flex-direction: column; gap: 2px; }
 .who b { font-family: var(--display); font-weight: 600; font-size: 1rem; }
+.stats { display: flex; gap: 18px; flex-wrap: wrap; font-weight: 700; color: var(--muted); font-size: .92rem; }
+.stats b { color: var(--ink); font-family: var(--display); font-size: 1.2rem; font-weight: 600; margin-right: 4px; font-variant-numeric: tabular-nums; }
 @media (max-width: 620px) { .doors { grid-template-columns: 1fr; } .who { grid-template-columns: 1fr 1fr; } }
 
 /* Road */
@@ -112,7 +114,6 @@ body.hide-notes .note { display: none; }
 .stage .t small { color: var(--muted); font-weight: 600; }
 .stage .tag { font-size: .75rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .stage.off { opacity: .35; }
-.branch-title { margin-top: 6px; }
 
 /* Library */
 .search { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
@@ -137,6 +138,8 @@ body.hide-notes .note { display: none; }
 .crumbs button { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 700; }
 .meta { display: flex; gap: 8px; flex-wrap: wrap; }
 .pill { font-size: .82rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); }
+.toc { display: flex; gap: 6px; flex-wrap: wrap; }
+.toc a { font-size: .85rem; font-weight: 700; color: var(--accent); text-decoration: none; padding: 4px 10px; border-radius: 99px; background: var(--accent-soft); }
 .prereq { background: var(--sun-soft); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .prereq ul { margin: 0; padding: 0; list-style: none; display: flex; gap: 8px; flex-wrap: wrap; }
 .prereq li { background: var(--surface); border-radius: 10px; padding: 3px 10px; font-weight: 700; font-size: .9rem; }
@@ -144,7 +147,7 @@ body.hide-notes .note { display: none; }
 .why b { color: var(--accent); }
 .tbl-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .95rem; }
-th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 td.n, th.n { text-align: right; }
 
@@ -152,26 +155,32 @@ td.n, th.n { text-align: right; }
 .anim-panel { border: 2px solid var(--sun); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: color-mix(in srgb, var(--sun-soft) 50%, var(--surface)); }
 .anim-caption { font-weight: 700; min-height: 3em; }
 .anim-caption .stepn { color: var(--accent); font-family: var(--display); margin-right: 6px; }
-.stage-box { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.stage-box { display: flex; flex-direction: column; gap: 6px; }
 .arow { display: grid; grid-template-columns: 40px 1fr 80px; gap: 8px; align-items: center; padding: 7px 12px; border-radius: 10px; background: var(--surface); border: 1.5px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; transition: background .4s, border-color .4s; }
 .arow .id { color: var(--muted); font-size: .85rem; }
 .arow .amt { text-align: right; }
-.colored .arow[data-city="Delhi"] { background: var(--c1s); border-color: var(--c1); }
-.colored .arow[data-city="Mumbai"] { background: var(--c2s); border-color: var(--c2); }
-.colored .arow[data-city="Pune"] { background: var(--c3s); border-color: var(--c3); }
-.colored .arow[data-city="Delhi"] .city { color: var(--c1); }
-.colored .arow[data-city="Mumbai"] .city { color: var(--c2); }
-.colored .arow[data-city="Pune"] .city { color: var(--c3); }
+.colored .arow[data-c="1"] { background: var(--c1s); border-color: var(--c1); }
+.colored .arow[data-c="2"] { background: var(--c2s); border-color: var(--c2); }
+.colored .arow[data-c="3"] { background: var(--c3s); border-color: var(--c3); }
+.colored .arow[data-c="1"] .city { color: var(--c1); }
+.colored .arow[data-c="2"] .city { color: var(--c2); }
+.colored .arow[data-c="3"] .city { color: var(--c3); }
 .gap-before { margin-top: 10px; }
-.sumrow { display: flex; justify-content: space-between; padding: 12px 16px; border-radius: 12px; font-weight: 800; font-size: 1.05rem; border: 2px solid; animation: pop .45s ease-out both; font-variant-numeric: tabular-nums; }
+.sumrow { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; font-weight: 800; font-size: 1.05rem; border: 2px solid; animation: pop .45s ease-out both; font-variant-numeric: tabular-nums; }
 .sumrow small { font-weight: 700; opacity: .8; font-size: .8rem; display: block; }
-.sumrow[data-city="Delhi"] { background: var(--c1s); border-color: var(--c1); color: var(--c1); }
-.sumrow[data-city="Mumbai"] { background: var(--c2s); border-color: var(--c2); color: var(--c2); }
-.sumrow[data-city="Pune"] { background: var(--c3s); border-color: var(--c3); color: var(--c3); }
+.sumrow[data-c="1"] { background: var(--c1s); border-color: var(--c1); color: var(--c1); }
+.sumrow[data-c="2"] { background: var(--c2s); border-color: var(--c2); color: var(--c2); }
+.sumrow[data-c="3"] { background: var(--c3s); border-color: var(--c3); color: var(--c3); }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .dots { display: flex; gap: 6px; }
 .dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
 .dots span.on { background: var(--accent); }
+
+.order-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: s; }
+.order-steps li { display: grid; grid-template-columns: 30px 130px 1fr; gap: 10px; align-items: baseline; padding: 8px 12px; border-radius: 12px; background: var(--bg); }
+.order-steps li::before { counter-increment: s; content: counter(s); font-family: var(--display); color: var(--accent); font-size: 1.15rem; }
+.order-steps code { justify-self: start; }
+@media (max-width: 520px) { .order-steps li { grid-template-columns: 26px 1fr; } .order-steps li span { grid-column: 2; } }
 
 .codebox { background: var(--code-bg); color: var(--code-fg); border-radius: 14px; padding: 10px 0; font: 14.5px/1.5 var(--mono); overflow-x: auto; }
 .cl { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 0; white-space: pre; }
@@ -180,7 +189,7 @@ td.n, th.n { text-align: right; }
 .cl.hl { background: var(--code-hl); box-shadow: inset 3px 0 0 var(--code-kw); }
 .cl .q { flex: none; border: 1px solid color-mix(in srgb, var(--code-fg) 30%, transparent); background: transparent; color: var(--code-fg); border-radius: 8px; font: 700 12px var(--body); padding: 2px 8px; }
 .cl.hl .q { background: var(--code-kw); color: #2a2208; border-color: var(--code-kw); }
-.kw { color: var(--code-kw); } .fn { color: var(--code-fn); }
+.kw { color: var(--code-kw); } .fn { color: var(--code-fn); } .str { color: var(--code-str); } .cm { color: color-mix(in srgb, var(--code-fg) 50%, transparent); }
 .codebox select { font: inherit; background: var(--code-hl); color: var(--code-fn); border: 1px dashed var(--code-fn); border-radius: 6px; padding: 0 2px; }
 .line-explain { background: var(--sun-soft); border-radius: 12px; padding: 10px 14px; font-weight: 600; min-height: 2.8em; }
 .result { border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px; }
@@ -192,12 +201,43 @@ td.n, th.n { text-align: right; }
 .opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
 .fb { font-weight: 700; min-height: 1.5em; }
 .fb.ok { color: var(--good); } .fb.no { color: var(--bad); }
+.qblock { display: flex; flex-direction: column; gap: 8px; }
 
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.tab { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 12px; font-weight: 800; }
+.tab { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 12px; font-weight: 800; font-size: .92rem; }
 .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .snippet { background: var(--code-bg); color: var(--code-fg); border-radius: 12px; padding: 12px 14px; font: 14px/1.6 var(--mono); white-space: pre; overflow-x: auto; margin: 0; }
-.usecase { border-left: 4px solid var(--sun); padding-left: 14px; display: flex; flex-direction: column; gap: 8px; }
+
+details.deeper { border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); }
+details.deeper > summary { cursor: pointer; padding: 12px 16px; font-weight: 800; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+details.deeper > summary::-webkit-details-marker { display: none; }
+details.deeper > summary::after { content: "+"; font-family: var(--display); color: var(--accent); font-size: 1.2rem; line-height: 1; }
+details.deeper[open] > summary::after { content: "−"; }
+details.deeper > div { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+.mistakes { display: flex; flex-direction: column; gap: 12px; }
+.mistake { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mistake > div { border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mistake .bad { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--bad) 40%, transparent); }
+.mistake .good { background: color-mix(in srgb, var(--good) 10%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--good) 40%, transparent); }
+.mistake .lbl { font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.mistake .bad .lbl { color: var(--bad); } .mistake .good .lbl { color: var(--good); }
+.mistake pre { margin: 0; font: 13px/1.5 var(--mono); white-space: pre; overflow-x: auto; }
+@media (max-width: 560px) { .mistake { grid-template-columns: 1fr; } }
+
+.uc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.uc { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.uc .ind { font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.uc pre { margin: 0; font: 13px/1.5 var(--mono); background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 10px 12px; overflow-x: auto; white-space: pre; }
+@media (max-width: 560px) { .uc-grid { grid-template-columns: 1fr; } }
+
+.terms { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
+.terms dt { font-weight: 800; font-family: var(--mono); font-size: .92rem; }
+.terms dd { margin: 0; }
+@media (max-width: 520px) { .terms { grid-template-columns: 1fr; } .terms dd { margin-bottom: 6px; } }
+.summary-card { border-radius: 18px; padding: 20px; background: var(--accent); color: var(--on-accent); display: flex; flex-direction: column; gap: 10px; }
+.summary-card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.summary-card code { background: color-mix(in srgb, var(--on-accent) 18%, transparent); color: inherit; }
 .next { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; max-width: calc(100% - 32px); z-index: 20; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -215,10 +255,11 @@ td.n, th.n { text-align: right; }
 
   <!-- ================= HOME ================= -->
   <main id="view-home">
-    <p class="note"><b>HOME.</b> Two doors only. Beginners take the road. Everyone else opens the library and jumps to what they need.</p>
+    <p class="note"><b>HOME.</b> Two doors only. Beginners take the road. Everyone else opens the library and jumps to what they need. Written for a worldwide audience in plain US English.</p>
     <section style="display:flex;flex-direction:column;gap:12px;padding-top:6px">
       <h1>Everything you need for data and AI, in one place.</h1>
-      <p class="muted">Python, SQL, pandas, PySpark, statistics, machine learning, LLMs and AI agents. Each topic is explained simply, with animations, real code and real use cases. Free.</p>
+      <p class="muted">Python, SQL, pandas, PySpark, statistics, machine learning, LLMs and AI agents. Every topic is explained simply, with animations, real code and real use cases from companies around the world. Free.</p>
+      <div class="stats" id="homeStats"></div>
     </section>
     <div class="doors">
       <button class="door primary" data-go="road">
@@ -230,7 +271,7 @@ td.n, th.n { text-align: right; }
       <button class="door" data-go="library">
         <span class="ic" aria-hidden="true">📚</span>
         <h2>Browse all topics</h2>
-        <p class="muted">Know what you need? Jump straight to any topic: SQL joins, PySpark, RAG, agents…</p>
+        <p class="muted">Know what you need? Jump straight to any topic: SQL joins, PySpark, RAG, agents, interviews…</p>
         <span class="cta">Open the library →</span>
       </button>
     </div>
@@ -241,7 +282,7 @@ td.n, th.n { text-align: right; }
       <div><b>Working pros</b><span class="muted">Learn just one topic</span></div>
       <div><b>Companies</b><span class="muted">See learners' real projects</span></div>
     </div>
-    <p class="note"><b>BELOW THIS:</b> a sample animation, latest reels from the channel, featured projects, footer.</p>
+    <p class="note"><b>BELOW THIS:</b> a sample animation, latest videos from the channel, featured projects, footer.</p>
   </main>
 
   <!-- ================= ROAD ================= -->
@@ -254,22 +295,23 @@ td.n, th.n { text-align: right; }
         <button class="chip" data-goal="all" aria-pressed="true">All the way to AI</button>
         <button class="chip" data-goal="analyst" aria-pressed="false">Data Analyst</button>
         <button class="chip" data-goal="engineer" aria-pressed="false">Data Engineer</button>
+        <button class="chip" data-goal="scientist" aria-pressed="false">Data Scientist</button>
         <button class="chip" data-goal="ml" aria-pressed="false">ML Engineer</button>
         <button class="chip" data-goal="ai" aria-pressed="false">AI Engineer</button>
       </div>
     </div>
     <h3>Main road</h3>
     <ol class="road" id="road"></ol>
-    <h3 class="branch-title">Extra branches (go deeper, when you're ready)</h3>
+    <h3>Extra branches (go deeper when you're ready)</h3>
     <ol class="road" id="branches"></ol>
   </main>
 
   <!-- ================= LIBRARY ================= -->
   <main id="view-library" hidden>
-    <p class="note"><b>LIBRARY.</b> Every topic is listed from day one. Topics not written yet are shown as "coming soon" with a "notify me" button, so the full roadmap is always visible.</p>
+    <p class="note"><b>LIBRARY.</b> Every topic is listed from day one. Topics not written yet show "notify me", so the full roadmap is always visible and you learn which ones people want first.</p>
     <h2>All topics</h2>
     <label for="q" class="muted" style="font-weight:700">Search any topic</label>
-    <input id="q" class="search" type="search" placeholder="Try: join, groupby, spark, RAG…" autocomplete="off">
+    <input id="q" class="search" type="search" placeholder="Try: join, groupby, spark, RAG, interview…" autocomplete="off">
     <div class="legend"><span class="l-live">Open in this demo</span><span class="l-ready">Ready</span><span class="l-soon">Coming soon</span></div>
     <div id="lib" class="lib-group"></div>
     <p class="empty" id="libEmpty" hidden>No topic matches that yet. Tell us and we'll add it.</p>
@@ -279,27 +321,30 @@ td.n, th.n { text-align: right; }
   <main id="view-sql-group-by" hidden>
     <div class="crumbs"><button data-go="library">All topics</button> › <span>SQL</span> › <span>GROUP BY</span></div>
     <h1 style="font-size:clamp(1.7rem,5vw,2.2rem)">GROUP BY: totals for each group</h1>
-    <div class="meta"><span class="pill">⏱ 8 min</span><span class="pill">Beginner</span><span class="pill">SQL · topic 4 of 9</span></div>
+    <div class="meta"><span class="pill">⏱ 15 min</span><span class="pill">Beginner</span><span class="pill">SQL · topic 4 of 14</span></div>
+    <p class="note"><b>TOPIC MAP.</b> A topic now has enough to master it. The top part (idea, animation, code) takes 5 minutes. Everything after it goes deeper for those who want it.</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#s-idea">The idea</a><a href="#s-how">How it runs</a><a href="#s-code">Code</a><a href="#s-patterns">Patterns</a><a href="#s-mistakes">Mistakes</a><a href="#s-uses">Use cases</a><a href="#s-practice">Practice</a><a href="#s-tools">Other tools</a><a href="#s-interview">Interview</a><a href="#s-summary">Summary</a>
+    </nav>
 
-    <p class="note"><b>BEFORE THIS.</b> Tells learners who jumped in from the library what they need first, with a short catch-up.</p>
     <div class="prereq">
       <b>Before this, you should know:</b>
       <ul><li>✓ SELECT</li><li>✓ WHERE</li><li>○ ORDER BY</li></ul>
       <span class="muted" style="font-size:.9rem">Missing one? Take the 5-minute catch-up first.</span>
     </div>
 
-    <p class="note"><b>WHY YOU NEED THIS.</b> One line on how it's used in data and AI work.</p>
-    <p class="why"><b>Why it matters:</b> almost every report a company asks for ("sales per city", "users per month", "jobs per company") is a GROUP BY.</p>
+    <p class="why"><b>Why it matters:</b> almost every question a business asks ("sales per country", "sign-ups per month", "tickets per support agent") is answered with GROUP BY. It's one of the most-used SQL features in data jobs.</p>
 
-    <p class="note"><b>CONCEPT.</b> Short and plain. The page stays light. The Explain button turns on the animation for anyone who wants to see it happen.</p>
-    <section class="card">
-      <span class="eyebrow">The idea</span>
-      <p>Ravi now has chai stalls in three cities. Each sale is one row in a table called <code>orders</code>. He asks: <b>"How much did each city sell?"</b></p>
-      <p><code>GROUP BY city</code> puts rows with the same city into one group. Then <code>SUM(amount)</code> adds up each group, giving <b>one row per city</b>.</p>
+    <!-- The idea -->
+    <section class="card" id="s-idea">
+      <span class="eyebrow">1 · The idea</span>
+      <p>Maya runs a small coffee chain with shops in <b>New York</b>, <b>London</b> and <b>Tokyo</b>. Every sale is saved as one row in a table called <code>orders</code>. Her question: <b>"How much did each city sell?"</b></p>
       <div class="tbl-wrap"><table aria-label="orders table">
-        <thead><tr><th>id</th><th>city</th><th class="n">amount (₹)</th></tr></thead>
+        <thead><tr><th>order_id</th><th>city</th><th>product</th><th class="n">amount ($)</th></tr></thead>
         <tbody id="ordersBody"></tbody>
       </table></div>
+      <p>Reading 8 rows by eye is easy. Reading 8 million is not. <code>GROUP BY city</code> tells the database: <b>put rows with the same city into one pile</b>. Then a function like <code>SUM(amount)</code> turns each pile into <b>one number</b>.</p>
+      <p>Result: one row per city, instead of one row per order.</p>
       <button class="btn sun explain-btn" id="explainBtn" aria-expanded="false" aria-controls="animPanel">▶ Explain with animation</button>
       <div class="anim-panel" id="animPanel" hidden>
         <p class="anim-caption" id="animCap" aria-live="polite"></p>
@@ -315,62 +360,193 @@ td.n, th.n { text-align: right; }
       </div>
     </section>
 
-    <p class="note"><b>CODE.</b> Real code they can run (DuckDB in the real site; JavaScript here). Every line has an "Explain" button. The dropdown lets them change the function and see what happens.</p>
-    <section class="card">
-      <span class="eyebrow">The code</span>
-      <p>Tap <b>?</b> on any line to see what it does. Try changing <span style="font-family:var(--mono)">SUM</span> in line 2, then press Run.</p>
+    <!-- How it runs -->
+    <section class="card" id="s-how">
+      <span class="eyebrow">2 · How the database runs it</span>
+      <p>You <i>write</i> SQL starting with SELECT, but the database <i>runs</i> it in a different order. Knowing this order explains most GROUP BY errors.</p>
+      <ol class="order-steps">
+        <li><code>FROM</code><span>Open the <code>orders</code> table.</span></li>
+        <li><code>WHERE</code><span>Throw away rows you don't want (optional).</span></li>
+        <li><code>GROUP BY</code><span>Sort the remaining rows into piles, one per city.</span></li>
+        <li><code>HAVING</code><span>Throw away whole piles you don't want (optional).</span></li>
+        <li><code>SELECT</code><span>Pick the columns and squash each pile with SUM, COUNT…</span></li>
+        <li><code>ORDER BY</code><span>Sort the final rows.</span></li>
+      </ol>
+      <details class="deeper"><summary>Go deeper: why can't I use WHERE with SUM?</summary><div>
+        <p>Because WHERE runs at step 2, <b>before</b> the piles exist. At that moment there is no SUM to check yet. To filter on a total, use <b>HAVING</b>, which runs at step 4, after grouping. You'll learn HAVING in the next topic.</p>
+      </div></details>
+    </section>
+
+    <!-- Code -->
+    <section class="card" id="s-code">
+      <span class="eyebrow">3 · The code</span>
+      <p>Tap <b>?</b> on any line to see what it does. Change <span style="font-family:var(--mono)">SUM</span> in line 2, then press Run.</p>
       <div class="codebox" id="code" role="list"></div>
       <p class="line-explain" id="lineExplain" aria-live="polite">Tap ? on a line to see what it does.</p>
       <div class="row"><button class="btn" id="runBtn">▶ Run</button><span class="muted" id="runNote"></span></div>
       <div class="result tbl-wrap" id="result" hidden></div>
+      <details class="deeper"><summary>Go deeper: the 5 aggregate functions</summary><div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Function</th><th>What it does</th><th>Example question</th></tr></thead>
+          <tbody>
+            <tr><td><code>COUNT(*)</code></td><td>Counts rows</td><td>How many orders per city?</td></tr>
+            <tr><td><code>SUM(x)</code></td><td>Adds values</td><td>Total revenue per city?</td></tr>
+            <tr><td><code>AVG(x)</code></td><td>Average value</td><td>Average order size per city?</td></tr>
+            <tr><td><code>MAX(x)</code></td><td>Biggest value</td><td>Largest order per city?</td></tr>
+            <tr><td><code>MIN(x)</code></td><td>Smallest value</td><td>Smallest order per city?</td></tr>
+          </tbody>
+        </table></div>
+      </div></details>
     </section>
 
-    <p class="note"><b>USE CASE.</b> The same idea solving a real problem in the data and AI world.</p>
-    <section class="card">
-      <span class="eyebrow">Real use case</span>
-      <div class="usecase">
-        <h3>Pinnedrole: where are the jobs?</h3>
-        <p>Every night, Pinnedrole collects new job posts. One GROUP BY tells job seekers which cities are hiring most:</p>
-        <pre class="snippet"><span class="kw">SELECT</span> city, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> jobs
-<span class="kw">FROM</span> job_posts
-<span class="kw">GROUP BY</span> city
-<span class="kw">ORDER BY</span> jobs <span class="kw">DESC</span>;</pre>
-      </div>
-      <p class="muted">Also used for: sales per region, patients per doctor, average delivery time per area, and preparing features for machine learning.</p>
+    <!-- Patterns -->
+    <section class="card" id="s-patterns">
+      <span class="eyebrow">4 · Patterns you'll use every day</span>
+      <p>The same building block, used four ways. Pick one to see the query and its real result on Maya's data.</p>
+      <div class="tabs" role="tablist" aria-label="Pattern" id="patTabs"></div>
+      <p id="patWhy" style="font-weight:600"></p>
+      <pre class="snippet" id="patCode"></pre>
+      <div class="result tbl-wrap" id="patResult"></div>
     </section>
 
-    <p class="note"><b>PRACTICE.</b> Small questions with instant feedback. Wrong answers explain why.</p>
-    <section class="card">
-      <span class="eyebrow">Practice</span>
-      <p><b>1.</b> Ravi wants the <b>number of orders</b> from each city. What goes in line 2?</p>
-      <div class="opts" data-quiz>
-        <button class="opt" data-ok="0" data-why="SUM adds up the money, not the number of orders."><code>SUM(amount)</code></button>
-        <button class="opt" data-ok="1" data-why="COUNT(*) counts the rows in each group: Delhi 3, Mumbai 3, Pune 2."><code>COUNT(*)</code></button>
-        <button class="opt" data-ok="0" data-why="MAX gives the single biggest order in each city."><code>MAX(amount)</code></button>
+    <!-- Mistakes -->
+    <section class="card" id="s-mistakes">
+      <span class="eyebrow">5 · Common mistakes</span>
+      <div class="mistakes">
+        <div>
+          <p><b>1. Selecting a column that isn't grouped.</b> The database doesn't know which product to show for "New York", because the pile has both Coffee and Tea.</p>
+          <div class="mistake">
+            <div class="bad"><span class="lbl">✗ Error</span><pre>SELECT city, product, SUM(amount)
+FROM orders
+GROUP BY city;</pre></div>
+            <div class="good"><span class="lbl">✓ Fix</span><pre>SELECT city, product, SUM(amount)
+FROM orders
+GROUP BY city, product;</pre></div>
+          </div>
+        </div>
+        <div>
+          <p><b>2. Filtering a total with WHERE.</b> WHERE runs before the piles exist (see step 2 above).</p>
+          <div class="mistake">
+            <div class="bad"><span class="lbl">✗ Error</span><pre>SELECT city, SUM(amount)
+FROM orders
+WHERE SUM(amount) > 150
+GROUP BY city;</pre></div>
+            <div class="good"><span class="lbl">✓ Fix</span><pre>SELECT city, SUM(amount)
+FROM orders
+GROUP BY city
+HAVING SUM(amount) > 150;</pre></div>
+          </div>
+        </div>
+        <div>
+          <p><b>3. Forgetting that COUNT(column) skips empty values.</b> <code>COUNT(*)</code> counts every row. <code>COUNT(email)</code> only counts rows where email is not empty (not NULL). Pick the one that matches your question.</p>
+        </div>
       </div>
-      <p class="fb" aria-live="polite"></p>
-      <p><b>2.</b> What happens if you delete the <code>GROUP BY city</code> line and just ask for <code>SUM(amount)</code>?</p>
-      <div class="opts" data-quiz>
-        <button class="opt" data-ok="1" data-why="With no groups, everything is one big group: ₹670 in total.">You get one row: the total of all orders</button>
-        <button class="opt" data-ok="0" data-why="Without GROUP BY there's nothing to split the rows by city.">You still get one row per city</button>
-      </div>
-      <p class="fb" aria-live="polite"></p>
     </section>
 
-    <p class="note"><b>SAME IDEA IN OTHER TOOLS.</b> Learn the idea once and recognise it everywhere. This is what keeps the whole platform simple.</p>
-    <section class="card">
-      <span class="eyebrow">Same idea, other tools</span>
+    <!-- Use cases -->
+    <section class="card" id="s-uses">
+      <span class="eyebrow">6 · Where it's used in real jobs</span>
+      <div class="uc-grid">
+        <div class="uc"><span class="ind">E-commerce · Data analyst</span><b>Revenue per country, per month</b><pre>SELECT country, month, SUM(revenue)
+FROM sales
+GROUP BY country, month;</pre></div>
+        <div class="uc"><span class="ind">Healthcare · Operations</span><b>Average wait time per clinic</b><pre>SELECT clinic, AVG(wait_minutes)
+FROM visits
+GROUP BY clinic;</pre></div>
+        <div class="uc"><span class="ind">Job platforms · Data engineer</span><b>New job posts per city, every night</b><pre>SELECT city, COUNT(*) AS jobs
+FROM job_posts
+GROUP BY city;</pre><span class="muted" style="font-size:.88rem">Case study: Pinnedrole's job pipeline.</span></div>
+        <div class="uc"><span class="ind">Machine learning · ML engineer</span><b>Features for a churn model</b><pre>SELECT customer_id,
+       COUNT(*)    AS orders,
+       AVG(amount) AS avg_spend
+FROM orders
+GROUP BY customer_id;</pre><span class="muted" style="font-size:.88rem">One row per customer is exactly what an ML model needs as input.</span></div>
+      </div>
+    </section>
+
+    <!-- Practice -->
+    <section class="card" id="s-practice">
+      <span class="eyebrow">7 · Practice</span>
+      <div class="qblock">
+        <p><b>1.</b> Maya wants the <b>number of orders</b> from each city. What goes in line 2?</p>
+        <div class="opts" data-quiz>
+          <button class="opt" data-ok="0" data-why="SUM adds up the money, not the number of orders."><code>SUM(amount)</code></button>
+          <button class="opt" data-ok="1" data-why="COUNT(*) counts the rows in each pile: New York 3, London 3, Tokyo 2."><code>COUNT(*)</code></button>
+          <button class="opt" data-ok="0" data-why="MAX gives the single biggest order in each city."><code>MAX(amount)</code></button>
+        </div>
+        <p class="fb" aria-live="polite"></p>
+      </div>
+      <div class="qblock">
+        <p><b>2.</b> What happens if you delete <code>GROUP BY city</code> and only ask for <code>SUM(amount)</code>?</p>
+        <div class="opts" data-quiz>
+          <button class="opt" data-ok="1" data-why="With no groups, all rows are one big pile: $670 in total.">You get one row: the total of all orders</button>
+          <button class="opt" data-ok="0" data-why="Without GROUP BY there's nothing to split the rows by city.">You still get one row per city</button>
+        </div>
+        <p class="fb" aria-live="polite"></p>
+      </div>
+      <div class="qblock">
+        <p><b>3.</b> Maya wants only the cities with <b>more than 2 orders</b>. Which keyword does she need?</p>
+        <div class="opts" data-quiz>
+          <button class="opt" data-ok="0" data-why="WHERE runs before grouping, so it can't see the count yet."><code>WHERE COUNT(*) &gt; 2</code></button>
+          <button class="opt" data-ok="1" data-why="HAVING filters whole groups after they're counted. Result: New York and London."><code>HAVING COUNT(*) &gt; 2</code></button>
+        </div>
+        <p class="fb" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Other tools -->
+    <section class="card" id="s-tools">
+      <span class="eyebrow">8 · Same idea, other tools</span>
+      <p>Learn the idea once and you'll recognize it everywhere.</p>
       <div class="tabs" role="tablist" aria-label="Tool">
         <button class="tab" role="tab" aria-selected="true" data-tab="sql">SQL</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="pandas">pandas</button>
         <button class="tab" role="tab" aria-selected="false" data-tab="spark">PySpark</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="excel">Excel</button>
       </div>
       <pre class="snippet" id="tabCode"></pre>
       <p class="muted" id="tabNote"></p>
     </section>
 
+    <!-- Interview -->
+    <section class="card" id="s-interview">
+      <span class="eyebrow">9 · Interview corner</span>
+      <p>This is a common question in data analyst and data engineer interviews:</p>
+      <p style="font-weight:700">"Find the city with the highest total revenue. Show only that one city."</p>
+      <details class="deeper"><summary>Show the answer</summary><div>
+        <pre class="snippet"><span class="kw">SELECT</span> city, <span class="fn">SUM</span>(amount) <span class="kw">AS</span> total
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> city
+<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> 1;</pre>
+        <p>Answer on Maya's data: <b>London, $290</b>. Group, sort the biggest first, keep one row. Interviewers often follow up with "what if two cities tie?" The answer uses window functions, a later topic.</p>
+      </div></details>
+    </section>
+
+    <!-- Summary -->
+    <section id="s-summary" class="summary-card">
+      <span class="eyebrow" style="color:inherit;opacity:.85">10 · Summary</span>
+      <h2>GROUP BY in four lines</h2>
+      <ul>
+        <li><code>GROUP BY col</code> puts rows with the same value into one group.</li>
+        <li>An aggregate (<code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MAX</code>, <code>MIN</code>) turns each group into one number.</li>
+        <li>Every column in SELECT must be grouped or aggregated.</li>
+        <li>Filter rows with <code>WHERE</code> (before), filter groups with <code>HAVING</code> (after).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <span class="eyebrow">Key terms</span>
+      <dl class="terms">
+        <dt>aggregate</dt><dd>A function that turns many values into one (SUM, COUNT, AVG, MAX, MIN).</dd>
+        <dt>group</dt><dd>All rows that share the same value in the GROUP BY column.</dd>
+        <dt>NULL</dt><dd>An empty, unknown value. COUNT(column) skips it.</dd>
+        <dt>HAVING</dt><dd>Like WHERE, but for groups. Runs after GROUP BY.</dd>
+      </dl>
+    </section>
+
     <div class="next">
-      <button class="btn ghost" data-demo>← ORDER BY</button>
+      <button class="btn ghost" data-demo>← ORDER BY &amp; LIMIT</button>
       <button class="btn" data-demo>Next: HAVING →</button>
     </div>
   </main>
@@ -406,8 +582,10 @@ td.n, th.n { text-align: right; }
     window.scrollTo(0, 0);
   }
   function go(v) { if (location.hash === "#" + v) show(v); else location.hash = v; }
-  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (views.includes(h)) show(h); });
   document.addEventListener("click", e => {
+    const a = e.target.closest(".toc a");
+    if (a) { e.preventDefault(); const el = $(a.getAttribute("href")); el && el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; }
     const g = e.target.closest("[data-go]");
     if (g) { go(g.dataset.go); return; }
     if (e.target.closest("[data-demo]")) toast("Demo: only SQL › GROUP BY is built");
@@ -416,41 +594,47 @@ td.n, th.n { text-align: right; }
   });
 
   /* ---------- course data ---------- */
-  // status: live (built in demo), ready, soon
   const L = "live", R = "ready", S = "soon";
   const tracks = [
-    { id: "basics", name: "Data basics", desc: "What data is and how to read it", main: true, topics: [["What is data?", R], ["Types of data", R], ["Questions vs answers", R], ["Averages", R], ["Spread", S], ["Probability by playing", S]] },
-    { id: "python", name: "Python for data", desc: "The language of data and AI", main: true, topics: [["Variables & types", R], ["Lists & dictionaries", R], ["Loops", S], ["Functions", S], ["Reading CSV & JSON", S], ["Handling errors", S], ["Calling APIs", S]] },
-    { id: "sql", name: "SQL", desc: "Ask questions of tables", main: true, topics: [["SELECT", R], ["WHERE", R], ["ORDER BY", R], ["GROUP BY", L], ["HAVING", S], ["JOINs", S], ["Subqueries", S], ["Window functions", S], ["Creating tables", S]] },
-    { id: "pandas", name: "pandas", desc: "Tables inside Python", main: true, topics: [["DataFrames", S], ["Filtering rows", S], ["Missing data", S], ["groupby", S], ["Merging tables", S], ["Dates & time series", S]] },
-    { id: "stats", name: "Statistics", desc: "Trust your numbers", main: true, topics: [["Distributions", S], ["Sampling", S], ["Correlation vs causation", S], ["Hypothesis tests", S], ["A/B tests", S]] },
-    { id: "charts", name: "Charts & storytelling", desc: "Show data honestly", main: true, topics: [["Choosing a chart", S], ["matplotlib", S], ["Plotly", S], ["Honest vs misleading charts", S], ["Dashboards", S]] },
-    { id: "ml", name: "Machine learning", desc: "Teach computers from data", main: true, topics: [["What is ML?", S], ["Linear regression", S], ["Classification", S], ["Decision trees", S], ["Overfitting", S], ["Train / test split", S], ["Evaluation metrics", S]] },
-    { id: "dl", name: "Deep learning", desc: "Neural networks", main: true, topics: [["The neuron", S], ["Layers", S], ["Gradient descent", S], ["Training loop (PyTorch)", S], ["Embeddings", S], ["Images with CNNs", S]] },
-    { id: "llm", name: "LLMs & GenAI", desc: "How ChatGPT-style models work", main: true, topics: [["Tokens", S], ["Attention", S], ["Prompting", S], ["Vector search", S], ["RAG", S], ["Fine-tuning vs RAG", S], ["Evaluating LLMs", S], ["AI safety", S]] },
-    { id: "agents", name: "AI agents", desc: "AI that uses tools and acts", main: true, topics: [["What is an agent?", S], ["Tools", S], ["MCP", S], ["Memory", S], ["Multi-agent systems", S], ["Build your own agent", S]] },
-    { id: "spark", name: "PySpark & big data", desc: "When data doesn't fit on one laptop", main: false, topics: [["Why Spark?", S], ["Spark DataFrames", S], ["Transformations & actions", S], ["Joins at scale", S], ["Writing to a warehouse", S]] },
-    { id: "de", name: "Data engineering", desc: "Pipelines that run every day", main: false, topics: [["What is a pipeline?", S], ["ETL vs ELT", S], ["Data warehouses", S], ["Scheduling with Airflow", S], ["Data quality", S], ["dbt", S]] },
-    { id: "mlops", name: "MLOps", desc: "Put models into production", main: false, topics: [["Experiment tracking", S], ["Serving a model", S], ["Monitoring", S]] },
-    { id: "tools", name: "Everyday tools", desc: "What every data person uses", main: false, topics: [["Git & GitHub", S], ["Command line", S], ["Docker", S], ["Cloud basics", S]] },
-    { id: "projects", name: "Projects", desc: "Build things to show employers", main: false, topics: [["Sales dashboard", S], ["Job-post pipeline (Pinnedrole)", S], ["House price predictor", S], ["Chat with your documents (RAG)", S], ["Your own AI agent", S]] },
+    { id: "basics", name: "Data basics", desc: "What data is and how to read it", main: true, topics: [["What is data?", R], ["Types of data", R], ["Rows, columns & tables", R], ["Asking good questions", R], ["Averages & the median", S], ["Spread & outliers", S], ["Probability by playing", S]] },
+    { id: "sheets", name: "Spreadsheets", desc: "Excel & Google Sheets for data", main: true, topics: [["Formulas", S], ["Sorting & filtering", S], ["Pivot tables", S], ["Lookups (XLOOKUP)", S], ["Charts in sheets", S]] },
+    { id: "python", name: "Python for data", desc: "The language of data and AI", main: true, topics: [["Setup & notebooks", R], ["Variables & types", R], ["Strings", S], ["Lists & dictionaries", S], ["If / else", S], ["Loops", S], ["Functions", S], ["Reading CSV & JSON", S], ["Handling errors", S], ["Modules & packages", S], ["Calling APIs", S], ["Classes (basics)", S]] },
+    { id: "sql", name: "SQL", desc: "Ask questions of tables", main: true, topics: [["SELECT", R], ["WHERE", R], ["ORDER BY & LIMIT", R], ["GROUP BY", L], ["HAVING", S], ["JOINs", S], ["NULLs", S], ["CASE WHEN", S], ["Dates & times", S], ["Subqueries", S], ["CTEs (WITH)", S], ["Window functions", S], ["Creating tables", S], ["Indexes & speed", S]] },
+    { id: "pandas", name: "pandas & NumPy", desc: "Tables and numbers inside Python", main: true, topics: [["NumPy arrays", S], ["DataFrames", S], ["Selecting & filtering", S], ["Cleaning messy data", S], ["Missing values", S], ["groupby", S], ["Merging tables", S], ["Reshaping (pivot, melt)", S], ["Dates & time series", S]] },
+    { id: "charts", name: "Charts & storytelling", desc: "Show data honestly", main: true, topics: [["Choosing a chart", S], ["matplotlib", S], ["seaborn", S], ["Plotly", S], ["Honest vs misleading charts", S], ["Dashboards (Power BI, Tableau)", S], ["Telling a story with data", S]] },
+    { id: "stats", name: "Statistics", desc: "Trust your numbers", main: true, topics: [["Distributions", S], ["The normal curve", S], ["Sampling", S], ["Confidence intervals", S], ["Correlation vs causation", S], ["Hypothesis tests", S], ["A/B tests", S]] },
+    { id: "math", name: "Math for ML", desc: "Just enough, shown visually", main: true, topics: [["Vectors", S], ["Matrices", S], ["Slopes & derivatives", S], ["Gradients", S], ["Probability for ML", S]] },
+    { id: "ml", name: "Machine learning", desc: "Teach computers from data", main: true, topics: [["What is ML?", S], ["Linear regression", S], ["Logistic regression", S], ["Decision trees", S], ["Random forests & boosting", S], ["Clustering (k-means)", S], ["Overfitting", S], ["Train / test split", S], ["Cross-validation", S], ["Evaluation metrics", S], ["Feature engineering", S], ["scikit-learn pipelines", S]] },
+    { id: "dl", name: "Deep learning", desc: "Neural networks", main: true, topics: [["The neuron", S], ["Layers", S], ["Activation functions", S], ["Gradient descent", S], ["Backpropagation", S], ["Training loop (PyTorch)", S], ["Embeddings", S], ["Images with CNNs", S], ["Transformers", S]] },
+    { id: "llm", name: "LLMs & GenAI", desc: "How ChatGPT-style models work", main: true, topics: [["Tokens", S], ["Attention", S], ["How LLMs are trained", S], ["Prompting", S], ["Calling an LLM API", S], ["Structured outputs", S], ["Embeddings & vector search", S], ["RAG", S], ["Fine-tuning vs RAG", S], ["Evaluating LLMs", S], ["Cost & speed", S], ["Safety & guardrails", S]] },
+    { id: "agents", name: "AI agents", desc: "AI that uses tools and acts", main: true, topics: [["What is an agent?", S], ["Tool use", S], ["MCP", S], ["Memory", S], ["Planning", S], ["Multi-agent systems", S], ["Evaluating agents", S], ["Build your own agent", S]] },
+    { id: "spark", name: "PySpark & big data", desc: "When data doesn't fit on one laptop", main: false, topics: [["Why Spark?", S], ["Spark DataFrames", S], ["Transformations & actions", S], ["Joins at scale", S], ["Partitions & performance", S], ["Spark SQL", S], ["Writing to a lakehouse", S]] },
+    { id: "de", name: "Data engineering", desc: "Pipelines that run every day", main: false, topics: [["What is a pipeline?", S], ["ETL vs ELT", S], ["Data modeling", S], ["Warehouses & lakehouses", S], ["Scheduling with Airflow", S], ["dbt", S], ["Streaming with Kafka", S], ["Data quality", S]] },
+    { id: "cloud", name: "Cloud & tools", desc: "What every data person uses", main: false, topics: [["Command line", S], ["Git & GitHub", S], ["Docker", S], ["Cloud basics (AWS, Azure, GCP)", S], ["Cloud storage", S], ["Serverless", S]] },
+    { id: "mlops", name: "MLOps & LLMOps", desc: "Put models into production", main: false, topics: [["Experiment tracking", S], ["Model serving (APIs)", S], ["Monitoring & drift", S], ["CI/CD for ML", S], ["LLM observability", S]] },
+    { id: "special", name: "Specializations", desc: "Popular AI areas", main: false, topics: [["NLP", S], ["Computer vision", S], ["Time-series forecasting", S], ["Recommender systems", S], ["Speech & audio", S]] },
+    { id: "ethics", name: "Responsible AI", desc: "Build AI people can trust", main: false, topics: [["Bias & fairness", S], ["Privacy & data laws (GDPR)", S], ["Explainability", S], ["AI regulation basics", S]] },
+    { id: "projects", name: "Projects", desc: "Build things to show employers", main: false, topics: [["Sales dashboard", S], ["Job-post pipeline", S], ["House price predictor", S], ["Customer churn model", S], ["Chat with your documents (RAG)", S], ["Your own AI agent", S]] },
+    { id: "career", name: "Career", desc: "Get hired, anywhere in the world", main: false, topics: [["Data & AI roles explained", S], ["Building a portfolio", S], ["Resume & LinkedIn", S], ["SQL interview questions", S], ["Python interview questions", S], ["ML & AI interview questions", S], ["Remote & freelance work", S]] },
   ];
   const goals = {
     all: null,
-    analyst: ["basics", "python", "sql", "pandas", "stats", "charts", "projects"],
-    engineer: ["basics", "python", "sql", "pandas", "spark", "de", "tools", "projects"],
-    ml: ["basics", "python", "sql", "pandas", "stats", "ml", "dl", "mlops", "projects"],
-    ai: ["basics", "python", "sql", "pandas", "ml", "llm", "agents", "tools", "projects"],
+    analyst: ["basics", "sheets", "python", "sql", "pandas", "charts", "stats", "projects", "career"],
+    engineer: ["basics", "python", "sql", "pandas", "spark", "de", "cloud", "projects", "career"],
+    scientist: ["basics", "python", "sql", "pandas", "charts", "stats", "math", "ml", "special", "projects", "career"],
+    ml: ["basics", "python", "sql", "pandas", "stats", "math", "ml", "dl", "mlops", "cloud", "projects", "career"],
+    ai: ["basics", "python", "sql", "pandas", "ml", "llm", "agents", "mlops", "cloud", "ethics", "projects", "career"],
   };
-  const progress = { basics: "done", python: "done", sql: "now" };
+  const progress = { basics: "done", sheets: "done", python: "done", sql: "now" };
+  const nTopics = tracks.reduce((a, t) => a + t.topics.length, 0);
+  $("#homeStats").innerHTML = `<span><b>${tracks.length}</b>tracks</span><span><b>${nTopics}</b>topics</span><span><b>6</b>career goals</span>`;
 
   /* ---------- road ---------- */
   function stageHTML(t, i, branch) {
     const st = progress[t.id] || "";
     const icon = st === "done" ? "✓" : branch ? "+" : i + 1;
-    const n = t.topics.length;
     const tag = st === "now" ? '<span class="tag">You are here</span>' : "";
-    return `<li><button class="stage ${st}" data-track="${t.id}"><span class="st">${icon}</span><span class="t">${t.name}<small>${t.desc} · ${n} topics</small></span>${tag}</button></li>`;
+    return `<li><button class="stage ${st}" data-track="${t.id}"><span class="st">${icon}</span><span class="t">${t.name}<small>${t.desc} · ${t.topics.length} topics</small></span>${tag}</button></li>`;
   }
   function renderRoad(goal) {
     const allow = goals[goal];
@@ -465,7 +649,8 @@ td.n, th.n { text-align: right; }
   });
   document.addEventListener("click", e => {
     const s = e.target.closest(".stage"); if (!s) return;
-    if (s.dataset.track === "sql") go("sql-group-by"); else { go("library"); setTimeout(() => { const el = $("#track-" + s.dataset.track); el && el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }, 50); }
+    if (s.dataset.track === "sql") go("sql-group-by");
+    else { go("library"); setTimeout(() => { const el = $("#track-" + s.dataset.track); el && el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }, 50); }
   });
   renderRoad("all");
 
@@ -473,14 +658,14 @@ td.n, th.n { text-align: right; }
   function renderLib(q) {
     q = (q || "").trim().toLowerCase();
     let any = false;
-    const sec = (main) => tracks.filter(t => t.main === main).map((t, i) => {
+    const sec = main => tracks.filter(t => t.main === main).map((t, i) => {
       const tps = t.topics.filter(([n]) => !q || n.toLowerCase().includes(q) || t.name.toLowerCase().includes(q));
       if (!tps.length) return "";
       any = true;
       const chips = tps.map(([n, s]) => s === L ? `<button class="topic live" data-go="sql-group-by">${n} →</button>`
         : s === R ? `<button class="topic ready" data-demo>${n}</button>`
         : `<button class="topic soon" data-soon="${n}">${n} · notify me</button>`).join("");
-      return `<section class="track card" id="track-${t.id}"><div class="track-head"><span class="tnum ${main ? "" : "br"}">${main ? i + 1 : "+"}</span><div><h3>${t.name}</h3><p class="muted">${t.desc}</p></div></div><div class="topics">${chips}</div></section>`;
+      return `<section class="track card" id="track-${t.id}"><div class="track-head"><span class="tnum ${main ? "" : "br"}">${main ? i + 1 : "+"}</span><div><h3>${t.name}</h3><p class="muted">${t.desc} · ${t.topics.length} topics</p></div></div><div class="topics">${chips}</div></section>`;
     }).join("");
     const a = sec(true), b = sec(false);
     $("#lib").innerHTML = (a ? `<h3>Main road</h3>${a}` : "") + (b ? `<h3>Extra branches</h3>${b}` : "");
@@ -489,14 +674,15 @@ td.n, th.n { text-align: right; }
   $("#q").addEventListener("input", e => renderLib(e.target.value));
   renderLib("");
 
-  /* ---------- orders data ---------- */
+  /* ---------- orders data + mini query engine ---------- */
+  const CITY_C = { "New York": "1", "London": "2", "Tokyo": "3" };
   const orders = [
-    { id: 1, city: "Delhi", amount: 120 }, { id: 2, city: "Mumbai", amount: 80 },
-    { id: 3, city: "Pune", amount: 60 }, { id: 4, city: "Delhi", amount: 90 },
-    { id: 5, city: "Mumbai", amount: 160 }, { id: 6, city: "Pune", amount: 40 },
-    { id: 7, city: "Delhi", amount: 70 }, { id: 8, city: "Mumbai", amount: 50 },
+    { id: 1, city: "New York", product: "Coffee", amount: 120 }, { id: 2, city: "London", product: "Tea", amount: 80 },
+    { id: 3, city: "Tokyo", product: "Coffee", amount: 60 }, { id: 4, city: "New York", product: "Tea", amount: 90 },
+    { id: 5, city: "London", product: "Coffee", amount: 160 }, { id: 6, city: "Tokyo", product: "Tea", amount: 40 },
+    { id: 7, city: "New York", product: "Coffee", amount: 70 }, { id: 8, city: "London", product: "Coffee", amount: 50 },
   ];
-  $("#ordersBody").innerHTML = orders.map(o => `<tr><td>${o.id}</td><td>${o.city}</td><td class="n">${o.amount}</td></tr>`).join("");
+  $("#ordersBody").innerHTML = orders.map(o => `<tr><td>${o.id}</td><td>${o.city}</td><td>${o.product}</td><td class="n">${o.amount}</td></tr>`).join("");
   const AGG = {
     SUM: v => v.reduce((a, b) => a + b, 0),
     COUNT: v => v.length,
@@ -505,19 +691,31 @@ td.n, th.n { text-align: right; }
     MIN: v => Math.min(...v),
   };
   const AGG_WORD = { SUM: "adds up", COUNT: "counts", AVG: "averages", MAX: "keeps the biggest of", MIN: "keeps the smallest of" };
-  function groupBy(fn) {
-    const g = {};
-    orders.forEach(o => (g[o.city] = g[o.city] || []).push(o.amount));
-    return Object.entries(g).map(([city, v]) => ({ city, v, val: AGG[fn](v) })).sort((a, b) => b.val - a.val);
+  // query({ keys, aggs:[[name,fn]], where, having, sortBy })
+  function query({ keys, aggs, where, having, sortBy }) {
+    const g = new Map();
+    orders.filter(where || (() => true)).forEach(o => {
+      const k = keys.map(c => o[c]).join("|");
+      if (!g.has(k)) g.set(k, { key: Object.fromEntries(keys.map(c => [c, o[c]])), v: [] });
+      g.get(k).v.push(o.amount);
+    });
+    let rows = [...g.values()].map(x => { const r = { ...x.key }; aggs.forEach(([n, f]) => (r[n] = AGG[f](x.v))); r._v = x.v; return r; });
+    if (having) rows = rows.filter(having);
+    if (sortBy) rows.sort((a, b) => b[sortBy] - a[sortBy]);
+    else rows.sort((a, b) => keys.map(k => String(a[k]).localeCompare(String(b[k]))).find(x => x) || 0);
+    return rows;
+  }
+  function tableHTML(rows, cols) {
+    return `<table><thead><tr>${cols.map(c => `<th class="${typeof rows[0]?.[c] === "number" ? "n" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${typeof r[c] === "number" ? "n" : ""}">${r[c]}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   }
 
   /* ---------- explain animation (FLIP) ---------- */
   const stage = $("#animStage"), cap = $("#animCap"), dotsEl = $("#animDots");
   const caps = [
-    "Here are Ravi's 8 orders, in the order they happened.",
-    "Look at the city column. Each city gets its own colour.",
-    "GROUP BY city: rows with the same city move together into one group.",
-    "", // set dynamically from chosen function
+    "Here are Maya's 8 orders, in the order they happened.",
+    "Look at the city column. Each city gets its own color.",
+    "GROUP BY city: rows with the same city move together into one pile.",
+    "",
   ];
   caps.forEach(() => dotsEl.appendChild(document.createElement("span")));
   let aStep = 0, timer = null, playing = true;
@@ -525,22 +723,22 @@ td.n, th.n { text-align: right; }
   function rowsHTML(list) {
     let prev = null;
     return list.map(o => { const gap = prev && prev !== o.city && aStep >= 2 ? " gap-before" : ""; prev = o.city;
-      return `<div class="arow${gap}" data-id="${o.id}" data-city="${o.city}"><span class="id">#${o.id}</span><span class="city">${o.city}</span><span class="amt">₹${o.amount}</span></div>`; }).join("");
+      return `<div class="arow${gap}" data-id="${o.id}" data-c="${CITY_C[o.city]}"><span class="id">#${o.id}</span><span class="city">${o.city}</span><span class="amt">$${o.amount}</span></div>`; }).join("");
   }
   function renderAnim(from) {
     const fn = currentFn();
-    caps[3] = `${fn}(amount) ${AGG_WORD[fn]} each group, so every city becomes one row.`;
+    caps[3] = `${fn}(amount) ${AGG_WORD[fn]} each pile, so every city becomes one row.`;
     cap.innerHTML = `<span class="stepn">${aStep + 1}/4</span>` + caps[aStep];
     $$("span", dotsEl).forEach((d, i) => d.classList.toggle("on", i <= aStep));
     $("#animBack").disabled = aStep === 0;
     $("#animNext").textContent = aStep === 3 ? "↺ Replay" : "Next →";
     stage.classList.toggle("colored", aStep >= 1);
     if (aStep === 3) {
-      stage.innerHTML = groupBy(fn).map((g, i) => `<div class="sumrow" data-city="${g.city}" style="animation-delay:${i * 120}ms"><span>${g.city}<small>${g.v.length} orders: ${g.v.map(x => "₹" + x).join(" + ")}</small></span><span>${fn === "COUNT" ? g.val : "₹" + g.val}</span></div>`).join("");
+      stage.innerHTML = query({ keys: ["city"], aggs: [["val", fn]], sortBy: "val" }).map((g, i) =>
+        `<div class="sumrow" data-c="${CITY_C[g.city]}" style="animation-delay:${i * 120}ms"><span>${g.city}<small>${g._v.length} orders: ${g._v.map(x => "$" + x).join(" + ")}</small></span><span>${fn === "COUNT" ? g.val : "$" + g.val}</span></div>`).join("");
       return;
     }
     const list = aStep >= 2 ? orders.slice().sort((a, b) => a.city.localeCompare(b.city) || a.id - b.id) : orders;
-    // FLIP: record old positions
     const first = {};
     $$(".arow", stage).forEach(r => (first[r.dataset.id] = r.getBoundingClientRect().top));
     stage.innerHTML = rowsHTML(list);
@@ -569,9 +767,9 @@ td.n, th.n { text-align: right; }
   /* ---------- code with line explanations ---------- */
   const lines = [
     { src: '<span class="kw">SELECT</span> city,', why: "SELECT picks the columns you want back. Here: the city name first." },
-    { src: '       <select id="aggSel" aria-label="Choose function"><option>SUM</option><option>COUNT</option><option>AVG</option><option>MAX</option><option>MIN</option></select>(amount) <span class="kw">AS</span> total', why: "This is the aggregate function. It squashes each group into one number. AS total gives that column a name. Try the dropdown!" },
-    { src: '<span class="kw">FROM</span> orders', why: "FROM says which table to read: Ravi's orders table." },
-    { src: '<span class="kw">GROUP BY</span> city', why: "GROUP BY city puts rows with the same city together. One group per city." },
+    { src: '       <select id="aggSel" aria-label="Choose function"><option>SUM</option><option>COUNT</option><option>AVG</option><option>MAX</option><option>MIN</option></select>(amount) <span class="kw">AS</span> total', why: "The aggregate function squashes each pile into one number. AS total names that column. Try the dropdown!" },
+    { src: '<span class="kw">FROM</span> orders', why: "FROM says which table to read: Maya's orders table." },
+    { src: '<span class="kw">GROUP BY</span> city', why: "GROUP BY city puts rows with the same city together. One pile per city." },
     { src: '<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>;', why: "ORDER BY total DESC sorts the result, biggest first. DESC means descending." },
   ];
   $("#code").innerHTML = lines.map((l, i) => `<div class="cl" role="listitem" data-i="${i}"><span class="ln">${i + 1}</span><span class="src">${l.src}</span><button class="q" aria-label="Explain line ${i + 1}">?</button></div>`).join("");
@@ -584,11 +782,34 @@ td.n, th.n { text-align: right; }
   $("#aggSel").addEventListener("change", () => { $("#runNote").textContent = "Changed. Press Run to see the new result."; if (!$("#animPanel").hidden && aStep === 3) renderAnim(); });
   $("#runBtn").addEventListener("click", () => {
     const fn = currentFn();
-    const res = groupBy(fn);
     $("#result").hidden = false;
-    $("#result").innerHTML = `<table><thead><tr><th>city</th><th class="n">total</th></tr></thead><tbody>${res.map(r => `<tr><td>${r.city}</td><td class="n">${r.val}</td></tr>`).join("")}</tbody></table>`;
+    $("#result").innerHTML = tableHTML(query({ keys: ["city"], aggs: [["total", fn]], sortBy: "total" }), ["city", "total"]);
     $("#runNote").textContent = `3 rows · ${fn} ${AGG_WORD[fn]} the amounts in each city`;
   });
+
+  /* ---------- patterns ---------- */
+  const K = s => `<span class="kw">${s}</span>`, F = s => `<span class="fn">${s}</span>`, Q = s => `<span class="str">${s}</span>`;
+  const patterns = [
+    { name: "Two columns", why: "Group by city AND product: one row for every city–product pair.",
+      code: `${K("SELECT")} city, product, ${F("SUM")}(amount) ${K("AS")} total\n${K("FROM")} orders\n${K("GROUP BY")} city, product;`,
+      run: () => tableHTML(query({ keys: ["city", "product"], aggs: [["total", "SUM"]] }), ["city", "product", "total"]) },
+    { name: "Filter first", why: "WHERE removes rows before grouping. Here: only coffee sales count.",
+      code: `${K("SELECT")} city, ${F("SUM")}(amount) ${K("AS")} coffee_sales\n${K("FROM")} orders\n${K("WHERE")} product = ${Q("'Coffee'")}\n${K("GROUP BY")} city;`,
+      run: () => tableHTML(query({ keys: ["city"], aggs: [["coffee_sales", "SUM"]], where: o => o.product === "Coffee", sortBy: "coffee_sales" }), ["city", "coffee_sales"]) },
+    { name: "Many numbers at once", why: "You can use several aggregates in one query. This is a typical report.",
+      code: `${K("SELECT")} city,\n       ${F("COUNT")}(*)    ${K("AS")} orders,\n       ${F("SUM")}(amount) ${K("AS")} revenue,\n       ${F("AVG")}(amount) ${K("AS")} avg_order\n${K("FROM")} orders\n${K("GROUP BY")} city;`,
+      run: () => tableHTML(query({ keys: ["city"], aggs: [["orders", "COUNT"], ["revenue", "SUM"], ["avg_order", "AVG"]], sortBy: "revenue" }), ["city", "orders", "revenue", "avg_order"]) },
+    { name: "Filter groups", why: "HAVING removes whole groups after grouping. Here: only cities above $150.",
+      code: `${K("SELECT")} city, ${F("SUM")}(amount) ${K("AS")} total\n${K("FROM")} orders\n${K("GROUP BY")} city\n${K("HAVING")} ${F("SUM")}(amount) > 150;`,
+      run: () => tableHTML(query({ keys: ["city"], aggs: [["total", "SUM"]], having: r => r.total > 150, sortBy: "total" }), ["city", "total"]) },
+  ];
+  $("#patTabs").innerHTML = patterns.map((p, i) => `<button class="tab" role="tab" data-pat="${i}" aria-selected="${i === 0}">${p.name}</button>`).join("");
+  function setPat(i) {
+    $$("[data-pat]").forEach(t => t.setAttribute("aria-selected", String(+t.dataset.pat === i)));
+    $("#patWhy").textContent = patterns[i].why; $("#patCode").innerHTML = patterns[i].code; $("#patResult").innerHTML = patterns[i].run();
+  }
+  $("#patTabs").addEventListener("click", e => { const t = e.target.closest("[data-pat]"); t && setPat(+t.dataset.pat); });
+  setPat(0);
 
   /* ---------- quizzes ---------- */
   $$("[data-quiz]").forEach(q => {
@@ -605,15 +826,16 @@ td.n, th.n { text-align: right; }
 
   /* ---------- same idea, other tools ---------- */
   const snippets = {
-    sql: ['<span class="kw">SELECT</span> city, <span class="fn">SUM</span>(amount) <span class="kw">AS</span> total\n<span class="kw">FROM</span> orders\n<span class="kw">GROUP BY</span> city;', "Used for: reports and dashboards straight from a database."],
-    pandas: ['orders.<span class="fn">groupby</span>(<span class="kw">"city"</span>)[<span class="kw">"amount"</span>].<span class="fn">sum</span>()', "Used for: analysis in Python notebooks, and preparing data for ML models."],
-    spark: ['<span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F\n\norders.<span class="fn">groupBy</span>(<span class="kw">"city"</span>) \\\n      .<span class="fn">agg</span>(F.<span class="fn">sum</span>(<span class="kw">"amount"</span>).<span class="fn">alias</span>(<span class="kw">"total"</span>))', "Used for: the same job on millions or billions of rows, spread over many machines."],
+    sql: [`${K("SELECT")} city, ${F("SUM")}(amount) ${K("AS")} total\n${K("FROM")} orders\n${K("GROUP BY")} city;`, "Used for: reports and dashboards straight from a database."],
+    pandas: [`orders.${F("groupby")}(${Q('"city"')})[${Q('"amount"')}].${F("sum")}()`, "Used for: analysis in Python notebooks, and preparing data for ML models."],
+    spark: [`${K("from")} pyspark.sql ${K("import")} functions ${K("as")} F\n\norders.${F("groupBy")}(${Q('"city"')}) \\\n      .${F("agg")}(F.${F("sum")}(${Q('"amount"')}).${F("alias")}(${Q('"total"')}))`, "Used for: the same job on millions or billions of rows, spread over many machines."],
+    excel: [`Insert → PivotTable\n  Rows:   city\n  Values: Sum of amount`, "Used for: quick answers in a spreadsheet. A pivot table is a GROUP BY you click together."],
   };
   function setTab(k) {
-    $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === k)));
+    $$("[data-tab]").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === k)));
     $("#tabCode").innerHTML = snippets[k][0]; $("#tabNote").textContent = snippets[k][1];
   }
-  $$(".tab").forEach(t => t.addEventListener("click", () => setTab(t.dataset.tab)));
+  $$("[data-tab]").forEach(t => t.addEventListener("click", () => setTab(t.dataset.tab)));
   setTab("sql");
 
   show(location.hash.slice(1) || "home");
