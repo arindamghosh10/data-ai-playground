@@ -1,0 +1,161 @@
+---
+title: "Lookups: XLOOKUP and VLOOKUP"
+description: "Learn spreadsheet lookups from zero: bring values from one list into another with XLOOKUP and VLOOKUP, in a live spreadsheet, with the mistakes everyone makes."
+minutes: 14
+level: Beginner
+prereqs: ["sheets/formulas"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import SheetLab from "../../../components/islands/SheetLab.tsx";
+import { lookupSteps } from "../../../data/animations/sheets";
+
+<Why>data is almost always split across lists: orders in one, customers in another, prices in a third. Lookups bring them together. VLOOKUP is probably the single most famous spreadsheet skill in job interviews.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya's sales list knows the **city** of each sale, but she wants the **country**. A second list (columns F and G) has each city's country.
+
+A **lookup** says: *take this value, find it in that list, and bring back something from the same row.*
+
+<Code lang="text" code={"=XLOOKUP(B3, F2:F5, G2:G5)\n          what   where   what to bring back   → UK"} />
+
+<StepAnimation client:idle steps={lookupSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How XLOOKUP and VLOOKUP work">
+
+<OrderSteps steps={[
+  ["XLOOKUP", "=XLOOKUP(what to find, where to look, what to return, [if not found])"],
+  ["VLOOKUP", "=VLOOKUP(what to find, whole table, column number to return, FALSE)"],
+  ["FALSE", "In VLOOKUP, FALSE means exact match. Leaving it out is the classic mistake."],
+  ["#N/A", "Means \"not found\". Check spelling and extra spaces."],
+]} />
+
+**XLOOKUP** is newer and easier: it's in Excel 2021 and Microsoft 365 and in Google Sheets. **VLOOKUP** works everywhere, including older Excel, so you'll still see it in many workplaces.
+
+<Deeper summary="Go deeper: INDEX + MATCH">
+
+Before XLOOKUP, experienced users combined two functions: `=INDEX(G2:G5, MATCH(B3, F2:F5, 0))`. MATCH finds the position of London in F2:F5 (2), and INDEX returns the 2nd value of G2:G5 (UK). It does exactly what XLOOKUP does and works in every version, so you'll meet it in older spreadsheets.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: look up the country">
+
+The cities list is in **F1:G5**. Type a lookup and watch which cells it reads.
+
+<SheetLab client:visible withCities initial="=XLOOKUP(B3,F2:F5,G2:G5)" examples={["=XLOOKUP(B4,F2:F5,G2:G5)", "=VLOOKUP(B2,F2:G5,2,FALSE)", "=XLOOKUP(\"Rome\",F2:F5,G2:G5)", "=XLOOKUP(\"Rome\",F2:F5,G2:G5,\"not found\")", "=VLOOKUP(B2,F2:G5,2)"]} goal={{ value: "Japan", text: "look up the country for the sale in row 4." }} label="Lookup formula" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<DataTable columns={["You want", "Formula", "Result here"]} rows={[
+  ["Country of the sale in row 3", "=XLOOKUP(B3,F2:F5,G2:G5)", "UK"],
+  ["Same with VLOOKUP", "=VLOOKUP(B3,F2:G5,2,FALSE)", "UK"],
+  ["A friendly message if missing", "=XLOOKUP(\"Rome\",F2:F5,G2:G5,\"not found\")", "not found"],
+  ["Without a fallback", "=XLOOKUP(\"Rome\",F2:F5,G2:G5)", "#N/A"],
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. VLOOKUP without FALSE.">
+Without the 4th input, VLOOKUP does an approximate match and assumes the list is sorted. On unsorted data it can quietly return the wrong row. Always end with `FALSE` (or 0) for exact matches.
+</Mistake>
+
+<Mistake title="2. Hidden spaces and different spellings.">
+"London " (with a space) doesn't match "London". Use `=TRIM(B2)` to remove extra spaces, and keep names consistent.
+</Mistake>
+
+<Mistake title="3. VLOOKUP can only look right.">
+VLOOKUP searches the first column of the table and returns a column to its right. If the value you need is to the left, use XLOOKUP or INDEX + MATCH.
+</Mistake>
+
+<Mistake title="4. Ranges that move when copied.">
+Copy `=XLOOKUP(B2,F2:F5,G2:G5)` down and the lookup list shifts to F3:F6. Lock it: `=XLOOKUP(B2,$F$2:$F$5,$G$2:$G$5)`.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Merchandiser" title="Add prices to an order list" code={"=XLOOKUP(A2, Prices!A:A, Prices!B:B)"} />
+  <UseCase industry="HR" role="HR analyst" title="Add each employee's manager" code={"=VLOOKUP(C2, Managers!A:B, 2, FALSE)"} />
+  <UseCase industry="Finance" role="Accountant" title="Match payments to invoices" code={"=XLOOKUP(A2, Payments!B:B, Payments!D:D, \"unpaid\")"} note="The word unpaid shows for every invoice with no matching payment." />
+  <UseCase industry="Data" role="Data analyst" title="Map codes to names" code={"=XLOOKUP(B2, Codes!A:A, Codes!B:B)\nDE → Germany, FR → France"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>=XLOOKUP(&quot;Tokyo&quot;,F2:F5,G2:G5)</code> return?" options={[
+  { text: "Tokyo", why: "It returns the value from G (country), not F." },
+  { text: "Japan", correct: true, why: "It finds Tokyo in F and returns the country from the same row." },
+  { text: "#N/A", why: "Tokyo is in the list." },
+]} />
+
+<Quiz q="2. In <code>=VLOOKUP(B2,F2:G5,2,FALSE)</code>, what does the 2 mean?" options={[
+  { text: "Return the 2nd column of the table F2:G5", correct: true, why: "Column 1 is F (city), column 2 is G (country)." },
+  { text: "Look in row 2", why: "The 2 counts columns inside the table, not rows." },
+]} />
+
+<Quiz q="3. A lookup shows #N/A. What's the most likely cause?" options={[
+  { text: "The value wasn't found (typo, extra space, or truly missing)", correct: true, why: "#N/A means no match." },
+  { text: "The formula is dividing by zero", why: "That's #DIV/0!." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel / Sheets", lang: "text", code: "=XLOOKUP(B2, $F$2:$F$5, $G$2:$G$5, \"not found\")", note: "Copy down to add a country to every sale." },
+  { label: "SQL", lang: "sql", code: "SELECT o.*, c.country\nFROM orders o\nLEFT JOIN cities c ON o.city = c.city;", note: "A lookup is a LEFT JOIN that brings in one column." },
+  { label: "pandas", lang: "python", code: "orders.merge(cities[[\"city\", \"country\"]], on=\"city\", how=\"left\")", note: "merge is pandas' join." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How does VLOOKUP work?" say="Walk through the four inputs in order." check="The classic Excel interview question.">
+    `=VLOOKUP(value, table, column number, FALSE)`: it searches the first column of the table for the value, then returns the cell from the given column in the same row. FALSE means exact match.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why do many people prefer XLOOKUP (or INDEX + MATCH) to VLOOKUP?" say="Give two or three concrete reasons." check="Up-to-date practical knowledge.">
+    It can return columns to the left of the lookup column; it doesn't break when columns are inserted (VLOOKUP's column number doesn't update); it defaults to exact match; and it has a built-in "if not found" value.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Half of your VLOOKUPs return #N/A even though the values look identical. What do you check?" say="Most likely causes first." check="Debugging real-world messy data.">
+    Extra spaces (fix with TRIM), numbers stored as text in one list and as numbers in the other, different spellings or capitalization, and whether the lookup range was locked with $ before copying.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="How is a lookup related to a SQL join?" say="Map the parts." check="Connecting tools.">
+    A lookup is a LEFT JOIN that brings in one column: every row of the main list stays, and the matching value from the other list is added; no match gives #N/A, like NULL in SQL.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="a lookup" items={["Add the customer's name to each order", "Bring the price into the sales sheet", "Which invoices have no payment?"]} />
+
+</Section>
+
+<Summary title="Lookups in four lines">
+
+- A lookup finds a value in one list and returns something from the same row.
+- `XLOOKUP(what, where, return, [if not found])` is the modern way.
+- `VLOOKUP(what, table, column, FALSE)` works everywhere; never forget FALSE.
+- #N/A means "not found": check spelling, spaces and locked ranges.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["lookup", "Find a value in one list and bring back related data."],
+  ["exact match", "Only an identical value counts as found."],
+  ["#N/A", "The \"not found\" error."],
+  ["TRIM", "Removes extra spaces from text."],
+]} />

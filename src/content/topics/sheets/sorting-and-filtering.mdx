@@ -1,0 +1,149 @@
+---
+title: "Sorting & filtering"
+description: "Sort and filter spreadsheet data from zero: sort by one or more columns, filter by values and conditions, and avoid the mistake that scrambles your data."
+minutes: 10
+level: Beginner
+prereqs: ["sheets/formulas"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import TableExplorer from "../../../components/islands/TableExplorer.tsx";
+import { sortFilterSteps } from "../../../data/animations/sheets";
+
+<Why>"show me the biggest deals", "only last month's tickets", "just the UK customers": the first thing anyone does with a new spreadsheet is sort it and filter it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+- **Sorting** changes the **order** of the rows, for example biggest amount first.
+- **Filtering** **hides** the rows you don't want to see, for example everything except London. Hidden rows aren't deleted; clear the filter and they come back.
+
+<StepAnimation client:idle steps={sortFilterSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to do it">
+
+<OrderSteps steps={[
+  ["Header row", "Make sure row 1 has column names, and there are no empty rows or columns inside the data."],
+  ["Select", "Click any cell inside the data."],
+  ["Filter on", "Excel: Data → Filter. Google Sheets: Data → Create a filter. Small arrows appear in the header row."],
+  ["Sort", "Click a column's arrow → Sort A to Z, or Largest to Smallest."],
+  ["Filter", "Click a column's arrow → untick values, or choose a condition like \"greater than 100\"."],
+]} />
+
+<Deeper summary="Go deeper: sorting by two columns">
+
+Use Data → Sort (Excel: **Sort**, Google Sheets: **Sort range → Advanced**) and add levels: first by city A to Z, then by amount largest to smallest. The second level only decides the order inside each city. It's the same as SQL's `ORDER BY city, amount DESC`.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: sort and filter">
+
+Tap a column name to sort (tap again to reverse). Use the filters above the table. Try: London only, largest first.
+
+<TableExplorer client:visible />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<DataTable columns={["You want", "Do this", "Result here"]} rows={[
+  ["Biggest sales first", "Sort amount: Largest to Smallest", "#5 ($160) on top"],
+  ["One city only", "Filter city: London", "3 rows"],
+  ["Big sales only", "Filter amount: greater than or equal to 100", "2 rows (#1, #5)"],
+  ["Two conditions", "Filter product: Tea, and amount ≥ 80", "2 rows (#2, #4)"],
+  ["Alphabetical list", "Sort city: A to Z", "London rows first"],
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Sorting just one column.">
+If you select only the amount column and sort it, the amounts move but their cities don't: every row is now wrong. Always sort the whole table (click one cell and use Sort, and accept "expand the selection" if asked).
+</Mistake>
+
+<Mistake title="2. Forgetting a filter is on.">
+A filtered sheet looks complete. Then you share totals that miss half the data. Check for the filter icon on column headers, and note that `SUM` still adds hidden rows (use `SUBTOTAL` or `AGGREGATE` to total only visible rows).
+</Mistake>
+
+<Mistake title="3. Empty rows inside the data.">
+An empty row makes the spreadsheet think the table ends there, so sorting and filtering skip everything below it.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Sales" role="Account manager" title="Top 10 customers this quarter" code={"Sort revenue: Largest to Smallest\nlook at the first 10 rows"} />
+  <UseCase industry="Support" role="Team lead" title="Open urgent tickets" code={"Filter status: Open\nFilter priority: Urgent"} />
+  <UseCase industry="HR" role="Recruiter" title="Candidates in one city with a skill" code={"Filter city: Berlin\nFilter skills: contains \"SQL\""} />
+  <UseCase industry="Data" role="Data analyst" title="Spot bad values fast" code={"Sort amount: Smallest to Largest\n→ negative or zero amounts appear on top"} note="Sorting is a quick way to find errors at the edges of the data." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. You filter to London and the other rows disappear. What happened to them?" options={[
+  { text: "They were deleted", why: "Filtering only hides rows." },
+  { text: "They're hidden; clearing the filter brings them back", correct: true, why: "Filters never delete data." },
+]} />
+
+<Quiz q="2. Filter product = Tea and amount ≥ 80. How many rows are left?" options={[
+  { text: "1", why: "Orders #2 ($80) and #4 ($90) both match." },
+  { text: "2", correct: true, why: "#2 ($80) and #4 ($90). #6 is Tea but only $40." },
+  { text: "3", why: "#6 is Tea but $40, below 80." },
+]} />
+
+<Quiz q="3. Why is sorting only the amount column dangerous?" options={[
+  { text: "Amounts get separated from their cities and products", correct: true, why: "Each row must move as one piece." },
+  { text: "It deletes the other columns", why: "Nothing is deleted, but the rows get scrambled, which is worse." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel / Sheets", lang: "text", code: "Data → Filter (Excel)\nData → Create a filter (Sheets)\nthen use the arrows in the header row", note: "Both also have a FILTER() and SORT() function that write the result to new cells." },
+  { label: "SQL", lang: "sql", code: "SELECT *\nFROM orders\nWHERE city = 'London'\nORDER BY amount DESC;", note: "WHERE is the filter; ORDER BY is the sort." },
+  { label: "pandas", lang: "python", code: "orders[orders[\"city\"] == \"London\"].sort_values(\"amount\", ascending=False)", note: "Filter with a condition in brackets, then sort_values." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between sorting and filtering?" say="One sentence each." check="Basic spreadsheet literacy.">
+    Sorting changes the order of rows. Filtering hides rows that don't match a condition, without deleting them.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Medium" q="A colleague's total for London looks too high after filtering to London. What might be wrong?" say="Name the function behavior." check="Knowing SUM ignores filters.">
+    SUM adds hidden rows too, so the total still includes every city. Use `=SUBTOTAL(9, D2:D9)`, which only adds visible rows, or `=SUMIF(B2:B9, "London", D2:D9)`, which doesn't depend on the filter at all.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="You get a 50,000-row export and need the 20 largest refunds from last month. Walk me through it." say="List the steps in order." check="Practical workflow.">
+    Turn on filters, filter the type column to refunds and the date column to last month, then sort the amount column largest to smallest and take the first 20 rows. If this is a repeated task, write it as a query or a script instead.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Sorting & filtering in four lines">
+
+- Sort changes row order; filter hides rows. Neither deletes data.
+- Always sort the whole table, never one column alone.
+- Sort by several columns with levels: the second only breaks ties.
+- SUM still counts hidden rows; SUBTOTAL counts only what's visible.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["sort", "Put rows in order by one or more columns."],
+  ["filter", "Hide rows that don't match a condition."],
+  ["ascending / descending", "Smallest to largest / largest to smallest."],
+  ["SUBTOTAL", "A function that can ignore hidden rows."],
+]} />

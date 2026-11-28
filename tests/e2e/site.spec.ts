@@ -204,3 +204,83 @@ test("types: sorting game gives feedback and a score", async ({ page }) => {
   await items.nth(5).getByRole("button", { name: "Category" }).click();
   await expect(items.nth(5)).toHaveClass(/ok/);
 });
+
+for (const slug of ["formulas", "sorting-and-filtering", "pivot-tables", "lookups", "charts-in-sheets"]) {
+  test(`spreadsheet topic "${slug}" loads and its animation runs`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`/topics/sheets/${slug}/`);
+    await noSideScroll(page);
+    const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+    await island.scrollIntoViewIfNeeded();
+    await expect(island).not.toHaveAttribute("ssr", "");
+    await island.getByRole("button", { name: /Explain with animation/ }).click();
+    const next = island.getByRole("button", { name: "Next →" });
+    while (await next.isVisible()) await next.click();
+    await expect(island.getByRole("button", { name: "↺ Replay" })).toBeVisible();
+    await ready(page, "#code");
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("formulas: typing a formula evaluates it and solves the challenge", async ({ page }) => {
+  await page.goto("/topics/sheets/formulas/");
+  await ready(page, "#code");
+  const input = page.getByLabel("Formula for Maya's spreadsheet");
+  await expect(page.locator(".sl-value")).toHaveText("670");
+  await input.fill('=SUMIF(B2:B9,"London",D2:D9)');
+  await expect(page.locator(".sl-value")).toHaveText("290");
+  await expect(page.locator(".sl-goal")).toContainText("Challenge solved");
+  await expect(page.locator(".sl-grid td.sl-ref")).toHaveCount(16);
+  await input.fill("=SUMM(D2:D9)");
+  await expect(page.locator(".sl-value")).toHaveText("#NAME?");
+  await expect(page.locator(".sl-why")).toContainText("no function called SUMM");
+});
+
+test("lookups: XLOOKUP finds countries and explains #N/A", async ({ page }) => {
+  await page.goto("/topics/sheets/lookups/");
+  await ready(page, "#code");
+  await expect(page.locator(".sl-value")).toHaveText("UK");
+  await page.getByRole("button", { name: '=XLOOKUP("Rome",F2:F5,G2:G5)', exact: true }).click();
+  await expect(page.locator(".sl-value")).toHaveText("#N/A");
+  await page.getByLabel("Lookup formula").fill("=XLOOKUP(B4,F2:F5,G2:G5)");
+  await expect(page.locator(".sl-goal")).toContainText("Challenge solved");
+});
+
+test("sorting & filtering: filters and sorting work", async ({ page }) => {
+  await page.goto("/topics/sheets/sorting-and-filtering/");
+  await ready(page, "#code");
+  await page.getByLabel("City").selectOption("London");
+  await expect(page.locator(".te-status")).toContainText("Showing 3 of 8");
+  await page.getByRole("button", { name: /amount/ }).click();
+  await page.getByRole("button", { name: /amount/ }).click();
+  await expect(page.locator("#code tbody tr").first()).toContainText("160");
+  await page.getByRole("button", { name: "Clear all" }).click();
+  await page.getByLabel("Product").selectOption("Tea");
+  await page.getByLabel("Amount at least").fill("80");
+  await expect(page.locator(".te-status")).toContainText("Showing 2 of 8");
+});
+
+test("pivot tables: choosing columns builds the cross table", async ({ page }) => {
+  await page.goto("/topics/sheets/pivot-tables/");
+  await ready(page, "#code");
+  await page.getByLabel("Columns").selectOption("product");
+  const london = page.locator("#code tbody tr", { hasText: "London" });
+  await expect(london).toContainText("$210");
+  await page.getByLabel("Values").selectOption("Count");
+  await expect(page.locator("#code tbody tr", { hasText: "Grand total" })).toContainText("8");
+});
+
+test("charts: verdicts and the misleading axis", async ({ page }) => {
+  await page.goto("/topics/sheets/charts-in-sheets/");
+  await ready(page, "#code");
+  await expect(page.locator(".cp-verdict").first()).toContainText("Best fit");
+  await page.getByRole("button", { name: "Line chart" }).click();
+  await expect(page.locator(".cp-verdict").first()).toContainText("Misleading");
+  await page.getByRole("button", { name: "Bar chart" }).click();
+  await page.getByLabel("Start the axis at 0").uncheck();
+  await expect(page.locator(".cp-verdict.cp-bad")).toContainText("$270");
+  await page.getByRole("button", { name: "Show as table" }).click();
+  await expect(page.locator("#code .isl-result")).toContainText("$290");
+});

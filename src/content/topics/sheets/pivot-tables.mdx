@@ -1,0 +1,151 @@
+---
+title: "Pivot tables: summarize data in seconds"
+description: "Learn pivot tables from zero: rows, columns and values, sums, counts and averages, built live on real data. Works in Excel and Google Sheets."
+minutes: 12
+level: Beginner
+prereqs: ["sheets/formulas", "sheets/sorting-and-filtering"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import PivotBuilder from "../../../components/islands/PivotBuilder.tsx";
+import { pivotSteps } from "../../../data/animations/sheets";
+
+<Why>a pivot table turns thousands of rows into a clear summary in a few clicks, with no formulas. Analysts use them every day, and "can you build a pivot table?" is one of the most common Excel interview questions.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya has a list of sales. She wants a small summary: **total sales for each city, split by product.** A pivot table builds it for her. You choose:
+
+- **Rows:** what goes down the side (city).
+- **Columns:** what goes across the top (product). Optional.
+- **Values:** what to calculate in each cell (sum of amount).
+
+<StepAnimation client:idle steps={pivotSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to make one">
+
+<OrderSteps steps={[
+  ["Select", "Click any cell in your data (with a header row)."],
+  ["Insert", "Excel: Insert → PivotTable. Google Sheets: Insert → Pivot table."],
+  ["Rows", "Drag (or add) city into Rows."],
+  ["Values", "Add amount into Values. It sums by default."],
+  ["Columns", "Optionally add product into Columns."],
+]} />
+
+Change "Sum" to "Count" or "Average" in the Values settings to answer different questions with the same table.
+
+<Deeper summary="Go deeper: why is it called a pivot table?">
+
+You can "pivot" (turn) the summary just by moving fields around: swap city and product between Rows and Columns and the same numbers are shown from another angle. Nothing in the original data changes.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: build a pivot table">
+
+Choose what goes in Rows, Columns and Values. Try: Rows = city, Columns = product, Values = Sum.
+
+<PivotBuilder client:visible />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<DataTable columns={["Question", "Rows", "Columns", "Values", "Answer here"]} rows={[
+  ["Sales per city", "city", "", "Sum of amount", "London $290"],
+  ["Orders per product", "product", "", "Count", "Coffee 5, Tea 3"],
+  ["Average order per product", "product", "", "Average", "Coffee $92, Tea $70"],
+  ["City × product", "city", "product", "Sum of amount", "London coffee $210"],
+]} />
+
+A pivot table is the click-together version of SQL's `GROUP BY`.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Forgetting to refresh.">
+A pivot table doesn't update by itself when the source data changes. In Excel, right-click → Refresh. (Google Sheets pivot tables update automatically.)
+</Mistake>
+
+<Mistake title="2. Numbers stored as text.">
+If amounts were imported as text, the pivot table counts them instead of adding them up. Fix the column type first.
+</Mistake>
+
+<Mistake title="3. New rows outside the source range.">
+If the pivot table reads A1:D9 and you add data in row 10, it's ignored. Turn your data into a Table first (Excel: Ctrl+T) so the range grows automatically.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Sales" role="Sales analyst" title="Revenue by region and quarter" code={"Rows: region\nColumns: quarter\nValues: Sum of revenue"} />
+  <UseCase industry="HR" role="People analyst" title="Headcount by department and level" code={"Rows: department\nColumns: level\nValues: Count of employee_id"} />
+  <UseCase industry="Marketing" role="Marketing analyst" title="Cost per channel per month" code={"Rows: channel\nColumns: month\nValues: Sum of spend"} />
+  <UseCase industry="Data" role="Data analyst" title="Check a new dataset" code={"Rows: category\nValues: Count\n→ spot typos like \"Londn\""} note="A count pivot quickly shows misspelled categories." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Rows = product, Values = Count. What does the Coffee row show?" options={[
+  { text: "5", correct: true, why: "There are 5 coffee orders." },
+  { text: "460", why: "That's the Sum of amount, not the Count." },
+  { text: "92", why: "That's the Average." },
+]} />
+
+<Quiz q="2. Rows = city, Columns = product, Values = Sum. What's in the New York / Tea cell?" options={[
+  { text: "$90", correct: true, why: "New York sold one tea, for $90." },
+  { text: "$280", why: "That's New York's grand total." },
+  { text: "$210", why: "That's the total for all tea." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel / Sheets", lang: "text", code: "Insert → PivotTable\nRows: city · Columns: product · Values: Sum of amount", note: "No formulas needed." },
+  { label: "SQL", lang: "sql", code: "SELECT city, product, SUM(amount)\nFROM orders\nGROUP BY city, product;", note: "SQL returns it as long rows; the pivot spreads products across columns." },
+  { label: "pandas", lang: "python", code: "orders.pivot_table(index=\"city\", columns=\"product\",\n                   values=\"amount\", aggfunc=\"sum\")", note: "pandas even names it pivot_table." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is a pivot table and when would you use one?" say="Definition, then a business example." check="Core Excel skill for analyst roles.">
+    A tool that summarizes a table by grouping rows and calculating totals, counts or averages for each group, with no formulas. I'd use it to answer "sales by region and month" from a large list of transactions.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your pivot table's totals don't match the raw data's total. What do you check?" say="List the likely causes, most likely first." check="Debugging habits.">
+    Whether it was refreshed after the data changed; whether the source range includes all rows; whether some numbers are stored as text; and whether a filter on the pivot table is hiding some items.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="How does a pivot table relate to SQL?" say="Map each part to SQL." check="Connecting tools, a sign of real understanding.">
+    Rows (and columns) are the GROUP BY columns, Values are the aggregate (SUM, COUNT, AVG), and pivot filters work like WHERE. The only difference is the layout: a pivot spreads one grouping across the columns.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Pivot tables in four lines">
+
+- A pivot table summarizes a table: Rows, optional Columns, and Values.
+- Values can be Sum, Count or Average (and more).
+- It's the spreadsheet version of GROUP BY.
+- Refresh after the data changes, and keep numbers stored as numbers.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["pivot table", "A summary built by grouping rows and calculating values."],
+  ["Rows / Columns", "The fields that go down the side / across the top."],
+  ["Values", "What's calculated in each cell."],
+  ["refresh", "Update the pivot table after the data changes."],
+]} />

@@ -1,0 +1,172 @@
+---
+title: "Formulas: make the spreadsheet do the math"
+description: "Learn spreadsheet formulas from zero: cell addresses, ranges, SUM, AVERAGE, COUNTIF, SUMIF and IF, in a live spreadsheet you can type into. Works for Excel and Google Sheets."
+minutes: 15
+level: Beginner
+prereqs: ["basics/rows-columns-and-tables", "basics/averages-and-the-median"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import SheetLab from "../../../components/islands/SheetLab.tsx";
+import { formulaSteps } from "../../../data/animations/sheets";
+
+<Why>spreadsheets are the most-used data tool in the world. Almost every analyst job lists Excel or Google Sheets, and formulas are the first thing you'll be asked to use.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A spreadsheet is a table where every cell has an **address**: its column letter and row number. Maya's first sale amount is in cell **D2**.
+
+A **formula** is a small calculation you type into a cell. It always starts with **=**. Instead of typing numbers, you point at cells:
+
+<Code lang="text" code={"=SUM(D2:D9)      adds every amount from D2 down to D9 → 670"} />
+
+The magic: the formula stays in the cell. Change one amount and the total updates by itself.
+
+<StepAnimation client:idle steps={formulaSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How a formula is built">
+
+<OrderSteps steps={[
+  ["=", "Every formula starts with an equals sign. Without it, you just typed text."],
+  ["D2", "A cell address: column D, row 2."],
+  ["D2:D9", "A range: every cell from D2 to D9. The colon means \"to\"."],
+  ["SUM( )", "A function: a ready-made calculation. Its inputs go in brackets."],
+  ["\"London\"", "Text inside a formula goes in double quotes."],
+]} />
+
+The functions you'll use most: `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT` (counts numbers), `COUNTA` (counts anything that isn't empty), `COUNTIF`, `SUMIF` and `IF`.
+
+<Deeper summary="Go deeper: relative and absolute references ($)">
+
+When you copy `=D2*0.1` down one row, it becomes `=D3*0.1`: the address moves with the formula. That's a **relative** reference, and it's usually what you want.
+
+Sometimes one cell must stay fixed, like a tax rate in H1. Write it as `$H$1` and it won't move when copied: `=D2*$H$1` becomes `=D3*$H$1`. That's an **absolute** reference. On most keyboards, pressing F4 while editing a reference adds the `$` signs for you.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: type a formula">
+
+This is a real (small) spreadsheet engine. Type a formula and the cells it reads light up. Try the examples, then the challenge.
+
+<SheetLab client:visible initial="=SUM(D2:D9)" examples={["=AVERAGE(D2:D9)", "=MAX(D2:D9)", "=COUNTIF(B2:B9,\"London\")", "=SUMIF(C2:C9,\"Tea\",D2:D9)", "=IF(D2>100,\"big\",\"small\")"]} goal={{ value: "290", text: "work out London's total sales with one formula. (Hint: SUMIF.)" }} label="Formula for Maya's spreadsheet" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<DataTable columns={["You want", "Formula", "Result here"]} rows={[
+  ["Total of a column", "=SUM(D2:D9)", "670"],
+  ["Average order", "=AVERAGE(D2:D9)", "83.75"],
+  ["How many London orders", "=COUNTIF(B2:B9,\"London\")", "3"],
+  ["Orders over $100", "=COUNTIF(D2:D9,\">100\")", "2"],
+  ["Total coffee sales", "=SUMIF(C2:C9,\"Coffee\",D2:D9)", "460"],
+  ["Label each order", "=IF(D2>100,\"big\",\"small\")", "big"],
+  ["Round to whole dollars", "=ROUND(AVERAGE(D2:D9),0)", "84"],
+]} />
+
+`COUNTIF` and `SUMIF` are the spreadsheet version of SQL's `GROUP BY` with a `WHERE`: count or add up only the rows that match.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Forgetting the = sign.">
+`SUM(D2:D9)` without `=` is just text sitting in a cell. The spreadsheet shows it exactly as typed.
+</Mistake>
+
+<Mistake title="2. Text without quotes.">
+`=COUNTIF(B2:B9,London)` gives **#NAME?** because the spreadsheet looks for something called London. Write `"London"`.
+</Mistake>
+
+<Mistake title="3. Typing numbers instead of pointing at cells.">
+`=120+80+60+…` gives the right answer today, but won't update when the data changes. Point at cells: `=SUM(D2:D9)`.
+</Mistake>
+
+<Mistake title="4. Reading error codes as a disaster.">
+Errors tell you what's wrong. **#NAME?**: a misspelled function or text without quotes. **#VALUE!**: math on text. **#DIV/0!**: dividing by zero or an empty cell. **#N/A**: a lookup didn't find anything.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Finance" role="Financial analyst" title="Monthly budget vs actual" code={"=SUM(C2:C40)-SUM(B2:B40)"} note="Spending minus budget, updated as invoices come in." />
+  <UseCase industry="Retail" role="Store manager" title="Low-stock warning" code={"=IF(C2<10,\"Reorder\",\"OK\")"} />
+  <UseCase industry="Sales" role="Sales operations" title="Revenue per sales rep" code={"=SUMIF(A2:A500,\"Aiko\",E2:E500)"} />
+  <UseCase industry="Data science" role="Data analyst" title="Quick check before deeper analysis" code={"=COUNTA(A:A)-1   rows of data\n=COUNTBLANK(D2:D500)   missing values"} note="Spreadsheets are often the fastest first look at a new file." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>D2:D9</code> mean?" options={[
+  { text: "Cells D2 and D9 only", why: "The colon means \"to\": every cell in between is included." },
+  { text: "Every cell from D2 to D9", correct: true, why: "That's 8 cells: D2, D3, … D9." },
+]} />
+
+<Quiz q="2. Which formula counts Maya's Tea orders?" options={[
+  { text: "<code>=COUNT(C2:C9)</code>", why: "COUNT only counts numbers. Column C holds text, so this gives 0." },
+  { text: "<code>=COUNTIF(C2:C9,\"Tea\")</code>", correct: true, why: "Counts the cells in C2:C9 equal to Tea: 3." },
+  { text: "<code>=SUM(C2:C9=\"Tea\")</code>", why: "Use COUNTIF for counting matches." },
+]} />
+
+<Quiz q="3. You copy <code>=D2*$H$1</code> from E2 down to E3. What's in E3?" options={[
+  { text: "<code>=D3*$H$2</code>", why: "The $ signs lock H1 in place." },
+  { text: "<code>=D3*$H$1</code>", correct: true, why: "D2 is relative so it moves; $H$1 is absolute so it stays." },
+  { text: "<code>=D2*$H$1</code>", why: "D2 has no $, so it moves down with the formula." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel / Sheets", lang: "text", code: "=SUMIF(B2:B9,\"London\",D2:D9)", note: "The same formula works in both Excel and Google Sheets." },
+  { label: "SQL", lang: "sql", code: "SELECT SUM(amount)\nFROM orders\nWHERE city = 'London';", note: "SUMIF is a SUM with a WHERE." },
+  { label: "pandas", lang: "python", code: "orders.loc[orders[\"city\"] == \"London\", \"amount\"].sum()", note: "Filter the rows, then sum the column." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between COUNT and COUNTA?" say="One line each, then an example." check="Precise knowledge of everyday functions.">
+    COUNT counts cells that contain numbers. COUNTA counts every non-empty cell, including text. On a column of city names, COUNT gives 0 and COUNTA gives the number of names.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between a relative and an absolute reference?" say="Use the copy-down example." check="Whether you can build sheets that copy correctly.">
+    A relative reference (`D2`) shifts when the formula is copied: down one row, it becomes D3. An absolute reference (`$H$1`) stays fixed. Use absolute for things like a tax rate stored in one cell.
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Medium" q="Write a formula for total coffee sales in London." say="Name the function and why, then write it." check="Knowing SUMIFS for more than one condition.">
+    `=SUMIFS(D2:D9, B2:B9, "London", C2:C9, "Coffee")` gives 210. SUMIFS takes the range to add first, then pairs of (range, condition). SUMIF handles only one condition.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Easy" q="Why does <code>=AVERAGE(D2:D9)/COUNT(B2:B9)</code> show #DIV/0!?" say="Explain what COUNT returns on text." check="Debugging with error codes.">
+    Column B holds text, so COUNT(B2:B9) is 0, and dividing by zero gives #DIV/0!. Also, AVERAGE has already divided by the count, so no second division is needed.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="formulas" items={["Total sales for one region", "How many orders were over $100?", "Flag rows that need attention", "Average deal size for each rep"]} />
+
+</Section>
+
+<Summary title="Formulas in four lines">
+
+- A formula starts with `=` and points at cells, so results update by themselves.
+- `D2:D9` is a range: every cell from D2 to D9.
+- `SUM`, `AVERAGE`, `COUNTIF`, `SUMIF` and `IF` cover most everyday work.
+- `$` locks a reference when you copy a formula.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["cell address", "Column letter + row number, like D2."],
+  ["range", "A block of cells, like D2:D9."],
+  ["function", "A ready-made calculation, like SUM."],
+  ["absolute reference", "A reference with $ that doesn't move when copied."],
+]} />

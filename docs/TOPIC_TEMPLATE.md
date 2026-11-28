@@ -46,6 +46,13 @@ Keep the same 12 parts, but part 5 becomes **Try it** with a hands-on tool inste
 | `<DiceLab>` | Coin and dice experiments: probability, law of large numbers |
 | `<Classify>` | Sorting game: types of data, good vs vague questions, "is it…?" |
 | `<SqlPlayground>` | A read-only peek, e.g. `SELECT * FROM orders` |
+| `<SheetLab>` | A mini spreadsheet: type real formulas (SUM, COUNTIF, SUMIF, IF, XLOOKUP, VLOOKUP…) |
+| `<TableExplorer>` | Sort and filter a table |
+| `<PivotBuilder>` | Build a pivot table |
+| `<ChartPicker>` | Pick bar / line / pie for a question, with an honest-axis demo |
+
+Charts follow the dataviz rules: one axis, bars from zero, thin marks, a table view, and colors from
+`--chart-1` / `--chart-2` (checked with the palette validator in light and dark).
 
 Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbers used in lessons live in
 `src/data/` and are checked in `tests/unit/*-facts.test.ts`.

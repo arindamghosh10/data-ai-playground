@@ -1,0 +1,158 @@
+---
+title: "Charts in spreadsheets"
+description: "Pick the right chart for the question: bar, line or pie, built live from real data. Learn the rules that keep charts honest, from zero."
+minutes: 12
+level: Beginner
+prereqs: ["sheets/pivot-tables"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import ChartPicker from "../../../components/islands/ChartPicker.tsx";
+import { chartSteps } from "../../../data/animations/sheets";
+
+<Why>a good chart answers a question in one glance; a bad one hides the answer or misleads. Choosing the right chart is a skill every analyst, manager and data scientist uses weekly.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A chart turns numbers into shapes, so the eye can compare them instantly. **Start from the question, not the chart.** The question decides the chart:
+
+<DataTable columns={["The question is about…", "Use", "Example"]} rows={[
+  ["Comparing amounts between groups", "Bar chart", "Sales per city"],
+  ["Change over time", "Line chart", "Cups sold each day"],
+  ["Parts of one whole (2–3 parts)", "Pie chart (or a bar)", "Coffee vs tea share"],
+]} />
+
+<StepAnimation client:idle steps={chartSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to make a chart">
+
+<OrderSteps steps={[
+  ["Summarize", "Charts need a small, summarized table (often a pivot table), not thousands of raw rows."],
+  ["Select", "Select the summary, including its header row."],
+  ["Insert", "Excel: Insert → Chart. Google Sheets: Insert → Chart. Pick the type."],
+  ["Title", "Write a title that says what the chart shows, or even its answer: \"Tokyo sells far less than London and New York\"."],
+  ["Clean up", "Remove what doesn't help: 3D effects, heavy gridlines, a legend for a single series."],
+]} />
+
+<Deeper summary="Go deeper: why bars should start at zero">
+
+The length of a bar is what your eye compares. If the axis starts at 270 instead of 0, a $290 bar looks twice as long as a $280 bar, even though the difference is only $10. Bar charts must start at zero. Line charts can zoom in, because they show change rather than size, but say so clearly.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: pick the chart">
+
+Choose a question, then try each chart type. You'll see the chart and whether it fits. On the bar chart, untick "Start the axis at 0" to see how a chart can mislead.
+
+<ChartPicker client:visible axisToggle />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<DataTable columns={["Situation", "Best chart", "Tip"]} rows={[
+  ["Compare many categories", "Horizontal bar", "Sort longest first; long names fit on the side"],
+  ["A trend over months", "Line", "Time always goes left to right"],
+  ["Two numbers that go together", "Scatter plot", "e.g. ad spend vs sales"],
+  ["How values are spread", "Histogram", "e.g. how many orders of each size"],
+  ["One headline number", "No chart: show the number", "Big, with a comparison: \"$670, up 12%\""],
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Bars that don't start at zero.">
+It exaggerates differences. Try it in the chart above: London suddenly looks far ahead of New York.
+</Mistake>
+
+<Mistake title="2. Pie charts with many slices.">
+More than 3 or 4 similar slices are impossible to compare by eye. Use a sorted bar chart instead.
+</Mistake>
+
+<Mistake title="3. Two different y-axes on one chart.">
+Putting revenue and customers on one chart with two scales lets you make any two lines look related. Use two charts side by side instead.
+</Mistake>
+
+<Mistake title="4. Decoration.">
+3D effects, shadows and rainbow colors make charts harder to read. One color is enough when there's only one series.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Weekly sales dashboard" code={"line: revenue per week\nbar:  revenue per region"} />
+  <UseCase industry="Product" role="Product manager" title="Did the launch move the numbers?" code={"line: daily active users,\nwith the launch date marked"} />
+  <UseCase industry="Finance" role="Analyst" title="Where does the money go?" code={"sorted bar: spend by category"} note="A sorted bar beats a pie when there are many categories." />
+  <UseCase industry="Machine learning" role="Data scientist" title="Is the model improving?" code={"line: error per training round"} note="Training curves are line charts you'll read constantly." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which chart for &quot;monthly sign-ups over the last two years&quot;?" options={[
+  { text: "Pie", why: "24 slices with no time order would be unreadable." },
+  { text: "Line", correct: true, why: "Change over time is a line chart's job." },
+  { text: "Bar sorted biggest first", why: "Sorting would destroy the time order." },
+]} />
+
+<Quiz q="2. A bar chart's axis starts at $270. London ($290) looks twice as tall as New York ($280). What's wrong?" options={[
+  { text: "Nothing, it's zoomed in to show detail", why: "Bar lengths must be proportional to the values." },
+  { text: "Bars must start at zero, or the lengths lie", correct: true, why: "The real difference is only $10." },
+]} />
+
+<Quiz q="3. You want to show one number: this month's revenue. Best choice?" options={[
+  { text: "A pie chart with one slice", why: "A single number needs no chart." },
+  { text: "The number itself, large, with a comparison like \"up 12% vs last month\"", correct: true, why: "Sometimes the best chart is no chart." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel / Sheets", lang: "text", code: "Select the summary → Insert → Chart\nChart editor → Setup / Customize", note: "Recommended Charts (Excel) suggests a type, but check it against your question." },
+  { label: "Python", lang: "python", code: "import matplotlib.pyplot as plt\nplt.bar([\"London\", \"New York\", \"Tokyo\"], [290, 280, 100])\nplt.show()", note: "You'll learn matplotlib and Plotly in the Charts track." },
+  { label: "BI tools", lang: "text", code: "Power BI · Tableau · Looker Studio\ndrag fields onto a chart", note: "Dashboards in companies are built with these, using the same rules." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="When would you use a line chart instead of a bar chart?" say="Tie each to the kind of question." check="Basic chart literacy.">
+    A line chart for change over time (a trend), a bar chart for comparing amounts between separate categories.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A manager's slide shows a bar chart starting at 95% to make a 2-point improvement look huge. What do you do?" say="Be tactful, then suggest a fix." check="Honesty and communication.">
+    Point out that bars starting above zero exaggerate the change, and suggest either a bar chart from zero, or a line chart that's clearly labeled as zoomed in, with the actual change written in the title ("Satisfaction up from 95% to 97%").
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Why do many data experts dislike pie charts?" say="Explain how people read angles vs lengths." check="Understanding perception, not just rules.">
+    People compare lengths much more accurately than angles or areas, so similar slices are hard to tell apart. Pies are fine for 2 or 3 parts of a whole; for more, a sorted bar chart is clearer.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Charts in four lines">
+
+- Start from the question: compare → bar, time → line, share of a whole (2–3 parts) → pie.
+- Bars start at zero. Time goes left to right.
+- Fewer, clearer marks beat decoration; one series needs one color.
+- Sometimes the best chart is just the number.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["bar chart", "Compares amounts between categories with bar lengths."],
+  ["line chart", "Shows change over time."],
+  ["axis", "The scale along the side or bottom of a chart."],
+  ["series", "One set of values plotted together."],
+]} />
