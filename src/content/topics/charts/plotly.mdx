@@ -1,0 +1,147 @@
+---
+title: "Plotly: interactive charts"
+description: "Learn Plotly Express from zero: interactive charts with hover details, legends you can click, and charts you can share as web pages. With an interactive chart to explore."
+minutes: 11
+level: Beginner
+prereqs: ["charts/seaborn"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import { InteractiveChart } from "../../../components/islands/ChartWidgets.tsx";
+import { CH } from "../../../data/charts";
+import { plotlySteps } from "../../../data/animations/charts";
+export const t = CH.plotly;
+
+<Why>dashboards, web apps and shared analyses are interactive: readers hover for exact values, zoom in, and switch series on and off. Plotly is the most popular Python library for that, and it powers Dash, a common way to build data apps.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A Plotly chart isn't a picture; it's a small **web page**. Readers can hover to see exact values, zoom, and click the legend to hide a series. **Plotly Express** (`px`) makes one in a single line from a DataFrame.
+
+<StepAnimation client:idle steps={plotlySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How Plotly Express works">
+
+<OrderSteps steps={[
+  ["import plotly.express as px", "The quick interface; one function per chart type."],
+  ["px.line / bar / scatter / box", "Pass a DataFrame and column names, like seaborn."],
+  ["color= / hover_data=", "Split by color; add extra columns to the hover tooltip."],
+  ["fig.update_layout(…)", "Titles, axis labels, template (style) for the whole chart."],
+  ["fig.show() / write_html()", "Display in a notebook, or save a shareable web page."],
+]} />
+
+<Deeper summary="Go deeper: why this page doesn't run Plotly live">
+
+Plotly needs a lot of code in the browser on top of Python itself, so this page doesn't run it live. Instead, the chart below is built into the page and behaves the way a Plotly chart does. To run the code yourself, use Jupyter, Google Colab or VS Code, where `fig.show()` displays the interactive chart directly. The code on this page was run with Plotly 7.1 to check its output.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+It prints: <code>{t.main.output}</code>
+
+**Try the interactive version** of this chart:
+
+<InteractiveChart client:visible />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Interactivity instead of a clear message.">
+Hover and zoom help people explore, but a chart for a decision still needs a clear title and one obvious takeaway. Don't make readers hunt.
+</Mistake>
+
+<Mistake title="2. Interactive charts in PDFs and slides.">
+Interactivity only works on the web. For a PDF or slide, export a static image (or use matplotlib).
+</Mistake>
+
+<Mistake title="3. Huge HTML files.">
+`write_html` embeds the whole Plotly library by default (several MB). Use `include_plotlyjs="cdn"` for a small file that loads it from the web.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Shareable interactive report" code={"fig.write_html(\"q4_sales.html\", include_plotlyjs=\"cdn\")"} />
+  <UseCase industry="Tech" role="Data scientist" title="Data apps with Dash or Streamlit" code={"st.plotly_chart(fig)   # in a Streamlit app"} note="Streamlit and Dash turn Python scripts into web apps with Plotly charts." />
+  <UseCase industry="Finance" role="Analyst" title="Zoomable price history" code={"px.line(prices, x=\"date\", y=\"close\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What can a reader do with a Plotly chart that a PNG can't offer?" options={[
+  { text: "Hover for exact values, zoom, hide series", correct: true, why: "It's a small web page, not a picture." },
+  { text: "Print it in higher quality", why: "For print, a static image is better." },
+]} />
+
+<Quiz q="2. How many traces (lines) does the main example create?" options={[
+  { text: "2", correct: true, why: "One per city: London and Tokyo." },
+  { text: "14", why: "14 rows, but color=\"city\" groups them into 2 lines." },
+]} />
+
+<Quiz q="3. How do you share an interactive chart with someone who doesn't use Python?" options={[
+  { text: "fig.write_html(…) and send the file", correct: true, why: "It opens in any browser." },
+  { text: "Send them the Python code", why: "They'd need Python and Plotly installed." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Plotly", lang: "python", code: "px.line(df, x=\"day\", y=\"cups\", color=\"city\")", note: "Interactive by default." },
+  { label: "seaborn", lang: "python", code: "sns.lineplot(df, x=\"day\", y=\"cups\", hue=\"city\")", note: "The same chart, as a static image." },
+  { label: "BI tools", lang: "text", code: "Power BI / Tableau: drag fields onto a chart", note: "Interactive charts without code." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="When would you choose an interactive chart over a static one?" say="Audience and medium." check="Matching tools to purpose.">
+    Interactive when readers will explore on the web: dashboards, data apps, exploratory analysis shared as HTML. Static for reports, slides, PDFs and print, where a single clear message matters most.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between Plotly Express and plotly.graph_objects?" say="Quick vs detailed." check="Knowing the library.">
+    Plotly Express builds a complete figure from a DataFrame in one call. graph_objects is the lower-level API for building figures trace by trace, with full control. Express returns graph_objects figures, so you can start with px and fine-tune with update_layout or update_traces.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Leaders want a weekly sales view they can filter by region. What would you build?" say="Dashboard options, from quickest to most custom." check="Practical delivery judgment.">
+    A BI dashboard (Power BI, Tableau, Looker Studio) if the company has one, connected to the warehouse and refreshed on a schedule. If it must be custom or Python-based, a Streamlit or Dash app with Plotly charts and a region filter. Either way: a few KPIs, one trend chart, and agreed definitions.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Plotly in four lines">
+
+- Plotly charts are interactive web pages: hover, zoom, toggle series.
+- Plotly Express makes one in a line from a DataFrame (`px.line`, `px.bar`…).
+- `update_layout` styles it; `write_html` shares it; `fig.show()` shows it in notebooks.
+- Use static charts for print and slides, interactive ones for the web.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["interactive chart", "A chart readers can hover, zoom and filter."],
+  ["trace", "One series in a Plotly figure."],
+  ["Plotly Express", "Plotly's one-line chart functions."],
+  ["Dash / Streamlit", "Python tools for building data web apps."],
+]} />

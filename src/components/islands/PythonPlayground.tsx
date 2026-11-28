@@ -13,7 +13,10 @@ interface Props {
 }
 
 /** An editable Python box that runs real Python 3 (Pyodide) in the browser, in a background worker. */
-const packagesLabel = (code: string) => (/^\s*(import|from)\s+pandas\b/m.test(code) ? "pandas" : "a package this code needs");
+const packagesLabel = (code: string) => {
+  const has = (m: string) => new RegExp(`^\\s*(import|from)\\s+${m}\\b`, "m").test(code);
+  return has("seaborn") ? "seaborn" : has("matplotlib") ? "matplotlib" : has("pandas") ? "pandas" : "a package this code needs";
+};
 
 export default function PythonPlayground({ initial, hint, label = "Python editor", goal }: Props) {
   const [code, setCode] = useState(initial.trim());
@@ -26,15 +29,17 @@ export default function PythonPlayground({ initial, hint, label = "Python editor
   const [showHint, setShowHint] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
   const [raw, setRaw] = useState("");
+  const [images, setImages] = useState<string[]>([]);
 
   async function run() {
     setStatus(isPythonReady() ? "running" : "starting");
     setDownloading(missingPackages(code));
-    setErr(null); setTimedOut(false); setRaw(""); setLoadError(null);
+    setErr(null); setTimedOut(false); setRaw(""); setLoadError(null); setImages([]);
     const r = await runPython(code);
     setDownloading([]);
     if (r.loadError) { setOut(null); setLoadError(r.loadError); setStatus("idle"); return; }
     setOut(r.stdout);
+    setImages(r.images ?? []);
     setTimedOut(!!r.timedOut);
     if (r.error) { setErr(explainPythonError(r.error)); setRaw(r.error); }
     setStatus("idle");
@@ -57,7 +62,10 @@ export default function PythonPlayground({ initial, hint, label = "Python editor
         {status === "starting" && <p class="isl-status">Starting Python. The first time, this downloads about 6 MB, so it can take a few seconds on a slow connection.</p>}
         {status !== "idle" && downloading.length > 0 && <p class="isl-status">Downloading {downloading.join(" and ")} (first time only, a few MB)…</p>}
         {loadError && status === "idle" && <p class="isl-error"><b>Couldn't download {packagesLabel(code)}.</b> Check your internet connection and press Run again.</p>}
-        {out !== null && status === "idle" && (out || (!err && !timedOut)) && (
+        {images.length > 0 && status === "idle" && images.map((src, i) => (
+          <figure class="py-fig"><img src={`data:image/png;base64,${src}`} alt={`Chart ${i + 1} drawn by your code`} /></figure>
+        ))}
+        {out !== null && status === "idle" && (out || (!err && !timedOut && !images.length)) && (
           <div class="py-out">
             <span class="py-label">Output</span>
             <pre>{out || "(nothing printed: use print(…) to show a value)"}</pre>

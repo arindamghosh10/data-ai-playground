@@ -1,0 +1,147 @@
+---
+title: "seaborn: statistical charts with less code"
+description: "Learn seaborn from zero: bar plots straight from a DataFrame, distributions, box plots, color by group and heatmaps. Charts draw live in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["charts/matplotlib", "pandas/groupby"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { CH } from "../../../data/charts";
+import { seabornSteps } from "../../../data/animations/charts";
+export const t = CH.seaborn;
+
+<Why>exploring data means making many charts quickly: distributions, comparisons by group, correlations. seaborn does each in one line from a DataFrame, which is why data scientists reach for it when exploring a new dataset.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+seaborn is built on matplotlib but works **directly with DataFrames**. You name the columns; seaborn groups, summarizes, colors and labels for you:
+
+<Code lang="python" code={"sns.barplot(data=sales, x=\"city\", y=\"amount\", estimator=\"sum\")"} />
+
+<StepAnimation client:idle steps={seabornSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How seaborn works">
+
+<OrderSteps steps={[
+  ["data=", "A DataFrame, usually in long form (one row per observation)."],
+  ["x= / y=", "Column names, not lists of values."],
+  ["hue=", "A column to split by color, with a legend added for you."],
+  ["Chart functions", "barplot, histplot, boxplot, scatterplot, lineplot, heatmap…"],
+  ["matplotlib underneath", "Each function returns an ax, so titles and limits work as before."],
+]} />
+
+<Deeper summary="Go deeper: error bars">
+
+By default, sns.barplot shows the **mean** of each group with an error bar (a confidence interval). For totals, pass `estimator="sum"`, and `errorbar=None` to hide the error bars. Always check what a seaborn chart is computing: its defaults are statistical.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads seaborn, pandas and matplotlib (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change x=&quot;city&quot; to x=&quot;product&quot;." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: seaborn" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Not knowing the default is the mean.">
+`sns.barplot(x="city", y="amount")` shows the **average** sale per city, not the total. Say `estimator="sum"` when you mean totals.
+</Mistake>
+
+<Mistake title="2. Wide data.">
+seaborn expects one row per observation. If your table has a column per month, `melt` it first (see Reshaping).
+</Mistake>
+
+<Mistake title="3. Rainbow palettes.">
+A different color for every category adds noise. Use one color unless color encodes something, and pick a colorblind-safe palette when it does.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Data science" role="Data scientist" title="Explore a new dataset" code={"sns.histplot(df, x=\"income\")\nsns.boxplot(df, x=\"segment\", y=\"spend\")"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Correlation heatmap of features" code={"sns.heatmap(df.corr(numeric_only=True), annot=True, cmap=\"RdBu\", center=0)"} />
+  <UseCase industry="Research" role="Analyst" title="Compare groups in an experiment" code={"sns.boxplot(df, x=\"variant\", y=\"time_on_page\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does sns.barplot show by default?" options={[
+  { text: "The mean of each group, with an error bar", correct: true, why: "Use estimator=\"sum\" for totals." },
+  { text: "The total of each group", why: "Totals need estimator=\"sum\"." },
+]} />
+
+<Quiz q="2. What does <code>hue=&quot;product&quot;</code> do?" options={[
+  { text: "Colors points by product and adds a legend", correct: true, why: "One color per product." },
+  { text: "Filters to one product", why: "It splits by product; it doesn't filter." },
+]} />
+
+<Quiz q="3. What does a box plot's middle line show?" options={[
+  { text: "The median", correct: true, why: "The box covers the middle half of the values." },
+  { text: "The mean", why: "Box plots use the median." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "seaborn", lang: "python", code: "sns.boxplot(data=sales, x=\"city\", y=\"amount\")", note: "Statistical charts in one line." },
+  { label: "matplotlib", lang: "python", code: "ax.boxplot([london, ny, tokyo], labels=cities)", note: "The same chart, with the grouping done by hand." },
+  { label: "Plotly", lang: "python", code: "px.box(sales, x=\"city\", y=\"amount\")", note: "An interactive version (next topic)." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="When would you use seaborn instead of matplotlib?" say="Speed of exploration vs full control." check="Knowing your tools.">
+    seaborn for quick, statistical charts straight from a DataFrame (distributions, group comparisons, heatmaps). matplotlib when I need full control over every detail, or a chart type seaborn doesn't have. They work together: seaborn returns matplotlib axes.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="How do you read a box plot?" say="Box, median, whiskers, dots." check="Statistical chart literacy.">
+    The box spans the middle 50% of values (from the 25th to the 75th percentile), the line inside is the median, the whiskers extend to the rest of the typical range, and dots beyond them are outliers.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="How would you quickly check which features relate to each other in a dataset?" say="Mention a correlation heatmap and its limits." check="EDA habits.">
+    Compute `df.corr(numeric_only=True)` and show it with `sns.heatmap(..., annot=True, center=0)`, then look at scatter plots of the strongest pairs, because correlation only captures straight-line relationships and can be driven by outliers.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="seaborn in four lines">
+
+- seaborn draws statistical charts straight from DataFrames by column name.
+- hue= splits by color; estimator= decides how rows are combined (default: mean).
+- histplot, boxplot, scatterplot and heatmap cover most exploration.
+- It's matplotlib underneath, so ax methods still work.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["seaborn", "A statistical charting library built on matplotlib."],
+  ["hue", "A column used to color groups."],
+  ["box plot", "Shows median, middle half and outliers."],
+  ["heatmap", "A grid colored by value."],
+]} />

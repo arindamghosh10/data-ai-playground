@@ -72,6 +72,12 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
 - Numbers quoted in the text go in the "numbers quoted" list of that test.
 - Needs `npm run setup:py` once (same pandas/NumPy versions as Pyodide).
 
+## Chart topics
+
+- Put chart examples in `src/data/charts.ts`. `npm run gen:outputs` runs them with real matplotlib/seaborn/Plotly and saves
+  the printed output plus a PNG in `public/lesson-charts/`; `<CodeOutputTabs>` shows the image. Never draw output by hand.
+- Interactive charts use `chartkit.tsx`: bars from zero, one axis, hover/focus values, legend for 2+ series, table view.
+
 ## Writing rules
 
 - Plain US English. Short sentences. One idea per paragraph.

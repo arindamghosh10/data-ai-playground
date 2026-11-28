@@ -20,7 +20,7 @@ for (const f of files) {
 console.log(`Pyodide runtime ready in public/pyodide (${files.length} files)`);
 
 // ---- Optional: self-host the packages lessons import ----
-const WANTED = ["numpy", "pandas"];
+const WANTED = ["numpy", "pandas", "matplotlib", "micropip"];
 const lock = JSON.parse(readFileSync(join(src, "pyodide-lock.json"), "utf8"));
 const version = JSON.parse(readFileSync(join(src, "package.json"), "utf8")).version;
 const cdn = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`;
@@ -49,5 +49,21 @@ for (const name of needed) {
   }
 }
 const allLocal = have.length === needed.size;
-writeFileSync(manifest, JSON.stringify({ allLocal, packages: have, cdn }, null, 2));
+
+// seaborn isn't in Pyodide's set; it's pure Python, so serve its wheel from PyPI ourselves.
+const SEABORN = "seaborn-0.13.2-py3-none-any.whl";
+let seabornWheel = existsSync(join(dest, SEABORN)) ? SEABORN : null;
+if (!seabornWheel) {
+  try {
+    const meta = await (await fetch("https://pypi.org/pypi/seaborn/0.13.2/json", { signal: AbortSignal.timeout(30_000) })).json();
+    const url = meta.urls.find((u) => u.filename === SEABORN).url;
+    const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    writeFileSync(join(dest, SEABORN), Buffer.from(await res.arrayBuffer()));
+    seabornWheel = SEABORN;
+  } catch (e) {
+    console.log(`  (couldn't download seaborn: ${e.message}; the site will install it from PyPI instead)`);
+  }
+}
+writeFileSync(manifest, JSON.stringify({ allLocal, packages: have, cdn, seabornWheel }, null, 2));
 console.log(allLocal ? `Self-hosting ${have.length} Python packages (${[...needed].join(", ")})` : `Python packages will load from ${cdn}`);

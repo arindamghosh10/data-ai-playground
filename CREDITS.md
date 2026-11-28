@@ -10,6 +10,9 @@
 | [CPython](https://www.python.org) | The Python language, inside Pyodide | PSF License |
 | [NumPy](https://numpy.org) | Arrays, in the pandas & NumPy track | BSD 3-Clause |
 | [pandas](https://pandas.pydata.org) | DataFrames, in the pandas & NumPy track | BSD 3-Clause |
+| [matplotlib](https://matplotlib.org) | Charts in Python lessons (runs in the browser) | Matplotlib License (PSF-based, BSD-compatible) |
+| [seaborn](https://seaborn.pydata.org) | Statistical charts (wheel served by this site) | BSD 3-Clause |
+| [Plotly](https://plotly.com/python/) | Taught in the Plotly lesson; examples checked in tests (not shipped to the browser) | MIT |
 | [python-dateutil](https://github.com/dateutil/dateutil), [pytz](https://pythonhosted.org/pytz/), [six](https://github.com/benjaminp/six) | Used by pandas | Apache 2.0 / BSD, MIT, MIT |
 | [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | Headings | SIL OFL 1.1 |
 | [Inter](https://fonts.google.com/specimen/Inter) | Body text | SIL OFL 1.1 |

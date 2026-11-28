@@ -18,6 +18,9 @@
 - `sales` + `customers` tables (a month of data with deliberate NULLs) and a 100,000-row `events` table for indexes; IndexLab times queries on the learner's device.
 - Every animation is checked to fit a phone screen without sideways scrolling.
 - pandas & NumPy track complete (9 topics): NumPy arrays, DataFrames, Selecting & filtering, Cleaning messy data, Missing values, groupby, Merging tables, Reshaping, Dates & time series.
+- Charts & storytelling track complete (7 topics): choosing a chart, matplotlib, seaborn, Plotly, honest vs misleading charts, dashboards, telling a story with data.
+- matplotlib charts drawn in the browser appear under the code; seaborn installs from a wheel the site serves. Lesson chart images are made by real matplotlib (`npm run gen:outputs` → `public/lesson-charts/`).
+- New chart widgets (InteractiveChart, MisleadingLab, DashboardDemo, StoryChart) on a shared `chartkit`.
 - pandas examples are run with the same pandas/NumPy versions as Pyodide (.venv-py); outputs saved by `npm run gen:outputs` and re-checked by tests.
 - Package downloads (pandas, NumPy) happen before the time limit, show progress, and fail with a clear message.
 - Reusable step animation (`StepAnimation`) driven by data in `src/data/animations/`.
@@ -25,8 +28,8 @@
 - Tests: unit (course data, highlighter, lesson facts) and Playwright (phone + desktop).
 
 ## Next
-1. Charts & storytelling track (7 topics), then Statistics, Math for ML, Machine learning, Deep learning, LLMs, AI agents.
-2. After deploying: check that pandas downloads and runs in a real browser (couldn't be tested in the sandbox).
+1. Statistics track (7 topics), then Math for ML, Machine learning, Deep learning, LLMs, AI agents.
+2. After deploying: check that pandas, matplotlib and seaborn download and run in a real browser (couldn't be tested in the sandbox).
 3. Choose the name and domain; set `SITE.name` and `site` in `astro.config.mjs`; deploy to Cloudflare Pages.
 4. Self-host the fonts (faster on slow networks, no third-party requests).
 5. Sitemap and per-topic social images.

@@ -1,0 +1,132 @@
+{
+  "choosing.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/choosing.p0.png"
+    ]
+  },
+  "choosing.p1": {
+    "text": "",
+    "images": [
+      "/lesson-charts/choosing.p1.png"
+    ]
+  },
+  "choosing.p2": {
+    "text": "",
+    "images": [
+      "/lesson-charts/choosing.p2.png"
+    ]
+  },
+  "choosing.p3": {
+    "text": "",
+    "images": [
+      "/lesson-charts/choosing.p3.png"
+    ]
+  },
+  "matplotlib.main": {
+    "text": "Revenue by city, November 2026",
+    "images": [
+      "/lesson-charts/matplotlib.main.png"
+    ]
+  },
+  "matplotlib.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/matplotlib.p0.png"
+    ]
+  },
+  "matplotlib.p1": {
+    "text": "",
+    "images": [
+      "/lesson-charts/matplotlib.p1.png"
+    ]
+  },
+  "matplotlib.p2": {
+    "text": "[3.0, 4.0, 2.0, 2.0]",
+    "images": [
+      "/lesson-charts/matplotlib.p2.png"
+    ]
+  },
+  "matplotlib.p3": {
+    "text": "",
+    "images": [
+      "/lesson-charts/matplotlib.p3.png"
+    ]
+  },
+  "matplotlib.challenge": {
+    "text": "Tokyo needs attention",
+    "images": [
+      "/lesson-charts/matplotlib.challenge.png"
+    ]
+  },
+  "seaborn.main": {
+    "text": "3",
+    "images": [
+      "/lesson-charts/seaborn.main.png"
+    ]
+  },
+  "seaborn.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/seaborn.p0.png"
+    ]
+  },
+  "seaborn.p1": {
+    "text": "",
+    "images": [
+      "/lesson-charts/seaborn.p1.png"
+    ]
+  },
+  "seaborn.p2": {
+    "text": "",
+    "images": [
+      "/lesson-charts/seaborn.p2.png"
+    ]
+  },
+  "seaborn.p3": {
+    "text": "",
+    "images": [
+      "/lesson-charts/seaborn.p3.png"
+    ]
+  },
+  "seaborn.challenge": {
+    "text": "2",
+    "images": [
+      "/lesson-charts/seaborn.challenge.png"
+    ]
+  },
+  "plotly.main": {
+    "text": "2 ['London', 'Tokyo']",
+    "images": []
+  },
+  "plotly.p0": {
+    "text": "[{'city': 'London', 'revenue': 420.0, 'orders': 5}, {'city': 'New York', 'revenue': 390.0, 'orders': 4}, {'city': 'Tokyo', 'revenue': 195.0, 'orders': 3}]",
+    "images": []
+  },
+  "plotly.p1": {
+    "text": "2",
+    "images": []
+  },
+  "plotly.p2": {
+    "text": "Revenue by city",
+    "images": []
+  },
+  "honest.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/honest.p0.png"
+    ]
+  },
+  "honest.p1": {
+    "text": "",
+    "images": [
+      "/lesson-charts/honest.p1.png"
+    ]
+  },
+  "story.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/story.p0.png"
+    ]
+  }
+}

@@ -1,0 +1,152 @@
+---
+title: "Choosing the right chart"
+description: "Learn to pick the right chart for any question, from zero: bar, line, scatter, histogram and pie, and when not to use a chart at all. With a chart picker to try."
+minutes: 10
+level: Beginner
+prereqs: ["basics/asking-good-questions", "sheets/charts-in-sheets"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import ChartPicker from "../../../components/islands/ChartPicker.tsx";
+import { CH } from "../../../data/charts";
+import { choosingSteps } from "../../../data/animations/charts";
+export const t = CH.choosing;
+
+<Why>the right chart makes the answer obvious in a second; the wrong one hides it or misleads. Choosing well is the first skill of every analyst, and every dashboard and report depends on it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Start from the question, not from the chart menu.** Every chart has a job:
+
+<DataTable columns={["The question is about…", "Chart", "Example"]} rows={[
+  ["Comparing groups", "Bar", "Revenue by city"],
+  ["Change over time", "Line", "Cups sold each day"],
+  ["How two numbers relate", "Scatter", "Temperature vs hot drinks sold"],
+  ["How values are spread", "Histogram", "Sizes of all sales"],
+  ["Parts of one whole (2–3 parts)", "Pie or stacked bar", "Coffee vs tea share"],
+  ["One key number", "No chart: the number itself", "Revenue: $1,005"],
+]} />
+
+<StepAnimation client:idle steps={choosingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to choose">
+
+<OrderSteps steps={[
+  ["Question", "Write the question the chart must answer, in one sentence."],
+  ["Job", "Compare? Trend? Relationship? Distribution? Share? A single number?"],
+  ["Chart", "Pick the chart made for that job (table above)."],
+  ["Simplify", "Sort bars, label directly, remove what doesn't help."],
+  ["Check", "Show it to someone: can they say the answer in 5 seconds?"],
+]} />
+
+<Deeper summary="Go deeper: why bars beat pies">
+
+People judge lengths along a common baseline far more accurately than angles or areas. That's why a sorted bar chart is easier to read than a pie with many slices. Pies only work when there are 2 or 3 parts and the message is "roughly how much of the whole".
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: pick the chart">
+
+<ChartPicker client:visible />
+
+</Section>
+
+<Section id="patterns" n={4} title="The four everyday charts (in Python)">
+
+Here's each everyday chart drawn with matplotlib, which you'll learn next. The pictures are the real output of the code.
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Choosing the chart before the question.">
+A chart picked because it looks impressive (3D, donut, radar) rarely answers anything. Question first.
+</Mistake>
+
+<Mistake title="2. Lines between unrelated categories.">
+A line joining London, New York and Tokyo suggests a trend between them. Lines are for things in order, usually time.
+</Mistake>
+
+<Mistake title="3. Too much in one chart.">
+Eight colored lines become spaghetti. Highlight one or two and gray the rest, or use small multiples: one small chart per group.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Monthly business review" code={"line: revenue per month\nbar:  revenue per region\nnumber: this month vs target"} />
+  <UseCase industry="Product" role="Product analyst" title="Did users like the new feature?" code={"line: daily users, launch date marked"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Understand a feature before modeling" code={"histogram: distribution of income\nscatter: income vs spending"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. &quot;Is there a link between ad spend and sales?&quot; Which chart?" options={[
+  { text: "Scatter", correct: true, why: "Each point is one period: spend on one axis, sales on the other." },
+  { text: "Pie", why: "Pies show parts of a whole, not relationships." },
+  { text: "Bar", why: "Bars compare groups; this question is about two numbers moving together." },
+]} />
+
+<Quiz q="2. &quot;How are delivery times spread?&quot; Which chart?" options={[
+  { text: "Histogram", correct: true, why: "It shows how many deliveries fall in each time range." },
+  { text: "Line", why: "There's no time order between deliveries here." },
+]} />
+
+<Quiz q="3. Your manager wants this quarter's revenue. Best choice?" options={[
+  { text: "The number, large, with a comparison", correct: true, why: "One number needs no chart: \"$1.2M, up 8% on last quarter\"." },
+  { text: "A pie chart", why: "A single value isn't a part of a whole." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "ax.bar(...)   ax.plot(...)   ax.scatter(...)   ax.hist(...)", note: "matplotlib has a function per chart type." },
+  { label: "Excel / Sheets", lang: "text", code: "Insert → Chart → Column / Line / Scatter / Histogram", note: "Same chart types, chosen by hand." },
+  { label: "BI tools", lang: "text", code: "Power BI · Tableau · Looker Studio", note: "Dashboards use the same rules." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How do you decide which chart to use?" say="Question → job → chart, with examples." check="Structured thinking about communication.">
+    I start from the question and the job the chart must do: compare groups (bar), show change over time (line), show a relationship (scatter), show a distribution (histogram), or show a share of a whole with few parts (pie or stacked bar). For a single key number, I show the number itself.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A stakeholder asks for a pie chart of revenue across 12 product lines. What do you do?" say="Respect the request, then suggest the better option and why." check="Pushing back constructively.">
+    Explain that 12 similar slices are hard to compare, and offer a sorted horizontal bar chart, which shows the same shares more clearly. If they need the "share of total" message, label each bar with its percentage, or group small lines into "Other".
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="When is a table better than a chart?" say="When exact values matter." check="Knowing chart limits.">
+    When readers need to look up exact values, or there are many measures per item. Charts show patterns; tables show precise numbers. Dashboards often pair a chart with a table view.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Choosing charts in four lines">
+
+- Start from the question; decide the chart's job.
+- Compare → bar, time → line, relationship → scatter, spread → histogram.
+- Pies only for 2–3 parts of a whole; a single number needs no chart.
+- Simplify, then check someone can read the answer in seconds.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["scatter plot", "Dots showing how two numbers relate."],
+  ["histogram", "Bars counting values in ranges."],
+  ["small multiples", "Many small charts, one per group, on the same scale."],
+  ["baseline", "The line bars start from, usually zero."],
+]} />

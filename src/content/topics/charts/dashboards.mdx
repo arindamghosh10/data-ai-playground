@@ -1,0 +1,159 @@
+---
+title: "Dashboards (Power BI, Tableau and more)"
+description: "Learn what makes a good dashboard, from zero: KPIs, filters, a clear layout, and the queries behind every tile. With a working mini dashboard and real SQL."
+minutes: 12
+level: Beginner
+prereqs: ["charts/choosing-a-chart", "sql/group-by"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import { DashboardDemo } from "../../../components/islands/ChartWidgets.tsx";
+import { STORE_SETUP } from "../../../data/datasets";
+import { dashboardSteps } from "../../../data/animations/charts";
+
+<Why>dashboards are how most companies watch their business every day, and building them (in Power BI, Tableau, Looker Studio or code) is one of the most common tasks in data analyst job descriptions.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **dashboard** is a single page that answers the same important questions every day, at a glance. A good one has:
+
+1. **KPIs** at the top: the few numbers that matter most, each with context.
+2. **Filters** in one row, so each person can see their own slice.
+3. **A few charts** that explain the KPIs: a trend, a breakdown.
+
+Behind every tile is a **query** that reruns automatically.
+
+<StepAnimation client:idle steps={dashboardSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to design one">
+
+<OrderSteps steps={[
+  ["Audience", "Who uses it, and what decision does it support? One dashboard, one purpose."],
+  ["KPIs", "3–5 numbers, each with a comparison: vs last week, vs target."],
+  ["Layout", "Most important top-left; KPIs first, then trend, then breakdowns, then detail."],
+  ["Filters", "In one row at the top; they apply to everything on the page."],
+  ["Definitions", "Write down exactly how each number is calculated, and when data refreshes."],
+]} />
+
+<Deeper summary="Go deeper: the tools">
+
+**Power BI** (Microsoft) and **Tableau** (Salesforce) are the most common dashboard tools in companies; **Looker Studio** (Google) is free and popular for smaller teams. They all connect to a database or warehouse, let you build charts by dragging fields, and refresh on a schedule. Code-based options like Streamlit and Dash give more control. The design principles on this page apply to all of them.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: use a dashboard">
+
+Change the filters. Every tile and chart updates from the same data.
+
+<DashboardDemo client:visible />
+
+**Every tile is a query.** Here's the one behind the Revenue tile, with the City filter set to London. Run it, then change the city:
+
+<SqlPlayground client:idle setup={STORE_SETUP} initial={"SELECT SUM(amount)   AS revenue,\n       COUNT(*)      AS orders,\n       ROUND(AVG(amount), 2) AS avg_sale\nFROM sales\nWHERE city = 'London';"} hint="Remove the WHERE line to get the numbers for all cities: $1,005, 12 orders, $91.36." label="SQL editor: the query behind the KPI tiles" />
+
+</Section>
+
+<Section id="patterns" n={4} title="What goes on a good dashboard">
+
+<DataTable columns={["Part", "Example", "Why"]} rows={[
+  ["KPI with comparison", "Revenue $1,005 (▲ 8% vs Oct)", "A number means little alone"],
+  ["Trend", "Revenue by week, line", "Is it getting better or worse?"],
+  ["Breakdown", "Revenue by product, bar", "Where does it come from?"],
+  ["Detail table", "Top 10 orders", "Answers \"which ones exactly?\""],
+  ["Footer", "Data refreshed daily at 6:00 UTC; definitions link", "Trust"],
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Too many charts.">
+A page with 20 charts answers nothing. Keep the few that support one purpose; link to detail pages for the rest.
+</Mistake>
+
+<Mistake title="2. Numbers without context.">
+"Revenue: $1,005" is meaningless without a comparison: last month, target, or the same time last year.
+</Mistake>
+
+<Mistake title="3. Undefined metrics.">
+If sales and finance calculate "revenue" differently, the dashboard starts arguments. Agree definitions (refunds? taxes? time zone?) before building.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="BI analyst" title="Daily sales dashboard for store managers" code={"KPIs: sales, orders, avg basket\nfilters: store, date\ncharts: hourly sales, top products"} />
+  <UseCase industry="Software" role="Product analyst" title="Product health" code={"KPIs: daily active users, sign-ups, churn\ntrend: weekly active users"} />
+  <UseCase industry="Job platforms" role="Data analyst" title="Hiring market overview" code={"KPIs: new jobs today, median salary\nbreakdown: jobs by city and role"} note="Case study: a dashboard over Pinnedrole's job pipeline." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. In the dashboard above, what's the revenue for Tokyo tea?" options={[
+  { text: "$40", correct: true, why: "One Tokyo tea sale, for $40." },
+  { text: "$195", why: "That's all of Tokyo." },
+]} />
+
+<Quiz q="2. Where should filters go?" options={[
+  { text: "In one row at the top, applying to the whole page", correct: true, why: "So it's clear what everything shows." },
+  { text: "Next to each chart, set separately", why: "Charts filtered differently confuse readers." },
+]} />
+
+<Quiz q="3. What makes a KPI tile useful?" options={[
+  { text: "The number plus a comparison", correct: true, why: "For example, vs last month or vs target." },
+  { text: "A big 3D chart", why: "A KPI tile is a number; decoration doesn't help." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Power BI", lang: "text", code: "Get data → build visuals → slicers (filters)\nmeasures in DAX: Revenue = SUM(sales[amount])", note: "Popular in companies that use Microsoft tools." },
+  { label: "Tableau", lang: "text", code: "Connect → drag fields to Rows/Columns\nfilters and parameters → dashboard", note: "Known for flexible, polished visuals." },
+  { label: "Looker Studio", lang: "text", code: "Add data source → add charts → add controls", note: "Free, with Google accounts." },
+  { label: "Streamlit", lang: "python", code: "city = st.selectbox(\"City\", cities)\nst.metric(\"Revenue\", revenue(city))\nst.plotly_chart(fig)", note: "A dashboard as a Python script." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Real scenario" level="Medium" q="How would you design a sales dashboard for regional managers?" say="Start from the users and decisions, then layout." check="The most common BI interview question.">
+    Ask what decisions they make and how often. Then: 3–5 KPIs with comparisons (sales vs target, orders, average order, growth), a region filter defaulting to their region, a weekly trend, a breakdown by product or store, and a detail table. Agree metric definitions and refresh times, and test it with a manager.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Easy" q="What is a KPI?" say="Definition plus an example with context." check="Business vocabulary.">
+    A key performance indicator: one of the few numbers a team uses to judge how it's doing, like monthly revenue or customer churn rate, always compared with a target or previous period.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Two dashboards show different revenue for the same month. How do you investigate?" say="Definitions first, then data." check="Debugging metrics.">
+    Compare definitions: refunds, taxes, currency, time zone, order date vs payment date, and filters. Then compare row counts and totals by day to find where they diverge, and trace both back to their source queries.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Dashboards in four lines">
+
+- One page, one purpose, for a specific audience.
+- KPIs with comparisons at the top, filters in one row, a few charts that explain them.
+- Every tile is a query; write down definitions and refresh times.
+- Power BI, Tableau, Looker Studio or code: the same design rules apply.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["dashboard", "A page of key numbers and charts, updated automatically."],
+  ["KPI", "A key performance indicator."],
+  ["filter / slicer", "A control that limits what the whole page shows."],
+  ["refresh", "Re-running the queries to update the data."],
+]} />

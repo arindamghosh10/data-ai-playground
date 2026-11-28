@@ -1,0 +1,149 @@
+---
+title: "matplotlib: charts in Python"
+description: "Learn matplotlib from zero: figures and axes, bar, line, histogram and side-by-side charts, titles and labels. Charts draw live in your browser."
+minutes: 14
+level: Beginner
+prereqs: ["charts/choosing-a-chart", "python/lists-and-dictionaries"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { CH } from "../../../data/charts";
+import { matplotlibSteps } from "../../../data/animations/charts";
+export const t = CH.matplotlib;
+
+<Why>matplotlib is Python's original charting library and still the base of most others (seaborn and pandas' .plot() are built on it). It's in nearly every data science notebook, and you can control every detail of a chart with it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A matplotlib chart is built in steps: make a **figure** (the whole picture) with **axes** (the chart area), draw the data, then add the words that make it readable.
+
+<Code lang="python" code={"fig, ax = plt.subplots()\nax.bar(cities, revenue)\nax.set_title(\"Revenue by city\")"} />
+
+Almost everything you do is a method on `ax`: `ax.bar`, `ax.plot`, `ax.set_title`, `ax.set_ylabel`.
+
+<StepAnimation client:idle steps={matplotlibSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How matplotlib works">
+
+<OrderSteps steps={[
+  ["plt.subplots()", "Create the figure and axes. figsize=(width, height) in inches."],
+  ["Draw", "ax.bar, ax.barh, ax.plot (line), ax.scatter, ax.hist."],
+  ["Explain", "ax.set_title, ax.set_xlabel / set_ylabel (with units), ax.legend for several series."],
+  ["Tidy", "Remove extra borders, set sensible limits (bars from 0), sort categories."],
+  ["Show or save", "plt.show() to display; fig.savefig(\"chart.png\", dpi=200) to save a file."],
+]} />
+
+<Deeper summary="Go deeper: plt.bar vs ax.bar">
+
+You'll see two styles online. `plt.bar(...)` draws on "the current chart" and is quick for one-offs. `fig, ax = plt.subplots()` then `ax.bar(...)` names the chart explicitly, which is clearer and needed as soon as you have more than one chart. This course uses the `ax` style.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The chart appears below the code. The first run downloads matplotlib (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change the text inside ax.set_title(&quot;…&quot;)." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: matplotlib" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. No title or units.">
+A chart without a title and units ("Revenue ($)") forces the reader to guess. Add both, every time.
+</Mistake>
+
+<Mistake title="2. Bars that don't start at zero.">
+matplotlib sets bar axes from zero by default; don't change it with set_ylim for bar charts. (Lines may zoom, if you say so.)
+</Mistake>
+
+<Mistake title="3. Too many default colors.">
+The default color cycle gives every bar a different color, which suggests the colors mean something. Use one color for one series, and color only what you want to highlight.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Charts for a weekly report" code={"fig.savefig(\"weekly_revenue.png\", dpi=200, bbox_inches=\"tight\")"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Training curves" code={"ax.plot(train_loss, label=\"train\")\nax.plot(val_loss, label=\"validation\")"} note="Every model's training is checked with a chart like this." />
+  <UseCase industry="Science" role="Researcher" title="Publication-quality figures" code={"fig, axes = plt.subplots(2, 2, figsize=(8, 6))"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>fig, ax = plt.subplots()</code> give you?" options={[
+  { text: "A figure and one set of axes to draw on", correct: true, why: "fig is the whole image, ax the chart area." },
+  { text: "A finished chart", why: "Nothing is drawn yet." },
+]} />
+
+<Quiz q="2. Which draws a line chart?" options={[
+  { text: "<code>ax.plot(days, cups)</code>", correct: true, why: "plot draws lines (and markers with marker=\"o\")." },
+  { text: "<code>ax.line(days, cups)</code>", why: "There's no ax.line; the function is plot." },
+]} />
+
+<Quiz q="3. Which gives you a second chart next to the first?" options={[
+  { text: "<code>plt.subplots(1, 2)</code>", correct: true, why: "1 row, 2 columns of axes." },
+  { text: "Calling ax.bar twice", why: "That draws both on the same chart." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "matplotlib", lang: "python", code: "fig, ax = plt.subplots()\nax.bar(cities, revenue)", note: "Full control." },
+  { label: "pandas", lang: "python", code: "df.plot(kind=\"bar\", x=\"city\", y=\"revenue\")", note: "A shortcut that uses matplotlib underneath." },
+  { label: "seaborn", lang: "python", code: "sns.barplot(data=df, x=\"city\", y=\"revenue\")", note: "Statistical charts with less code (next topic)." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between a Figure and an Axes in matplotlib?" say="Container vs chart." check="Core matplotlib model.">
+    The Figure is the whole image or window. An Axes is one chart inside it, with its own data, axes and title. A figure can hold several axes (subplots).
+  </InterviewQ>
+  <InterviewQ type="Write the code" level="Easy" q="Plot daily sales as a line with markers, titled and labeled." say="Name each call." check="Basic fluency.">
+    <Code lang="python" code={"fig, ax = plt.subplots()\nax.plot(days, sales, marker=\"o\")\nax.set_title(\"Daily sales\")\nax.set_ylabel(\"Sales ($)\")\nplt.show()"} />
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="How would you make a chart for a slide look clean?" say="List concrete changes." check="Visual judgment.">
+    A title that states the point, labeled axes with units, one color (plus one highlight), sorted categories, no extra borders or heavy gridlines, direct labels instead of a legend where possible, and a large enough font. Save at high resolution.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="matplotlib in four lines">
+
+- `fig, ax = plt.subplots()`, then draw with `ax.bar / plot / scatter / hist`.
+- Always add a title and labeled axes with units.
+- `plt.subplots(rows, cols)` makes several charts in one figure.
+- `fig.savefig()` saves an image for reports and slides.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["Figure", "The whole image."],
+  ["Axes", "One chart area inside the figure."],
+  ["subplots", "Several charts in one figure."],
+  ["savefig", "Save a figure as an image file."],
+]} />

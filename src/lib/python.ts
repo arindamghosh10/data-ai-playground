@@ -8,15 +8,18 @@ export interface RunResult {
   timedOut?: boolean;
   /** A package (like pandas) couldn't be downloaded. */
   loadError?: string;
+  /** Charts the program drew with matplotlib/seaborn, as base64 PNGs. */
+  images?: string[];
 }
 
 /** Packages the lessons use that need a download the first time. */
-const HEAVY = [["pandas", "pandas"], ["numpy", "NumPy"]] as const;
+const HEAVY = [["pandas", "pandas"], ["numpy", "NumPy"], ["matplotlib", "matplotlib"], ["seaborn", "seaborn"]] as const;
 const importsOf = (code: string) => HEAVY.filter(([mod]) => new RegExp(`^\\s*(import|from)\\s+${mod}\\b`, "m").test(code));
 /** Display names of heavy packages the code imports (for messages). */
 export const packagesIn = (code: string): string[] => importsOf(code).map(([, name]) => name);
-/** Pyodide package names the code imports (pandas needs numpy too). */
-const pyodidePackages = (code: string): string[] => [...new Set(importsOf(code).flatMap(([mod]) => (mod === "pandas" ? ["pandas", "numpy"] : [mod])))];
+/** Pyodide package names the code imports (pandas needs numpy too; seaborn needs pandas and matplotlib). */
+const NEEDS: Record<string, string[]> = { pandas: ["pandas", "numpy"], numpy: ["numpy"], matplotlib: ["matplotlib"], seaborn: ["pandas", "numpy", "matplotlib"] };
+const pyodidePackages = (code: string): string[] => [...new Set(importsOf(code).flatMap(([mod]) => NEEDS[mod]))];
 
 let worker: Worker | null = null;
 let ready = false;
@@ -72,7 +75,7 @@ export async function runPython(code: string, limitMs = 10_000): Promise<RunResu
   if (!ready && !(await warmPython())) return { stdout: "", error: "Python took too long to start. Check your connection and try again." };
   const need = missingPackages(code);
   if (need.length) {
-    const r = await send({ load: code, packages: pyodidePackages(code) }, 180_000);
+    const r = await send({ load: code, packages: pyodidePackages(code), seaborn: need.includes("seaborn") }, 180_000);
     if (r.timedOut || r.loadError) return { stdout: "", loadError: r.loadError ?? "the download took too long" };
     need.forEach((p) => downloaded.add(p));
   }

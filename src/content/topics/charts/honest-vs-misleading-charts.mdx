@@ -1,0 +1,142 @@
+---
+title: "Honest vs misleading charts"
+description: "Learn to spot and avoid misleading charts, from zero: truncated axes, cherry-picked ranges, dual axes, missing context. Toggle the tricks yourself and see the story change."
+minutes: 11
+level: Beginner
+prereqs: ["charts/choosing-a-chart"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import { MisleadingLab } from "../../../components/islands/ChartWidgets.tsx";
+import { CH } from "../../../data/charts";
+import { honestSteps, honestNumbers } from "../../../data/animations/charts";
+export const t = CH.honest;
+
+<Why>a chart can be perfectly accurate and still mislead. Spotting tricks protects you from bad decisions, and avoiding them protects your credibility. Trust is a data person's most valuable asset.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+The same numbers can tell very different stories depending on how they're drawn. London sold ${honestNumbers.london} and Tokyo ${honestNumbers.tokyo}: London is about {honestNumbers.fromZero}× Tokyo. Start the bar axis at $180 instead of $0, and London's bar becomes **{honestNumbers.from180}× taller** than Tokyo's.
+
+<StepAnimation client:idle steps={honestSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="The usual tricks (and the fixes)">
+
+<OrderSteps steps={[
+  ["Truncated axis", "Bars not starting at zero exaggerate differences. Fix: bars from zero."],
+  ["Cherry-picked range", "Showing only the weeks that fit the story. Fix: show the full period, or say why it's cut."],
+  ["Two y-axes", "Two scales on one chart can make any two lines look related. Fix: two charts side by side."],
+  ["Missing context", "No units, no comparison, no source. Fix: label units, add a benchmark, cite the data."],
+  ["Area and 3D effects", "Bigger icons or 3D slices distort sizes. Fix: flat bars."],
+]} />
+
+<Deeper summary="Go deeper: can a line chart start above zero?">
+
+Yes, sometimes. A line shows change, not size, so zooming in on, say, 98% to 100% uptime can be fair, as long as the axis is clearly labeled and the title doesn't exaggerate. Bars are different: their length *is* the value, so they must start at zero.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: turn the tricks on and off">
+
+<MisleadingLab client:visible />
+
+</Section>
+
+<Section id="patterns" n={4} title="Side by side, in Python">
+
+The same data, drawn two ways with matplotlib. These are the real outputs of the code.
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Trusting a chart without checking the axis.">
+Before reacting to a chart, look at where the axis starts, the units, and the time range.
+</Mistake>
+
+<Mistake title="2. Misleading by accident.">
+Most misleading charts aren't deliberate: a tool picks a zoomed axis by default, or someone copies a template. Check every chart before you share it.
+</Mistake>
+
+<Mistake title="3. Percentages without the base.">
+"Sales up 200%!" from 1 to 3 orders is technically true and practically meaningless. Show the counts too.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Review charts before a leadership meeting" code={"checklist: axis from zero? full period?\nunits? source? one message?"} />
+  <UseCase industry="Journalism" role="Data journalist" title="Fact-check a viral chart" code={"recreate it from the source data,\nwith an honest axis and the full range"} />
+  <UseCase industry="Finance" role="Analyst" title="Show performance fairly" code={"compare with a benchmark,\nover a standard period (1y, 3y, 5y)"} note="Showing only the best period is cherry-picking." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A bar chart's axis starts at $180. What happens to small differences?" options={[
+  { text: "They look much bigger than they are", correct: true, why: "Only the part above 180 is drawn, so ratios between bars are distorted." },
+  { text: "Nothing, it's the same data", why: "The data is the same; the impression isn't." },
+]} />
+
+<Quiz q="2. A chart shows only 2 of 5 weeks and says &quot;Revenue crashed!&quot;. What's the trick?" options={[
+  { text: "Cherry-picking the time range", correct: true, why: "The full month shows normal ups and downs." },
+  { text: "A truncated axis", why: "That's a different trick; this one hides the context in time." },
+]} />
+
+<Quiz q="3. What's the honest alternative to two y-axes on one chart?" options={[
+  { text: "Two charts side by side", correct: true, why: "Each measure gets its own honest scale." },
+  { text: "Use brighter colors", why: "Colors don't fix the scale problem." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "matplotlib", lang: "python", code: "ax.set_ylim(bottom=0)", note: "Make sure bars start at zero." },
+  { label: "Excel", lang: "text", code: "Format Axis → Bounds → Minimum: 0", note: "Excel sometimes picks a non-zero minimum automatically." },
+  { label: "Checklist", lang: "text", code: "zero baseline · full range · units\none axis · source · clear message", note: "Run it on every chart before sharing." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Name three ways a chart can mislead." say="Name each, with the fix." check="Data ethics and literacy.">
+    A bar axis that doesn't start at zero (fix: start at zero); a cherry-picked time range (fix: show the full period); two y-axes that imply a relationship (fix: two charts). Also: missing units, 3D effects, and percentages without the base numbers.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your manager asks you to &quot;make the numbers look better&quot; for a board meeting. What do you do?" say="Stay honest; offer legitimate ways to tell the story." check="Integrity under pressure.">
+    I wouldn't distort the chart. I'd look for honest framing instead: the right comparison (year over year, against target), context that explains a dip, a clear title stating the real point, and what's being done about it. Misleading a board damages trust far more than one bad number.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="When is it acceptable for an axis not to start at zero?" say="Lines vs bars." check="Nuance, not rules.">
+    For line charts showing change, where small movements matter (like temperatures or uptime), as long as the axis is clearly labeled. Never for bar charts, because a bar's length represents the value itself.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Honest charts in four lines">
+
+- The same data can be drawn to tell very different stories.
+- Bars start at zero; show the full time range; one y-axis per chart.
+- Label units, compare with something, cite the source.
+- Check every chart before sharing: trust is hard to win back.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["truncated axis", "An axis that doesn't start at zero."],
+  ["cherry-picking", "Showing only the data that supports a point."],
+  ["dual axis", "Two y-scales on one chart."],
+  ["baseline", "The value bars start from."],
+]} />

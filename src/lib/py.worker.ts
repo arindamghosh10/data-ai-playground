@@ -5,12 +5,15 @@
  * official Pyodide CDN, only when a program imports them.
  */
 import { FILES } from "../data/files";
+import { COLLECT_CHARTS_PY } from "./charts-py";
 
 declare const self: DedicatedWorkerGlobalScope;
 type Py = {
   runPythonAsync: (code: string, opts?: { globals?: unknown }) => Promise<unknown>;
   loadPackagesFromImports: (code: string, opts?: { messageCallback?: (m: string) => void; errorCallback?: (m: string) => void }) => Promise<unknown>;
   loadedPackages: Record<string, unknown>;
+  loadPackage: (names: string | string[], opts?: { messageCallback?: (m: string) => void; errorCallback?: (m: string) => void }) => Promise<unknown>;
+  runPython: (code: string, opts?: { globals?: unknown }) => unknown;
   setStdout: (o: { batched: (s: string) => void }) => void;
   setStderr: (o: { batched: (s: string) => void }) => void;
   setStdin: (o: { stdin: () => string | null }) => void;
@@ -21,6 +24,8 @@ type Py = {
 
 let py: Promise<Py> | null = null;
 let out: string[] = [];
+/** Where to install seaborn from: a wheel this site serves, or PyPI. */
+let seabornSource = "seaborn==0.13.2";
 
 function boot(): Promise<Py> {
   py ??= (async () => {
@@ -38,11 +43,20 @@ function boot(): Promise<Py> {
     p.setStdout({ batched: (s) => out.push(s) });
     p.setStderr({ batched: (s) => out.push(s) });
     p.setStdin({ stdin: () => { throw new Error("input() isn't available here. Put the value straight in the code instead."); } });
+    if (local?.seabornWheel) seabornSource = base + local.seabornWheel;
+    // Charts draw off-screen (there's no page inside a worker); finished images are sent back.
+    p.runPython('import os, warnings\nos.environ["MPLBACKEND"] = "AGG"\nwarnings.filterwarnings("ignore", message=".*non-interactive.*")');
     p.FS.mkdirTree("/data");
     for (const [path, text] of Object.entries(FILES)) p.FS.writeFile(path, text);
     return p;
   })();
   return py;
+}
+
+/** Turn any open matplotlib figures into PNG images, then close them. */
+function collectCharts(p: Py): string[] {
+  const json = p.runPython(COLLECT_CHARTS_PY, { globals: p.globals.get("dict")() });
+  return JSON.parse(String(json));
 }
 
 type Msg = { id: number; code: string } | { id: number; warm: true } | { id: number; load: string };
@@ -61,9 +75,19 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
       } catch (err) {
         problems.push(String((err as Error)?.message ?? err));
       }
-      const wanted = (e.data as { packages?: string[] }).packages ?? [];
+      const msg = e.data as { packages?: string[]; seaborn?: boolean };
+      if (msg.seaborn && !problems.length) {
+        // seaborn isn't in Pyodide's own set: install the pure-Python wheel with micropip.
+        try {
+          await p.loadPackage("micropip", { messageCallback: () => {}, errorCallback: (m) => problems.push(m) });
+          await p.runPythonAsync(`import micropip\nawait micropip.install(${JSON.stringify(seabornSource)})\nimport seaborn`);
+        } catch (err) {
+          problems.push(String((err as Error)?.message ?? err));
+        }
+      }
+      const wanted = msg.packages ?? [];
       const missing = wanted.filter((name) => !(name in p.loadedPackages));
-      if (missing.length || (problems.length && !wanted.length)) self.postMessage({ id, loadError: problems.join("\n") || `couldn't load ${missing.join(", ")}` });
+      if (missing.length || (msg.seaborn && problems.length) || (problems.length && !wanted.length)) self.postMessage({ id, loadError: problems.join("\n") || `couldn't load ${missing.join(", ")}` });
       else self.postMessage({ id, loaded: true });
       return;
     }
@@ -76,8 +100,10 @@ self.onmessage = async (e: MessageEvent<Msg>) => {
     } finally {
       ns.destroy?.();
     }
-    self.postMessage({ id, stdout: out.join("\n") });
+    self.postMessage({ id, stdout: out.join("\n"), images: collectCharts(p) });
   } catch (err) {
-    self.postMessage({ id, stdout: out.join("\n"), error: String((err as Error)?.message ?? err) });
+    let images: string[] = [];
+    try { images = collectCharts(await boot()); } catch { /* no charts */ }
+    self.postMessage({ id, stdout: out.join("\n"), error: String((err as Error)?.message ?? err), images });
   }
 };

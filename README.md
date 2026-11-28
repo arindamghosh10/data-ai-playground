@@ -24,7 +24,7 @@ npm run dev        # http://localhost:4321
 | `npm run test:e2e` | Browser tests on a phone and a desktop (Playwright) |
 | `npm run check` | Type check |
 | `npm run setup:py` | One-time: creates `.venv-py` with the same pandas/NumPy versions as Pyodide (needed by `npm test`) |
-| `npm run gen:outputs` | Re-runs every pandas example and saves its real output (after changing an example) |
+| `npm run gen:outputs` | Re-runs every pandas and chart example and saves its real output and chart images in `public/lesson-charts/` (after changing an example) |
 
 ## How it's built
 
@@ -56,7 +56,8 @@ npm run dev        # http://localhost:4321
 ## Deploy (Cloudflare Pages)
 
 After the first deploy, open a pandas topic (for example /topics/pandas/dataframes/) on a phone and press Run
-to confirm pandas downloads and runs. This couldn't be tested in the development sandbox.
+to confirm pandas downloads and runs. Do the same on /topics/charts/matplotlib/ and /topics/charts/seaborn/
+(a chart should appear under the code). This couldn't be tested in the development sandbox.
 
 
 Connect the repository in Cloudflare Pages with:

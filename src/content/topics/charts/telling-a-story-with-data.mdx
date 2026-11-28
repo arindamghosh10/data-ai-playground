@@ -1,0 +1,143 @@
+---
+title: "Telling a story with data"
+description: "Learn to turn analysis into a message people act on, from zero: find the point, write it as the title, highlight what matters, and end with a next step."
+minutes: 11
+level: Beginner
+prereqs: ["charts/honest-vs-misleading-charts", "basics/asking-good-questions"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import { StoryChart } from "../../../components/islands/ChartWidgets.tsx";
+import { CH } from "../../../data/charts";
+import { storySteps } from "../../../data/animations/charts";
+export const t = CH.story;
+
+<Why>analysis only matters if someone acts on it. The analysts who get listened to (and promoted) are the ones who turn numbers into a clear message, a recommendation and a next step.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A chart shows data. A **story** says what it means and what to do. The same three numbers can be:
+
+- **Data:** "Revenue by city: London $420, New York $390, Tokyo $195."
+- **Story:** "Tokyo sells less than half of London. Let's test a weekend offer there."
+
+<StepAnimation client:idle steps={storySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to build a data story">
+
+<OrderSteps steps={[
+  ["The point", "Write the one-sentence takeaway before making any chart."],
+  ["Title = point", "Use that sentence as the chart's title, not \"Revenue by city\"."],
+  ["Highlight", "One color for what matters, gray for context."],
+  ["Context", "Period, units, comparison, source."],
+  ["Next step", "What should the reader decide or do?"],
+]} />
+
+<Deeper summary="Go deeper: context, conflict, resolution">
+
+Many good data presentations follow a simple shape: **context** (where we are: "November revenue was $1,005"), **conflict** (what's wrong or surprising: "Tokyo is far behind"), **resolution** (what to do: "test a weekend offer and measure it for four weeks"). Start with the answer when your audience is busy, and keep the detail in an appendix.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: before and after">
+
+<StoryChart client:visible />
+
+</Section>
+
+<Section id="patterns" n={4} title="The same story in Python">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Showing everything you found.">
+Ten charts in analysis order (how you discovered things) loses the audience. Lead with the answer, then only the evidence that supports it.
+</Mistake>
+
+<Mistake title="2. A title that describes instead of says.">
+"Revenue by city" makes the reader do the work. "Tokyo sells less than half of London" tells them what matters.
+</Mistake>
+
+<Mistake title="3. Stopping at the insight.">
+"Tokyo is low" isn't a recommendation. Say what to do next, and how you'll know whether it worked.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="One-slide executive summary" code={"Title: the recommendation\n1 chart with a highlight\n3 bullets: why, cost, next step"} />
+  <UseCase industry="Product" role="Product analyst" title="Experiment write-up" code={"Result first: \"New checkout lifts conversion 4%\"\nthen method, data, caveats"} />
+  <UseCase industry="Consulting" role="Analyst" title="Pyramid principle" code={"answer → 3 supporting points → evidence"} note="A common structure for business writing." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which is the better chart title?" options={[
+  { text: "Tokyo sells less than half of London", correct: true, why: "It states the point." },
+  { text: "Revenue by city, November", why: "Accurate, but it doesn't say what matters." },
+]} />
+
+<Quiz q="2. Why gray out the other bars?" options={[
+  { text: "So the one that matters stands out", correct: true, why: "Color draws the eye; use it on purpose." },
+  { text: "To save ink", why: "It's about attention, not ink." },
+]} />
+
+<Quiz q="3. What should end a data story?" options={[
+  { text: "A recommended next step", correct: true, why: "So the audience knows what to decide or do." },
+  { text: "Every chart from the analysis", why: "Keep those in an appendix." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "matplotlib", lang: "python", code: "ax.set_title(\"Tokyo sells less than half of London\", loc=\"left\")\ncolors = [\"#2456d6\" if c == \"Tokyo\" else \"#c3cad6\" for c in cities]", note: "Title as the point; one highlight color." },
+  { label: "Slides", lang: "text", code: "Slide title = the takeaway\nOne chart per slide\nNext step at the bottom", note: "The same rules on a slide." },
+  { label: "Writing", lang: "text", code: "First line: the answer\nThen: why, evidence, next step", note: "Emails and reports too." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Real scenario" level="Medium" q="You found that one region underperforms. How would you present it to leadership in 5 minutes?" say="Answer first, then evidence, then recommendation." check="Communication, often the deciding skill in analyst interviews.">
+    Start with the takeaway and recommendation in one sentence. Show one chart with that region highlighted and the title stating the point, give two or three reasons supported by data, state caveats briefly, and end with a concrete next step and how we'll measure it. Keep the detail in an appendix.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Easy" q="What makes a chart title good?" say="Give a before and after." check="A basic but revealing skill.">
+    It states the insight, not just the topic: "Tokyo sells less than half of London" instead of "Revenue by city". The subtitle can carry the details: period, units, source.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Your analysis didn't find anything interesting. What do you present?" say="A null result is still a result." check="Honesty and maturity.">
+    That we checked and found no meaningful difference, with the evidence, because it prevents wasted effort (for example, not launching a costly change). Then suggest what to look at next, or what data would be needed to answer the question better.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Data stories in four lines">
+
+- Decide the one-sentence point before making charts.
+- Make the title the point; highlight what matters; gray the rest.
+- Add context: period, units, comparison, source.
+- End with a recommendation and how you'll measure it.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["insight", "What the data means, in one sentence."],
+  ["highlight", "Color used only on what matters."],
+  ["recommendation", "The action you suggest based on the data."],
+  ["appendix", "Supporting detail kept out of the main story."],
+]} />
