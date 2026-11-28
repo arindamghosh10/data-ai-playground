@@ -1,0 +1,40 @@
+---
+/** One interview question. The answer is the slot; `say` = how to deliver it; `check` = what the interviewer looks for. */
+interface Props {
+  type: "Explain it" | "Write the query" | "Write the code" | "Predict the output" | "Find the bug" | "Real scenario" | "Follow-up" | "Tricky" | "System design";
+  level: "Easy" | "Medium" | "Hard";
+  q: string;
+  say: string;
+  check: string;
+}
+const { type, level, q, say, check } = Astro.props;
+---
+<details class="iv" data-level={level}>
+  <summary>
+    <span class="tags"><span class="tg">{type}</span><span class:list={["tg", level]}>{level}</span></span>
+    <span class="qq" set:html={q} />
+    <span class="open">Try it first, then show the answer</span>
+  </summary>
+  <div class="ans prose">
+    <span class="lbl">Answer</span>
+    <slot />
+    <div class="say"><span class="lbl">How to say it</span><p>{say}</p></div>
+    <p class="check"><b>What they're checking:</b> {check}</p>
+  </div>
+</details>
+<style>
+  .iv { border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); }
+  summary { cursor: pointer; list-style: none; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  summary::-webkit-details-marker { display: none; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tg { font-size: .74rem; font-weight: 700; letter-spacing: .03em; padding: 2px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); }
+  .tg.Easy { color: var(--good); } .tg.Medium { color: var(--warn); } .tg.Hard { color: var(--bad); }
+  .qq { font-weight: 600; }
+  .open { font-size: .85rem; font-weight: 600; color: var(--accent); }
+  .open::after { content: " +"; }
+  .iv[open] .open { display: none; }
+  .ans { padding: 0 16px 16px; }
+  .lbl { font-size: .76rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .say { background: var(--sun-soft); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .check { border-left: 3px solid var(--accent); padding-left: 10px; }
+</style>

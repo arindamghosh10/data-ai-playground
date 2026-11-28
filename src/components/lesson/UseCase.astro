@@ -1,0 +1,18 @@
+---
+import { highlight } from "../../lib/highlight";
+interface Props { industry: string; role: string; title: string; code: string; note?: string }
+const { industry, role, title, code, note } = Astro.props;
+---
+<article class="uc">
+  <span class="ind">{industry} · {role}</span>
+  <h3>{title}</h3>
+  <pre class="code" set:html={highlight(code.trim())} />
+  {note && <p class="muted note">{note}</p>}
+</article>
+<style>
+  .uc { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .ind { font-size: .76rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  h3 { font-size: 1rem; }
+  .code { font-size: 13px; }
+  .note { font-size: .88rem; }
+</style>

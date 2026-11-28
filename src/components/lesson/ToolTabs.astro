@@ -1,0 +1,50 @@
+---
+/** "Same idea, other tools": the same concept shown in several tools. */
+import { highlight, type Lang } from "../../lib/highlight";
+interface Tab { label: string; lang: Lang; code: string; note: string }
+interface Props { tabs: Tab[] }
+const { tabs } = Astro.props;
+const uid = "tt" + Math.random().toString(36).slice(2, 8);
+---
+<div class="tooltabs" data-tooltabs>
+  <div class="tabs" role="tablist" aria-label="Tool">
+    {tabs.map((t, i) => (
+      <button type="button" role="tab" class="tab" id={`${uid}-t${i}`} aria-controls={`${uid}-p${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{t.label}</button>
+    ))}
+  </div>
+  {tabs.map((t, i) => (
+    <div role="tabpanel" id={`${uid}-p${i}`} aria-labelledby={`${uid}-t${i}`} hidden={i !== 0} class="panel">
+      <pre class="code" set:html={highlight(t.code.trim(), t.lang)} />
+      <p class="muted">{t.note}</p>
+    </div>
+  ))}
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-tooltabs]").forEach((box) => {
+    const tabs = [...box.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const select = (t: HTMLButtonElement) => {
+      tabs.forEach((x) => {
+        const on = x === t;
+        x.setAttribute("aria-selected", String(on));
+        x.tabIndex = on ? 0 : -1;
+        document.getElementById(x.getAttribute("aria-controls")!)!.hidden = !on;
+      });
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(t));
+      t.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        const n = tabs[(i + d + tabs.length) % tabs.length];
+        select(n); n.focus();
+      });
+    });
+  });
+</script>
+<style>
+  .tooltabs { display: flex; flex-direction: column; gap: 10px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: .92rem; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .panel { display: flex; flex-direction: column; gap: 8px; }
+</style>

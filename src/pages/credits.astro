@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+const items = [
+  ["Astro", "MIT", "https://astro.build"],
+  ["Preact", "MIT", "https://preactjs.com"],
+  ["sql.js (SQLite in the browser)", "MIT", "https://github.com/sql-js/sql.js"],
+  ["SQLite", "Public domain", "https://sqlite.org/copyright.html"],
+  ["Plus Jakarta Sans", "SIL Open Font License 1.1", "https://fonts.google.com/specimen/Plus+Jakarta+Sans"],
+  ["Inter", "SIL Open Font License 1.1", "https://fonts.google.com/specimen/Inter"],
+  ["JetBrains Mono", "SIL Open Font License 1.1", "https://fonts.google.com/specimen/JetBrains+Mono"],
+];
+---
+<Base title="Credits">
+  <section class="card" style="margin-top:16px">
+    <h1 style="font-size:1.8rem">Credits</h1>
+    <p class="muted">This site is built with open-source software and open-licensed fonts. Example datasets in lessons are made up for teaching.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Project</th><th>License</th></tr></thead>
+      <tbody>{items.map(([n, l, u]) => <tr><td><a href={u}>{n}</a></td><td>{l}</td></tr>)}</tbody></table></div>
+  </section>
+</Base>

@@ -1,0 +1,14 @@
+---
+/** A numbered lesson section. Shows up in the "On this page" bar. */
+interface Props { id: string; n: number | string; title: string; plain?: boolean }
+const { id, n, title, plain = false } = Astro.props;
+---
+<section class:list={["lesson-section", { card: !plain }]} id={id} data-toc={title}>
+  <h2 class="sec-title"><span class="sec-n">{n}</span>{title}</h2>
+  <div class="prose"><slot /></div>
+</section>
+<style>
+  .sec-title { font-size: 1.25rem; display: flex; gap: 10px; align-items: baseline; }
+  .sec-n { font-size: .8rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 2px 8px; flex: none; transform: translateY(-2px); }
+  .lesson-section { scroll-margin-top: 16px; }
+</style>

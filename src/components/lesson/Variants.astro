@@ -1,0 +1,16 @@
+---
+/** "Same question, different words": the ways interviewers phrase this topic. */
+interface Props { items: string[]; topic: string }
+const { items, topic } = Astro.props;
+---
+<aside class="variants">
+  <b>Same question, different words</b>
+  <p class="muted">Interviewers rarely say "use {topic}". Learn to spot it when they ask:</p>
+  <ul>{items.map((i) => <li>"{i}"</li>)}</ul>
+</aside>
+<style>
+  .variants { background: var(--sun-soft); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  p { font-size: .92rem; }
+  ul { padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  li { background: var(--surface); border-radius: 10px; padding: 4px 10px; font-weight: 500; font-size: .92rem; }
+</style>

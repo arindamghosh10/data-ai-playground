@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content";
+import { findTopic, topicHref } from "../../lib/course";
+interface Props { ids: string[] }
+const { ids } = Astro.props;
+const ready = new Set((await getCollection("topics")).map((e) => e.id));
+const items = ids.map((id) => ({ id, title: findTopic(id)?.title ?? id, ready: ready.has(id) }));
+---
+{items.length > 0 && (
+  <aside class="prereq" aria-label="Before this topic">
+    <b>Before this, you should know:</b>
+    <ul>
+      {items.map((p) => (
+        <li data-prereq={p.id}>{p.ready ? <a href={topicHref(p.id)}>{p.title}</a> : <span>{p.title}</span>}</li>
+      ))}
+    </ul>
+    <span class="muted hint">New to one of these? Open it first. Topics you've completed get a ✓.</span>
+  </aside>
+)}
+<style>
+  .prereq { background: var(--sun-soft); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  ul { padding: 0; list-style: none; display: flex; gap: 8px; flex-wrap: wrap; }
+  li { background: var(--surface); border-radius: 10px; padding: 3px 10px; font-weight: 600; font-size: .9rem; }
+  li a { text-decoration: none; }
+  :global(li.done)::before { content: "✓ "; color: var(--good); }
+  .hint { font-size: .88rem; }
+</style>

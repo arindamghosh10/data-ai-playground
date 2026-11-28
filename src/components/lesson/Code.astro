@@ -1,0 +1,9 @@
+---
+import { highlight, type Lang } from "../../lib/highlight";
+interface Props { code: string; lang?: Lang; label?: string }
+const { code, lang = "sql", label } = Astro.props;
+---
+<pre class="code" aria-label={label}><code set:html={highlight(code.trim(), lang)} /></pre>
+<style>
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+</style>

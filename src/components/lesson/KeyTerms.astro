@@ -1,0 +1,14 @@
+---
+interface Props { terms: [string, string][] }
+const { terms } = Astro.props;
+---
+<section class="card">
+  <span class="eyebrow">Key terms</span>
+  <dl>{terms.map(([t, d]) => <><dt>{t}</dt><dd>{d}</dd></>)}</dl>
+</section>
+<style>
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; }
+  dt { font-weight: 600; font-family: var(--mono); font-size: .9rem; }
+  dd { margin: 0; }
+  @media (max-width: 520px) { dl { grid-template-columns: 1fr; } dd { margin-bottom: 6px; } }
+</style>

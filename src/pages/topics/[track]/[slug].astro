@@ -1,0 +1,98 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Prereqs from "../../../components/lesson/Prereqs.astro";
+import { findTopic, neighbours, topicHref } from "../../../lib/course";
+import { readyIds } from "../../../lib/ready";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("topics");
+  return entries.map((entry) => {
+    const [track, slug] = entry.id.split("/");
+    return { params: { track, slug }, props: { entry } };
+  });
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const meta = findTopic(entry.id);
+if (!meta) throw new Error(`Topic "${entry.id}" has an MDX file but is missing from src/data/curriculum.ts`);
+const ready = await readyIds();
+const { prev, next } = neighbours(entry.id);
+const d = entry.data;
+---
+<Base title={`${d.title} (${meta.track.name})`} description={d.description} nav="topics">
+  <article class="stack topic" data-topic={entry.id}>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/topics/">All topics</a><span aria-hidden="true">›</span><a href={`/topics/#track-${meta.track.id}`}>{meta.track.name}</a><span aria-hidden="true">›</span><span aria-current="page">{meta.title}</span>
+    </nav>
+    <header class="stack-sm">
+      <h1 class="title">{d.title}</h1>
+      <div class="meta">
+        <span class="pill">{d.minutes} min</span>
+        <span class="pill">{d.level}</span>
+        <span class="pill">{meta.track.name} · topic {meta.index} of {meta.track.topics.length}</span>
+        <span class="pill done-pill" id="donePill" hidden>✓ Completed</span>
+      </div>
+    </header>
+    <nav class="toc" id="toc" aria-label="On this page"></nav>
+    <Prereqs ids={d.prereqs} />
+
+    <Content />
+
+    <section class="card finish">
+      <p><b>Finished this topic?</b> Mark it complete to track your progress on the road.</p>
+      <div class="row">
+        <button type="button" class="btn" id="completeBtn" aria-pressed="false">Mark as complete</button>
+      </div>
+    </section>
+
+    <nav class="next" aria-label="Previous and next topic">
+      {prev ? (ready.has(prev.id) ? <a class="btn ghost" href={topicHref(prev.id)}>← {prev.title}</a> : <span class="btn ghost disabled" aria-disabled="true">← {prev.title} (soon)</span>) : <span />}
+      {next ? (ready.has(next.id) ? <a class="btn" href={topicHref(next.id)}>Next: {next.title} →</a> : <span class="btn ghost disabled" aria-disabled="true">Next: {next.title} (coming soon)</span>) : <a class="btn" href="/road/">Back to the road →</a>}
+    </nav>
+  </article>
+</Base>
+<script>
+  import { loadProgress, setCompleted } from "../../../lib/progress";
+  const article = document.querySelector<HTMLElement>("[data-topic]")!;
+  const id = article.dataset.topic!;
+
+  // "On this page" bar from the lesson sections.
+  const toc = document.getElementById("toc")!;
+  document.querySelectorAll<HTMLElement>(".lesson-section[data-toc]").forEach((s) => {
+    const a = document.createElement("a");
+    a.href = "#" + s.id; a.textContent = s.dataset.toc!;
+    toc.appendChild(a);
+  });
+  toc.hidden = !toc.children.length;
+
+  // Completion state.
+  const btn = document.getElementById("completeBtn") as HTMLButtonElement;
+  const pill = document.getElementById("donePill")!;
+  const sync = (done: boolean) => {
+    btn.textContent = done ? "✓ Completed (undo)" : "Mark as complete";
+    btn.setAttribute("aria-pressed", String(done));
+    btn.classList.toggle("ghost", done);
+    pill.hidden = !done;
+  };
+  const doneSet = new Set(loadProgress().completed);
+  sync(doneSet.has(id));
+  btn.addEventListener("click", () => sync(setCompleted(id, btn.getAttribute("aria-pressed") !== "true").completed.includes(id)));
+
+  // Tick prerequisites already completed.
+  document.querySelectorAll<HTMLElement>("[data-prereq]").forEach((li) => li.classList.toggle("done", doneSet.has(li.dataset.prereq!)));
+</script>
+<style>
+  .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+  .crumbs { font-size: .9rem; font-weight: 500; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; }
+  .crumbs a { text-decoration: none; }
+  .title { font-size: clamp(1.7rem, 5vw, 2.3rem); }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; }
+  .done-pill { color: var(--good); border-color: var(--good); }
+  .toc { display: flex; gap: 6px; flex-wrap: wrap; }
+  .toc :global(a) { font-size: .85rem; font-weight: 600; text-decoration: none; padding: 4px 10px; border-radius: 99px; background: var(--accent-soft); }
+  .finish { border-color: var(--accent); }
+  .next { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .disabled { opacity: .6; cursor: default; }
+</style>

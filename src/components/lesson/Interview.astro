@@ -1,0 +1,26 @@
+---
+/** Wraps <InterviewQ> items and adds a level filter. */
+---
+<div class="interview" data-interview>
+  <div class="chips" role="group" aria-label="Filter by level">
+    <button type="button" class="chip" data-lv="all" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-lv="Easy" aria-pressed="false">Easy</button>
+    <button type="button" class="chip" data-lv="Medium" aria-pressed="false">Medium</button>
+    <button type="button" class="chip" data-lv="Hard" aria-pressed="false">Hard</button>
+  </div>
+  <div class="list"><slot /></div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-interview]").forEach((box) => {
+    box.querySelector(".chips")!.addEventListener("click", (e) => {
+      const c = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-lv]");
+      if (!c) return;
+      box.querySelectorAll("[data-lv]").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+      box.querySelectorAll<HTMLElement>("[data-level]").forEach((q) => (q.hidden = c.dataset.lv !== "all" && q.dataset.level !== c.dataset.lv));
+    });
+  });
+</script>
+<style>
+  .interview { display: flex; flex-direction: column; gap: 12px; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+</style>

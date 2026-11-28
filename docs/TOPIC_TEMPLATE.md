@@ -1,0 +1,50 @@
+# Writing a topic
+
+Every topic follows the same 12 parts, so learners always know what's coming.
+The reference topic is `src/content/topics/sql/group-by.mdx`. Copy it and change the content.
+
+## Steps
+
+1. Check the topic is listed in `src/data/curriculum.ts`. Its id is `<track id>/<slug>`.
+2. Create `src/content/topics/<track id>/<slug>.mdx`. The page goes live as soon as the file exists.
+3. Fill in the frontmatter:
+   ```yaml
+   title: "GROUP BY: totals for each group"
+   description: "One sentence for search engines."
+   minutes: 15
+   level: Beginner        # Beginner | Intermediate | Advanced
+   prereqs: ["sql/select", "sql/where"]
+   ```
+4. Write the sections below.
+5. Add a unit test in `tests/unit/` that checks every number quoted in the lesson (see `group-by-facts.test.ts`).
+6. Run `npm test`, `npm run test:e2e` and `npm run check`.
+
+## The 12 parts
+
+| # | Part | Component |
+|---|------|-----------|
+| 1 | Before this, you should know | automatic, from `prereqs` |
+| 2 | Why it matters (one line, real work) | `<Why>` |
+| 3 | The idea + Explain animation | `<Section>`, a component in `src/components/animations/` |
+| 4 | How it works, step by step | `<OrderSteps>`, `<Deeper>` |
+| 5 | Code, line by line + try it | `<CodeExplain>`, `<SqlPlayground>` |
+| 6 | Patterns you'll use every day | `<SqlPatterns>` |
+| 7 | Common mistakes | `<Mistake>` |
+| 8 | Real use cases in jobs | `<UseCases>` + `<UseCase>` |
+| 9 | Practice | `<Quiz>` + a challenge |
+| 10 | Same idea, other tools | `<ToolTabs>` |
+| 11 | Interview questions (several types and levels) | `<Interview>` + `<InterviewQ>`, `<Variants>` |
+| 12 | Summary + key terms | `<Summary>`, `<KeyTerms>` |
+
+## Writing rules
+
+- Plain US English. Short sentences. One idea per paragraph.
+- Examples must work for a worldwide audience (cities such as New York, London, Tokyo; amounts in $).
+- Every number in the text must match what the code really returns. Test it.
+- Interview questions: mix types (Explain it, Write the query, Predict the output, Find the bug,
+  Real scenario, Follow-up, Tricky) and levels (Easy, Medium, Hard). Each one has "How to say it"
+  and "What they're checking".
+- Claims about tools (for example, which databases reject a query) must be correct. Cite a source
+  in a code comment if it isn't common knowledge.
+- Interactive parts must work on a phone, with a keyboard, and with reduced motion.
+- No links out to videos. Everything is taught on the page.

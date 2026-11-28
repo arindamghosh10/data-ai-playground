@@ -1,0 +1,15 @@
+---
+/** A numbered list of [keyword, explanation] pairs, e.g. the order SQL runs in. */
+interface Props { steps: [string, string][] }
+const { steps } = Astro.props;
+---
+<ol class="steps">
+  {steps.map(([k, text]) => <li><code>{k}</code><span>{text}</span></li>)}
+</ol>
+<style>
+  .steps { padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: s; }
+  li { display: grid; grid-template-columns: 26px 120px 1fr; gap: 10px; align-items: baseline; padding: 8px 12px; border-radius: 12px; background: var(--bg); }
+  li::before { counter-increment: s; content: counter(s); font-family: var(--display); font-weight: 700; color: var(--accent); }
+  code { justify-self: start; }
+  @media (max-width: 520px) { li { grid-template-columns: 22px 1fr; } li span { grid-column: 2; } }
+</style>

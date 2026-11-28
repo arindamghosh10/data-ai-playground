@@ -1,0 +1,96 @@
+---
+import Base from "../layouts/Base.astro";
+import { tracks, goals, topicId, topicHref } from "../lib/course";
+import { readyIds } from "../lib/ready";
+const ready = await readyIds();
+const info = tracks.map((t) => {
+  const ids = t.topics.map((tp) => topicId(t.id, tp.slug));
+  const readyTopics = ids.filter((id) => ready.has(id));
+  return { ...t, ids, readyCount: readyTopics.length, first: readyTopics[0] };
+});
+const main = info.filter((t) => t.main);
+const branches = info.filter((t) => !t.main);
+---
+<Base title="The road" nav="road" description="One guided path from zero to building AI systems. Pick a goal and see exactly what to learn, in order.">
+  <div class="stack">
+    <section class="card">
+      <h1 class="h1-sm">The road</h1>
+      <p class="muted">One path from zero to AI. Choose a goal and we'll highlight what you need. Not sure? Keep <b>All the way to AI</b>.</p>
+      <div class="chips" id="goals" role="group" aria-label="Choose your goal">
+        {goals.map((g, i) => <button type="button" class="chip" data-goal={g.id} data-tracks={g.tracks ? g.tracks.join(",") : ""} aria-pressed={i === 0 ? "true" : "false"}>{g.name}</button>)}
+      </div>
+      <div class="row"><a class="btn" id="continue" href={main.find((t) => t.first)?.first ? topicHref(main.find((t) => t.first)!.first!) : "/topics/"}>Start →</a><span class="muted" id="progressText"></span></div>
+    </section>
+
+    {[{ title: "Main road", list: main, branch: false }, { title: "Extra branches (go deeper when you're ready)", list: branches, branch: true }].map((grp) => (
+      <section class="stack-sm">
+        <h2>{grp.title}</h2>
+        <ol class="road">
+          {grp.list.map((t, i) => (
+            <li class="stage" data-track={t.id} data-ids={t.ids.join(",")}>
+              <span class="st" aria-hidden="true">{grp.branch ? "+" : i + 1}</span>
+              <a class="t" href={`/topics/#track-${t.id}`}>
+                <span class="name">{t.name}</span>
+                <small>{t.desc} · {t.topics.length} topics{t.readyCount > 0 ? ` · ${t.readyCount} open now` : " · coming soon"}</small>
+              </a>
+              <span class="tag" hidden>Done</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</Base>
+<script>
+  import { loadProgress, saveProgress } from "../lib/progress";
+  import { allTopics, topicHref } from "../lib/course";
+
+  const p = loadProgress();
+  const done = new Set(p.completed);
+  const stages = [...document.querySelectorAll<HTMLElement>(".stage")];
+  // Ids of topics that have a page, written at build time.
+  const openIds = new Set(JSON.parse(document.getElementById("open-ids")?.textContent ?? "[]") as string[]);
+
+  stages.forEach((s) => {
+    const ids = (s.dataset.ids ?? "").split(",");
+    const n = ids.filter((id) => done.has(id)).length;
+    if (n) {
+      const small = s.querySelector("small")!;
+      small.textContent += ` · ${n} completed`;
+    }
+    if (n === ids.length) { s.classList.add("done"); s.querySelector<HTMLElement>(".tag")!.hidden = false; }
+  });
+
+  function applyGoal(id: string) {
+    const btn = document.querySelector<HTMLButtonElement>(`[data-goal="${id}"]`) ?? document.querySelector<HTMLButtonElement>("[data-goal]")!;
+    document.querySelectorAll("[data-goal]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    const allow = btn.dataset.tracks ? btn.dataset.tracks.split(",") : null;
+    stages.forEach((s) => s.classList.toggle("off", !!allow && !allow.includes(s.dataset.track!)));
+    const next = allTopics().find((t) => openIds.has(t.id) && !done.has(t.id) && (!allow || allow.includes(t.track.id)));
+    const a = document.getElementById("continue") as HTMLAnchorElement;
+    if (next) { a.href = topicHref(next.id); a.textContent = `${done.size ? "Continue" : "Start"}: ${next.title} →`; }
+    else { a.href = "/topics/"; a.textContent = "Browse all topics →"; }
+    document.getElementById("progressText")!.textContent = done.size ? `${done.size} topic${done.size === 1 ? "" : "s"} completed` : "";
+    saveProgress({ ...loadProgress(), goal: btn.dataset.goal });
+  }
+  document.getElementById("goals")!.addEventListener("click", (e) => {
+    const c = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-goal]");
+    if (c) applyGoal(c.dataset.goal!);
+  });
+  applyGoal(p.goal ?? "all");
+</script>
+<script type="application/json" id="open-ids" set:html={JSON.stringify([...ready])} />
+<style>
+  .h1-sm { font-size: clamp(1.6rem, 5vw, 2rem); }
+  .stack-sm { display: flex; flex-direction: column; gap: 12px; }
+  .road { list-style: none; padding: 0 0 0 18px; border-left: 3px dotted var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .stage { margin-left: -31px; display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 10px 10px; transition: opacity .2s; }
+  .st { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 3px solid var(--line); background: var(--bg); color: var(--muted); font-size: .9rem; }
+  .stage.done .st { background: var(--good); border-color: var(--good); color: var(--on-accent); }
+  .t { flex: 1; min-width: 0; display: flex; flex-direction: column; text-decoration: none; color: var(--ink); }
+  .t .name { font-weight: 600; }
+  .t small { color: var(--muted); }
+  .t:hover .name { color: var(--accent); }
+  .tag { font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--good) 15%, var(--surface)); color: var(--good); }
+  .stage:global(.off) { opacity: .35; }
+</style>

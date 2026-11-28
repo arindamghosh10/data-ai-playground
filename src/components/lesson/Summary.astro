@@ -1,0 +1,15 @@
+---
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<section class="summary lesson-section" id="summary" data-toc="Summary">
+  <span class="eyebrow">Summary</span>
+  <h2>{title}</h2>
+  <div class="body"><slot /></div>
+</section>
+<style>
+  .summary { border-radius: 18px; padding: 22px; background: var(--accent); color: var(--on-accent); display: flex; flex-direction: column; gap: 10px; }
+  .eyebrow { color: inherit; opacity: .85; }
+  .body :global(ul) { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .body :global(code) { background: color-mix(in srgb, var(--on-accent) 18%, transparent); color: inherit; }
+</style>

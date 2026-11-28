@@ -1,0 +1,44 @@
+---
+/**
+ * A multiple-choice question with instant feedback. Exactly one option has correct: true.
+ * Option text may contain <code>…</code>.
+ */
+interface Option { text: string; correct?: boolean; why: string }
+interface Props { q: string; options: Option[] }
+const { q, options } = Astro.props;
+---
+<div class="quiz" data-quiz>
+  <p class="q" set:html={q} />
+  <div class="opts">
+    {options.map((o) => (
+      <button type="button" class="opt" data-ok={o.correct ? "1" : "0"} data-why={o.why} set:html={o.text} />
+    ))}
+  </div>
+  <p class="fb" aria-live="polite"></p>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-quiz]").forEach((quiz) => {
+    const fb = quiz.querySelector<HTMLElement>(".fb")!;
+    quiz.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".opt");
+      if (!b) return;
+      quiz.querySelectorAll(".opt").forEach((o) => o.classList.remove("right", "wrong"));
+      const ok = b.dataset.ok === "1";
+      b.classList.add(ok ? "right" : "wrong");
+      fb.textContent = (ok ? "✓ Correct. " : "✗ Not quite. ") + (b.dataset.why ?? "");
+      fb.className = "fb " + (ok ? "ok" : "no");
+    });
+  });
+</script>
+<style>
+  .quiz { display: flex; flex-direction: column; gap: 8px; }
+  .q { font-weight: 600; }
+  .opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt { text-align: left; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; font-weight: 500; }
+  .opt:hover { border-color: var(--accent); }
+  .opt :global(code) { background: transparent; padding: 0; }
+  .opt:global(.right) { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+  .opt:global(.wrong) { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+  .fb { font-weight: 600; min-height: 1.5em; }
+  .fb:global(.ok) { color: var(--good); } .fb:global(.no) { color: var(--bad); }
+</style>

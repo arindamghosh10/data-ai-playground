@@ -1,0 +1,84 @@
+---
+import Base from "../../layouts/Base.astro";
+import { tracks, topicId, topicHref } from "../../lib/course";
+import { readyIds } from "../../lib/ready";
+const ready = await readyIds();
+const groups = [
+  { title: "Main road", list: tracks.filter((t) => t.main), branch: false },
+  { title: "Extra branches", list: tracks.filter((t) => !t.main), branch: true },
+];
+---
+<Base title="All topics" nav="topics" description="Every data and AI topic in one list: Python, SQL, pandas, PySpark, statistics, ML, deep learning, LLMs, agents, data engineering and career prep.">
+  <div class="stack">
+    <section class="stack-sm">
+      <h1 class="h1-sm">All topics</h1>
+      <p class="muted">Jump to anything. Each topic tells you what to know first, so it's safe to start anywhere.</p>
+      <label for="q" class="visually-hidden">Search topics</label>
+      <input id="q" class="search" type="search" placeholder="Search: join, groupby, spark, RAG, interview…" autocomplete="off" />
+      <div class="legend"><span class="l-ready">Open now</span><span class="l-soon">Coming soon</span><span class="l-done">Completed</span></div>
+    </section>
+    {groups.map((g) => (
+      <section class="stack-sm grp">
+        <h2>{g.title}</h2>
+        {g.list.map((t, i) => (
+          <section class="card track" id={`track-${t.id}`} data-name={t.name.toLowerCase()}>
+            <div class="head">
+              <span class:list={["num", { br: g.branch }]} aria-hidden="true">{g.branch ? "+" : i + 1}</span>
+              <div><h3>{t.name}</h3><p class="muted small">{t.desc} · {t.topics.length} topics</p></div>
+            </div>
+            <ul class="topics">
+              {t.topics.map((tp) => {
+                const id = topicId(t.id, tp.slug);
+                return ready.has(id)
+                  ? <li data-name={tp.title.toLowerCase()}><a class="topic ready" data-id={id} href={topicHref(id)}>{tp.title}</a></li>
+                  : <li data-name={tp.title.toLowerCase()}><span class="topic soon">{tp.title}<span class="visually-hidden"> (coming soon)</span></span></li>;
+              })}
+            </ul>
+          </section>
+        ))}
+      </section>
+    ))}
+    <p class="muted" id="empty" hidden>No topic matches that yet.</p>
+  </div>
+</Base>
+<script>
+  import { loadProgress } from "../../lib/progress";
+  const done = new Set(loadProgress().completed);
+  document.querySelectorAll<HTMLAnchorElement>("a.topic[data-id]").forEach((a) => {
+    if (done.has(a.dataset.id!)) { a.classList.add("done"); a.insertAdjacentHTML("beforeend", '<span class="visually-hidden"> (completed)</span>'); }
+  });
+  const q = document.getElementById("q") as HTMLInputElement;
+  q.addEventListener("input", () => {
+    const v = q.value.trim().toLowerCase();
+    let any = false;
+    document.querySelectorAll<HTMLElement>(".track").forEach((tr) => {
+      const trackHit = tr.dataset.name!.includes(v);
+      let n = 0;
+      tr.querySelectorAll<HTMLElement>("li").forEach((li) => { const hit = !v || trackHit || li.dataset.name!.includes(v); li.hidden = !hit; if (hit) n++; });
+      tr.hidden = n === 0; if (n) any = true;
+    });
+    document.querySelectorAll<HTMLElement>(".grp").forEach((g) => (g.hidden = !g.querySelector(".track:not([hidden])")));
+    document.getElementById("empty")!.hidden = any;
+  });
+</script>
+<style>
+  .h1-sm { font-size: clamp(1.6rem, 5vw, 2rem); }
+  .stack-sm { display: flex; flex-direction: column; gap: 12px; }
+  .search { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
+  .search:focus { outline: none; border-color: var(--accent); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; font-weight: 600; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .l-ready::before { background: var(--accent); } .l-soon::before { border: 1.5px dashed var(--muted); } .l-done::before { background: var(--good); }
+  .head { display: flex; align-items: center; gap: 10px; }
+  .num { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--display); font-weight: 700; background: var(--accent); color: var(--on-accent); }
+  .num.br { background: var(--sun); color: var(--sun-ink); }
+  .small { font-size: .88rem; }
+  .track { scroll-margin-top: 16px; }
+  .topics { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .topic { display: inline-block; border-radius: 10px; padding: 6px 12px; font-weight: 500; font-size: .92rem; border: 1.5px solid var(--line); }
+  .topic.ready { border-color: var(--accent); color: var(--accent); text-decoration: none; font-weight: 600; background: var(--accent-soft); }
+  .topic.ready:hover { background: var(--accent); color: var(--on-accent); }
+  .topic:global(.done) { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+  .topic:global(.done)::before { content: "✓ "; }
+  .topic.soon { color: var(--muted); border-style: dashed; }
+</style>

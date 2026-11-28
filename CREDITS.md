@@ -1,0 +1,13 @@
+# Credits
+
+| Project | Use | License |
+|---|---|---|
+| [Astro](https://astro.build) | Site framework | MIT |
+| [Preact](https://preactjs.com) | Interactive parts | MIT |
+| [sql.js](https://github.com/sql-js/sql.js) | SQLite in the browser | MIT |
+| [SQLite](https://sqlite.org) | SQL engine | Public domain |
+| [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) | Headings | SIL OFL 1.1 |
+| [Inter](https://fonts.google.com/specimen/Inter) | Body text | SIL OFL 1.1 |
+| [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) | Code | SIL OFL 1.1 |
+
+Datasets in lessons are made up for teaching. Add any new library, font, image or dataset here before using it.

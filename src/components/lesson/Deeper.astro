@@ -1,0 +1,6 @@
+---
+/** Collapsible extra detail. Keeps the page simple for beginners. */
+interface Props { summary: string }
+const { summary } = Astro.props;
+---
+<details class="deeper"><summary>{summary}</summary><div class="deeper-body prose"><slot /></div></details>

@@ -1,0 +1,104 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../config";
+import { counts, allTopics, topicHref } from "../lib/course";
+import { readyIds } from "../lib/ready";
+const c = counts();
+const ready = await readyIds();
+const readyList = allTopics().filter((t) => ready.has(t.id)).map((t) => ({ id: t.id, title: t.title, track: t.track.name }));
+const sections = ["Before this, you should know", "Why it matters", "The idea, with an animation", "How it works, step by step", "Code you can run, line by line", "Patterns you'll use every day", "Common mistakes", "Real use cases in jobs", "Practice", "Same idea in other tools", "Interview questions", "Summary & key terms"];
+---
+<Base>
+  <div class="stack">
+    <section class="hero">
+      <h1>{SITE.tagline}</h1>
+      <p class="lead muted">Python, SQL, pandas, PySpark, statistics, machine learning, LLMs and AI agents. Every topic is explained simply, with animations, code you can run in your browser, real use cases and interview questions. Free, and no sign-up.</p>
+      <div class="stats"><span><b>{c.tracks}</b> tracks</span><span><b>{c.topics}</b> topics</span><span><b>{c.goals}</b> career goals</span></div>
+    </section>
+
+    <div id="continue" class="continue card" hidden>
+      <span class="eyebrow">Continue where you left off</span>
+      <a class="btn" id="continueLink" href="/road/">Continue →</a>
+    </div>
+
+    <div class="doors">
+      <a class="door primary" href="/road/">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h7a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h7"/></svg></span>
+        <h2>Start from zero</h2>
+        <p class="muted">Never coded? Follow one guided road from "what is data?" to building AI agents. We always show you what's next.</p>
+        <span class="cta">Follow the road →</span>
+      </a>
+      <a class="door" href="/topics/">
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+        <h2>Browse all topics</h2>
+        <p class="muted">Know what you need? Jump straight to any topic: SQL joins, PySpark, RAG, agents, interview prep…</p>
+        <span class="cta">Open the library →</span>
+      </a>
+    </div>
+
+    <section class="stack-sm">
+      <h2>Who it's for</h2>
+      <div class="who">
+        <div><b>Students</b><span class="muted">Start from zero, no coding needed</span></div>
+        <div><b>Career switchers</b><span class="muted">Pick a goal and follow it</span></div>
+        <div><b>Working pros</b><span class="muted">Learn just the topic you need</span></div>
+        <div><b>Job seekers</b><span class="muted">Interview questions in every topic</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Every topic works the same way</h2>
+      <p class="muted">Short and simple at the top. Go deeper only when you want to.</p>
+      <ol class="anatomy">{sections.map((s) => <li>{s}</li>)}</ol>
+    </section>
+
+    {readyList.length > 0 && (
+      <section class="stack-sm">
+        <h2>Open now</h2>
+        <div class="ready">
+          {readyList.map((t) => <a class="card topic-card" href={topicHref(t.id)}><span class="eyebrow">{t.track}</span><b>{t.title}</b><span class="cta">Start →</span></a>)}
+        </div>
+        <p class="muted">New topics are added every week. The full list is in <a href="/topics/">All topics</a>.</p>
+      </section>
+    )}
+  </div>
+</Base>
+<script>
+  import { loadProgress } from "../lib/progress";
+  import { allTopics, findTopic, topicHref } from "../lib/course";
+  const p = loadProgress();
+  if (p.completed.length) {
+    const done = new Set(p.completed);
+    const ready = new Set([...document.querySelectorAll<HTMLAnchorElement>(".topic-card")].map((a) => a.pathname.replace(/^\/topics\/|\/$/g, "")));
+    const next = allTopics().find((t) => ready.has(t.id) && !done.has(t.id));
+    const box = document.getElementById("continue")!;
+    const link = document.getElementById("continueLink") as HTMLAnchorElement;
+    box.hidden = false;
+    if (next) { link.href = topicHref(next.id); link.textContent = `Continue: ${next.title} →`; }
+    else { const last = findTopic(p.completed[p.completed.length - 1]); link.textContent = last ? `You finished ${last.title}. See the road →` : "See the road →"; }
+  }
+</script>
+<style>
+  .hero { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+  .lead { font-size: 1.08rem; max-width: 62ch; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: .95rem; }
+  .stats b { color: var(--ink); font-family: var(--display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .continue { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; border-color: var(--accent); }
+  .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .door { text-decoration: none; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, transform .15s; }
+  .door:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .door.primary { border-color: var(--accent); background: var(--accent-soft); }
+  .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--accent); border: 1px solid var(--line); }
+  .ic svg { width: 24px; height: 24px; }
+  .cta { margin-top: auto; padding-top: 6px; font-weight: 600; color: var(--accent); }
+  .stack-sm { display: flex; flex-direction: column; gap: 12px; }
+  .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .who > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: .9rem; display: flex; flex-direction: column; gap: 2px; }
+  .who b { font-family: var(--display); font-size: 1rem; }
+  .anatomy { columns: 2; column-gap: 28px; padding-left: 22px; }
+  .anatomy li { break-inside: avoid; padding: 2px 0; }
+  .ready { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .topic-card { text-decoration: none; color: var(--ink); gap: 6px; }
+  .topic-card:hover { border-color: var(--accent); }
+  @media (max-width: 620px) { .doors { grid-template-columns: 1fr; } .who { grid-template-columns: 1fr 1fr; } .anatomy { columns: 1; } }
+</style>
