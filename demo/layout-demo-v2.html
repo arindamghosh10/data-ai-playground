@@ -238,6 +238,23 @@ details.deeper > div { padding: 0 16px 16px; display: flex; flex-direction: colu
 .summary-card { border-radius: 18px; padding: 20px; background: var(--accent); color: var(--on-accent); display: flex; flex-direction: column; gap: 10px; }
 .summary-card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .summary-card code { background: color-mix(in srgb, var(--on-accent) 18%, transparent); color: inherit; }
+.iv-list { display: flex; flex-direction: column; gap: 10px; }
+.iv { border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); }
+.iv > summary { cursor: pointer; list-style: none; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.iv > summary::-webkit-details-marker { display: none; }
+.iv .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.iv .tg { font-size: .74rem; font-weight: 800; letter-spacing: .04em; padding: 2px 8px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); }
+.iv .tg.Easy { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.iv .tg.Medium { color: #b37a00; border-color: color-mix(in srgb, var(--sun) 70%, transparent); }
+.iv .tg.Hard { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.iv .qq { font-weight: 700; }
+.iv .open { font-size: .85rem; font-weight: 800; color: var(--accent); }
+.iv[open] .open { display: none; }
+.iv .ans { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.iv .ans .lbl { font-size: .76rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.iv .say { background: var(--sun-soft); border-radius: 12px; padding: 10px 12px; }
+.iv .check { border-left: 3px solid var(--accent); padding-left: 10px; }
+.variants li { font-weight: 600 !important; }
 .next { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; max-width: calc(100% - 32px); z-index: 20; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -282,7 +299,7 @@ details.deeper > div { padding: 0 16px 16px; display: flex; flex-direction: colu
       <div><b>Working pros</b><span class="muted">Learn just one topic</span></div>
       <div><b>Companies</b><span class="muted">See learners' real projects</span></div>
     </div>
-    <p class="note"><b>BELOW THIS:</b> a sample animation, latest videos from the channel, featured projects, footer.</p>
+    <p class="note"><b>BELOW THIS:</b> a sample animation, featured projects, footer. No videos: every topic is taught fully on this site. Your videos only point people here.</p>
   </main>
 
   <!-- ================= ROAD ================= -->
@@ -324,7 +341,7 @@ details.deeper > div { padding: 0 16px 16px; display: flex; flex-direction: colu
     <div class="meta"><span class="pill">⏱ 15 min</span><span class="pill">Beginner</span><span class="pill">SQL · topic 4 of 14</span></div>
     <p class="note"><b>TOPIC MAP.</b> A topic now has enough to master it. The top part (idea, animation, code) takes 5 minutes. Everything after it goes deeper for those who want it.</p>
     <nav class="toc" aria-label="On this page">
-      <a href="#s-idea">The idea</a><a href="#s-how">How it runs</a><a href="#s-code">Code</a><a href="#s-patterns">Patterns</a><a href="#s-mistakes">Mistakes</a><a href="#s-uses">Use cases</a><a href="#s-practice">Practice</a><a href="#s-tools">Other tools</a><a href="#s-interview">Interview</a><a href="#s-summary">Summary</a>
+      <a href="#s-idea">The idea</a><a href="#s-how">How it runs</a><a href="#s-code">Code</a><a href="#s-patterns">Patterns</a><a href="#s-mistakes">Mistakes</a><a href="#s-uses">Use cases</a><a href="#s-practice">Practice</a><a href="#s-tools">Other tools</a><a href="#s-interview">Interview questions</a><a href="#s-summary">Summary</a>
     </nav>
 
     <div class="prereq">
@@ -509,18 +526,24 @@ GROUP BY customer_id;</pre><span class="muted" style="font-size:.88rem">One row 
     </section>
 
     <!-- Interview -->
+    <p class="note"><b>INTERVIEW PREP.</b> Every topic ends with this section. The same idea is asked in different ways: explain it, write it, predict the output, find the bug, a business scenario, a follow-up. Each answer shows how to say it and what the interviewer is checking.</p>
     <section class="card" id="s-interview">
-      <span class="eyebrow">9 · Interview corner</span>
-      <p>This is a common question in data analyst and data engineer interviews:</p>
-      <p style="font-weight:700">"Find the city with the highest total revenue. Show only that one city."</p>
-      <details class="deeper"><summary>Show the answer</summary><div>
-        <pre class="snippet"><span class="kw">SELECT</span> city, <span class="fn">SUM</span>(amount) <span class="kw">AS</span> total
-<span class="kw">FROM</span> orders
-<span class="kw">GROUP BY</span> city
-<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>
-<span class="kw">LIMIT</span> 1;</pre>
-        <p>Answer on Maya's data: <b>London, $290</b>. Group, sort the biggest first, keep one row. Interviewers often follow up with "what if two cities tie?" The answer uses window functions, a later topic.</p>
-      </div></details>
+      <span class="eyebrow">9 · Interview questions</span>
+      <p>How GROUP BY shows up in data analyst, data scientist and data engineer interviews. Try to answer each one before you open it.</p>
+      <div class="goals" id="ivFilter" role="group" aria-label="Filter by level">
+        <button class="chip" data-lv="all" aria-pressed="true">All</button>
+        <button class="chip" data-lv="Easy" aria-pressed="false">Easy</button>
+        <button class="chip" data-lv="Medium" aria-pressed="false">Medium</button>
+        <button class="chip" data-lv="Hard" aria-pressed="false">Hard</button>
+      </div>
+      <div class="iv-list" id="ivList"></div>
+      <div class="prereq">
+        <b>Same question, different words</b>
+        <p class="muted" style="font-size:.92rem">Interviewers rarely say "use GROUP BY". Learn to spot it when they ask:</p>
+        <ul class="variants">
+          <li>"Total sales per region"</li><li>"How many users signed up each month?"</li><li>"Average salary by department"</li><li>"Which customers placed more than 5 orders?"</li><li>"Number of support tickets per agent"</li><li>"Daily active users"</li>
+        </ul>
+      </div>
     </section>
 
     <!-- Summary -->
@@ -810,6 +833,51 @@ GROUP BY customer_id;</pre><span class="muted" style="font-size:.88rem">One row 
   }
   $("#patTabs").addEventListener("click", e => { const t = e.target.closest("[data-pat]"); t && setPat(+t.dataset.pat); });
   setPat(0);
+
+  /* ---------- interview questions ---------- */
+  const sn = s => `<pre class="snippet">${s}</pre>`;
+  const ivs = [
+    { type: "Explain it", lv: "Easy", q: "What does GROUP BY do? Explain it to a manager who doesn't know SQL.",
+      a: `<p>"GROUP BY puts rows that share a value into groups, then calculates one summary for each group. For example, it turns a list of every sale into total sales per city."</p>`,
+      say: "One plain sentence, then one business example. Avoid jargon.", check: "Can you explain technical ideas simply to non-technical people?" },
+    { type: "Write the query", lv: "Easy", q: "Show the number of orders and total revenue for each city, highest revenue first.",
+      a: sn(`${K("SELECT")} city,\n       ${F("COUNT")}(*)    ${K("AS")} orders,\n       ${F("SUM")}(amount) ${K("AS")} revenue\n${K("FROM")} orders\n${K("GROUP BY")} city\n${K("ORDER BY")} revenue ${K("DESC")};`),
+      say: "Say your plan out loud first: \"I'll group by city, count rows and sum amount, then sort.\" Then write it.", check: "Basic syntax, and whether you think before you type." },
+    { type: "Predict the output", lv: "Medium", q: `What does this return on Maya's table?<br><code>SELECT product, COUNT(*) FROM orders GROUP BY product;</code>`,
+      a: tableHTML([{ product: "Coffee", "count": 5 }, { product: "Tea", "count": 3 }], ["product", "count"]),
+      say: "Walk through it: \"There are two products, so two rows. Coffee appears 5 times, Tea 3 times.\"", check: "Can you run SQL in your head? This shows you understand it, not just memorized it." },
+    { type: "Find the bug", lv: "Medium", q: `This query fails. Why, and how do you fix it?<br><code>SELECT city, product, SUM(amount) FROM orders GROUP BY city;</code>`,
+      a: `<p><b>product</b> is in SELECT but not in GROUP BY. Each city has several products, so the database can't pick one. Fix: add it to the grouping (<code>GROUP BY city, product</code>) or remove it from SELECT.</p>`,
+      say: "Name the rule: \"every selected column must be grouped or aggregated.\" Then give both possible fixes.", check: "Debugging skill and knowing the core rule." },
+    { type: "Explain it", lv: "Medium", q: "What's the difference between WHERE and HAVING?",
+      a: `<p>WHERE filters <b>rows before</b> grouping. HAVING filters <b>groups after</b> grouping, so it can use SUM, COUNT and other aggregates. Example: <code>WHERE product = 'Coffee'</code> vs <code>HAVING SUM(amount) &gt; 150</code>.</p>`,
+      say: "Answer with \"before vs after grouping\", then give one example of each.", check: "One of the most-asked SQL questions. They check you know the order SQL runs in." },
+    { type: "Real scenario", lv: "Medium", q: "Marketing asks: \"Which product sells best in each city?\" How would you answer with data?",
+      a: sn(`${K("SELECT")} city, product, ${F("SUM")}(amount) ${K("AS")} total\n${K("FROM")} orders\n${K("GROUP BY")} city, product\n${K("ORDER BY")} city, total ${K("DESC")};`) + `<p>Then read the top row for each city: London → Coffee ($210), New York → Coffee ($190), Tokyo → Coffee ($60).</p>`,
+      say: "First clarify: \"Best by revenue or by number of orders? Over what time period?\" Clarifying questions score points.", check: "Turning a vague business question into a precise query." },
+    { type: "Follow-up", lv: "Hard", q: "Find the city with the highest revenue. Now: what if two cities tie?",
+      a: `<p>Simple version: <code>ORDER BY total DESC LIMIT 1</code>. But LIMIT 1 hides a tie. To keep all tied cities, rank them:</p>` + sn(`${K("WITH")} t ${K("AS")} (\n  ${K("SELECT")} city, ${F("SUM")}(amount) ${K("AS")} total,\n         ${F("RANK")}() ${K("OVER")} (${K("ORDER BY")} ${F("SUM")}(amount) ${K("DESC")}) ${K("AS")} rnk\n  ${K("FROM")} orders\n  ${K("GROUP BY")} city\n)\n${K("SELECT")} city, total ${K("FROM")} t ${K("WHERE")} rnk = 1;`),
+      say: "Give the simple answer first, then mention its weakness yourself before they ask.", check: "Edge cases. Strong candidates spot ties without being prompted." },
+    { type: "Tricky", lv: "Hard", q: "What's the difference between COUNT(*), COUNT(email) and COUNT(DISTINCT email)?",
+      a: `<p><code>COUNT(*)</code> counts all rows. <code>COUNT(email)</code> counts rows where email is not NULL. <code>COUNT(DISTINCT email)</code> counts unique non-NULL emails. On a table with 10 rows, 2 missing emails and 1 duplicate, you'd get 10, 8 and 7.</p>`,
+      say: "Use a tiny example with real numbers. It's clearer than definitions.", check: "Attention to NULLs and duplicates, a common source of wrong reports." },
+    { type: "Real scenario", lv: "Hard", q: "A GROUP BY on a billion-row table takes 20 minutes. How would you speed it up?",
+      a: `<ul style="margin:0;padding-left:20px"><li>Filter early with WHERE (e.g. only the last 30 days).</li><li>Only select the columns you need.</li><li>Use a columnar warehouse (BigQuery, Snowflake, Redshift) or partition the table by date.</li><li>Pre-compute daily summary tables and query those.</li><li>In Spark, watch out for one huge group (data skew).</li></ul>`,
+      say: "Start by asking what the query is for and how fresh the data must be. Then list fixes from cheapest to hardest.", check: "Real-world experience, asked mostly for data engineer roles." },
+  ];
+  function renderIv(lv) {
+    $("#ivList").innerHTML = ivs.filter(x => lv === "all" || x.lv === lv).map(x => `
+      <details class="iv"><summary><span class="tags"><span class="tg">${x.type}</span><span class="tg ${x.lv}">${x.lv}</span></span><span class="qq">${x.q}</span><span class="open">Show answer +</span></summary>
+      <div class="ans"><span class="lbl">Answer</span>${x.a}
+        <div class="say"><span class="lbl">How to say it</span><p>${x.say}</p></div>
+        <p class="check"><b>What they're checking:</b> ${x.check}</p></div></details>`).join("");
+  }
+  $("#ivFilter").addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    $$("#ivFilter .chip").forEach(x => x.setAttribute("aria-pressed", String(x === c)));
+    renderIv(c.dataset.lv);
+  });
+  renderIv("all");
 
   /* ---------- quizzes ---------- */
   $$("[data-quiz]").forEach(q => {
