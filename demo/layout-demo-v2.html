@@ -1,47 +1,48 @@
-<title>Data & AI Playground v2</title>
+<title>Course Layout Demo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Layout: one column. Home (two doors) → Road (guided) or Library (everything) → Topic page (short first, "go deeper" for more) */
+/* Layout: one column. Home (two doors) → Road (guided) or Library (everything) → Topic page (short first, "go deeper" for more)
+   Color: calm blue = trust and focus; amber = "explain / try this"; neutrals tinted blue. Type: Plus Jakarta Sans headings, Inter body, JetBrains Mono code. */
 :root {
-  --bg: #f4f8f7;
+  --bg: #f6f8fb;
   --surface: #ffffff;
-  --ink: #15302b;
-  --muted: #5b6f6a;
-  --line: #d7e3e0;
-  --accent: #0e8574;
-  --accent-soft: #dff1ed;
-  --sun: #f2b21f;
-  --sun-soft: #fff3d1;
-  --good: #1f8a4c;
-  --bad: #c9503a;
-  --note: #7a5cc2;
+  --ink: #0f1b2d;
+  --muted: #56657a;
+  --line: #dde3ec;
+  --accent: #2456d6;
+  --accent-soft: #e8eefc;
+  --sun: #f5a524;
+  --sun-soft: #fff5e0;
+  --good: #15803d;
+  --bad: #c2410c;
+  --note: #8b5cf6;
   --on-accent: #ffffff;
-  --c1: #2f7fd8; --c1s: #dceafb;
+  --c1: #0d9488; --c1s: #d7f3ef;
   --c2: #d9623b; --c2s: #fbe3da;
   --c3: #8a5cc8; --c3s: #ece3f8;
-  --code-bg: #10201d; --code-fg: #d8efe9; --code-hl: #1f3a35; --code-kw: #f5c652; --code-fn: #7fd8c6; --code-str: #f2a88e;
-  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
-  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --r: 18px;
+  --code-bg: #0f172a; --code-fg: #dbe4f3; --code-hl: #1e2a47; --code-kw: #fbbf4a; --code-fn: #7dd3fc; --code-str: #fca5a5;
+  --display: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 16px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1a18; --surface: #172623; --ink: #e5f1ee; --muted: #9bb3ad; --line: #2a3d39;
-    --accent: #3cc2ab; --accent-soft: #1d3a35; --sun: #f5c652; --sun-soft: #3a3220;
-    --good: #5fd08f; --bad: #f08a74; --note: #b9a2f2; --on-accent: #0b1513;
-    --c1: #6aa8f0; --c1s: #1c2d44; --c2: #f0906c; --c2s: #43271e; --c3: #b896ee; --c3s: #2f2542;
-    --code-bg: #0a1412; --code-hl: #1d3531; color-scheme: dark;
+    --bg: #0b1120; --surface: #131b2e; --ink: #e7ecf5; --muted: #97a3b8; --line: #26314a;
+    --accent: #7096ff; --accent-soft: #1a2647; --sun: #fbbf4a; --sun-soft: #33270e;
+    --good: #4ade80; --bad: #fb8a5c; --note: #b9a2f2; --on-accent: #0b1120;
+    --c1: #2dd4bf; --c1s: #0f3633; --c2: #f0906c; --c2s: #43271e; --c3: #b896ee; --c3s: #2f2542;
+    --code-bg: #080d1a; --code-hl: #1a2440; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1a18; --surface: #172623; --ink: #e5f1ee; --muted: #9bb3ad; --line: #2a3d39;
-  --accent: #3cc2ab; --accent-soft: #1d3a35; --sun: #f5c652; --sun-soft: #3a3220;
-  --good: #5fd08f; --bad: #f08a74; --note: #b9a2f2; --on-accent: #0b1513;
-  --c1: #6aa8f0; --c1s: #1c2d44; --c2: #f0906c; --c2s: #43271e; --c3: #b896ee; --c3s: #2f2542;
-  --code-bg: #0a1412; --code-hl: #1d3531; color-scheme: dark;
+  --bg: #0b1120; --surface: #131b2e; --ink: #e7ecf5; --muted: #97a3b8; --line: #26314a;
+  --accent: #7096ff; --accent-soft: #1a2647; --sun: #fbbf4a; --sun-soft: #33270e;
+  --good: #4ade80; --bad: #fb8a5c; --note: #b9a2f2; --on-accent: #0b1120;
+  --c1: #2dd4bf; --c1s: #0f3633; --c2: #f0906c; --c2s: #43271e; --c3: #b896ee; --c3s: #2f2542;
+  --code-bg: #080d1a; --code-hl: #1a2440; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -51,7 +52,8 @@ body {
 }
 .wrap { max-width: 760px; margin: 0 auto; padding-block: 16px 56px; display: flex; flex-direction: column; gap: 20px; }
 main { display: flex; flex-direction: column; gap: 20px; }
-h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; margin: 0; text-wrap: balance; letter-spacing: -.015em; }
+h1 { font-weight: 800; letter-spacing: -.025em; }
 h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); }
 h2 { font-size: 1.45rem; }
 h3 { font-size: 1.1rem; }
@@ -63,17 +65,21 @@ button { cursor: pointer; }
 code { font-family: var(--mono); font-size: .9em; background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; }
 
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.brand { font-family: var(--display); font-weight: 600; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; }
-.brand .logo { width: 30px; height: 30px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; color: var(--on-accent); font-size: .9rem; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; }
+.brand .logo { width: 30px; height: 30px; border-radius: 9px; border: 2px dashed var(--line); }
+.brand .name-slot { color: var(--muted); border: 2px dashed var(--line); border-radius: 9px; padding: 2px 12px; font-weight: 600; font-size: .92rem; }
 .nav { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .navlink { background: none; border: 0; padding: 6px 10px; border-radius: 10px; font-weight: 700; color: var(--muted); }
 .navlink[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
 .toggle { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; border: 1px dashed var(--note); color: var(--note); background: transparent; }
 
-.btn { border: 0; border-radius: 14px; padding: 11px 18px; font-weight: 800; background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform .1s; }
-.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, #000); }
-.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
-.btn.sun { background: var(--sun); color: #2a2208; box-shadow: 0 3px 0 color-mix(in srgb, var(--sun) 55%, #000); }
+.btn { border: 0; border-radius: 12px; padding: 11px 18px; font-weight: 600; background: var(--accent); color: var(--on-accent); transition: background .15s, transform .1s; }
+.btn:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost:hover { background: var(--bg); }
+.btn.sun { background: var(--sun); color: #2a1d02; }
+.btn.sun:hover { background: color-mix(in srgb, var(--sun) 88%, #000); }
 .btn:disabled { opacity: .45; cursor: default; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -82,16 +88,14 @@ code { font-family: var(--mono); font-size: .9em; background: var(--accent-soft)
 .note b { font-weight: 800; }
 body.hide-notes .note { display: none; }
 .eyebrow { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.guide { display: flex; gap: 12px; align-items: flex-start; }
-.avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--sun-soft); border: 2px solid var(--sun); display: grid; place-items: center; font-size: 1.3rem; }
-.bubble { background: var(--sun-soft); border-radius: 4px 16px 16px 16px; padding: 10px 14px; min-width: 0; }
 
 /* Home */
 .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .door { text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, transform .15s; }
 .door:hover { border-color: var(--accent); transform: translateY(-2px); }
 .door.primary { border-color: var(--accent); background: var(--accent-soft); }
-.door .ic { font-size: 1.8rem; }
+.door .ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--accent); border: 1px solid var(--line); }
+.door .ic svg { width: 24px; height: 24px; }
 .door .cta { margin-top: 6px; font-weight: 800; color: var(--accent); }
 .who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .who > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: .9rem; display: flex; flex-direction: column; gap: 2px; }
@@ -262,7 +266,7 @@ details.deeper > div { padding: 0 16px 16px; display: flex; flex-direction: colu
 
 <div class="wrap">
   <header class="topbar">
-    <button class="brand" data-go="home" aria-label="Go to home"><span class="logo">▲</span> Data &amp; AI Playground</button>
+    <button class="brand" data-go="home" aria-label="Go to home"><span class="logo" aria-hidden="true"></span><span class="name-slot">Site name</span></button>
     <nav class="nav" aria-label="Main">
       <button class="navlink" data-go="road" data-nav="road">The road</button>
       <button class="navlink" data-go="library" data-nav="library">All topics</button>
@@ -280,13 +284,13 @@ details.deeper > div { padding: 0 16px 16px; display: flex; flex-direction: colu
     </section>
     <div class="doors">
       <button class="door primary" data-go="road">
-        <span class="ic" aria-hidden="true">🧭</span>
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h7a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h7"/></svg></span>
         <h2>Start from zero</h2>
         <p class="muted">Never coded? Follow one guided road from "what is data?" to building AI agents. We tell you what's next, every time.</p>
         <span class="cta">Follow the road →</span>
       </button>
       <button class="door" data-go="library">
-        <span class="ic" aria-hidden="true">📚</span>
+        <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
         <h2>Browse all topics</h2>
         <p class="muted">Know what you need? Jump straight to any topic: SQL joins, PySpark, RAG, agents, interviews…</p>
         <span class="cta">Open the library →</span>
@@ -306,8 +310,8 @@ details.deeper > div { padding: 0 16px 16px; display: flex; flex-direction: colu
   <main id="view-road" hidden>
     <p class="note"><b>THE ROAD.</b> One guided path for beginners. Choosing a goal fades out the stages you can skip. "You are here" always shows the next step.</p>
     <div class="card">
-      <div class="guide"><div class="avatar" aria-hidden="true">🙂</div>
-        <p class="bubble">Pick your goal and I'll show you what to learn. Not sure? Keep <b>"All the way to AI"</b>.</p></div>
+      <h2>Choose your goal</h2>
+      <p class="muted">We'll highlight what you need to learn. Not sure? Keep <b>All the way to AI</b>.</p>
       <div class="goals" id="goals" role="group" aria-label="Choose your goal">
         <button class="chip" data-goal="all" aria-pressed="true">All the way to AI</button>
         <button class="chip" data-goal="analyst" aria-pressed="false">Data Analyst</button>
