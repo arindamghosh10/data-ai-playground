@@ -50,6 +50,10 @@ export function friendlyError(message: string): string {
   if (/no such column: ([\w.]+)/i.test(m)) return `There's no column called "${m.match(/no such column: ([\w.]+)/i)![1]}". Check the spelling, or look at the table above for the column names.`;
   if (/near "(.+?)": syntax error/i.test(m)) return `Something is wrong near "${m.match(/near "(.+?)": syntax error/i)![1]}". Look for a missing comma, a typo in a keyword, or keywords in the wrong order.`;
   if (/incomplete input/i.test(m)) return "The query ends too early. Did you forget a closing bracket or part of a clause?";
+  if (/NOT NULL constraint failed: ([\w.]+)/i.test(m)) return `Refused: ${m.match(/NOT NULL constraint failed: ([\w.]+)/i)![1]} can't be empty (NOT NULL). The rule protected your data.`;
+  if (/CHECK constraint failed/i.test(m)) return "Refused: a value broke a CHECK rule on this table (for example a price of 0). The rule protected your data.";
+  if (/UNIQUE constraint failed: ([\w.]+)/i.test(m)) return `Refused: ${m.match(/UNIQUE constraint failed: ([\w.]+)/i)![1]} must be unique, and that value already exists.`;
+  if (/table (\w+) already exists/i.test(m)) return `A table called ${m.match(/table (\w+) already exists/i)![1]} already exists. Each run starts fresh, so create it once per run.`;
   if (/misuse of aggregate/i.test(m)) return "You used SUM, COUNT or another aggregate where it isn't allowed. To filter on a total, use HAVING instead of WHERE.";
   return m;
 }

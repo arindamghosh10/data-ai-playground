@@ -80,7 +80,7 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
 .btn.small { padding: 7px 12px; font-size: .9rem; border-radius: 10px; }
 .btn:disabled { opacity: .45; cursor: default; }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: clamp(14px, 4vw, 20px); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-weight: 600; font-size: .9rem; }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }

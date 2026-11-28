@@ -1,0 +1,159 @@
+---
+title: "Creating & changing tables"
+description: "Learn SQL CREATE TABLE, INSERT, UPDATE and DELETE from zero: column types, primary keys, NOT NULL and CHECK rules, and how to change data safely. With real SQL you can run."
+minutes: 13
+level: Beginner
+prereqs: ["sql/select", "basics/types-of-data", "sql/nulls"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { STORE_SETUP } from "../../../data/datasets";
+import { creating as t } from "../../../data/sql2";
+import { createSteps } from "../../../data/animations/sql2";
+
+<Why>so far you've read tables. Data engineers and analytics engineers also build them: they design columns and rules, load data, and fix records. Good table design stops bad data at the door.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Four statements change data instead of reading it:
+
+<DataTable columns={["Statement", "Does"]} rows={[
+  ["CREATE TABLE", "Makes a new table: columns, types and rules."],
+  ["INSERT INTO", "Adds rows."],
+  ["UPDATE … SET", "Changes values in existing rows."],
+  ["DELETE FROM", "Removes rows."],
+]} />
+
+Rules called **constraints** (PRIMARY KEY, NOT NULL, CHECK, UNIQUE) make the database refuse bad data.
+
+<StepAnimation client:idle steps={createSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Types", "INTEGER, REAL (decimal), TEXT, DATE… Each column holds one type."],
+  ["PRIMARY KEY", "A unique, non-empty id for every row."],
+  ["NOT NULL / CHECK / UNIQUE", "Must be filled in / must pass a test / no repeats."],
+  ["WHERE", "UPDATE and DELETE change every row unless a WHERE limits them."],
+  ["Transactions", "BEGIN … COMMIT groups changes so they all happen or none do."],
+]} />
+
+On this page each Run starts from a fresh copy of the data, so experiment freely: you can't break anything.
+
+<Deeper summary="Go deeper: transactions">
+
+A money transfer is two updates: take from one account, add to another. If the system crashes between them, money vanishes. Wrapping both in `BEGIN; … COMMIT;` makes them one unit: either both happen, or (with ROLLBACK, or after a crash) neither does. This is the "A" (atomicity) in ACID, the guarantees databases give.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={t.lines} />
+
+**Now try it yourself.** Several statements can run together; the result of the last SELECT is shown.
+
+<SqlPlayground client:idle setup={STORE_SETUP} initial={t.start} hint={t.hint} label="SQL editor for creating tables" />
+
+<p class="muted"><b>Challenge:</b> {t.challenge.text}</p>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={STORE_SETUP} patterns={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. UPDATE or DELETE without WHERE." badLabel="✗ Changes every row" bad={"UPDATE products SET price = 5.0;"} good={"UPDATE products SET price = 5.0\nWHERE name = 'Coffee';"}>
+Without WHERE, every product now costs 5.0. Professionals run the matching SELECT first (`SELECT * FROM products WHERE name = 'Coffee'`) to see exactly which rows will change.
+</Mistake>
+
+<Mistake title="2. INSERT without naming the columns.">
+`INSERT INTO products VALUES (3, 'Cocoa', 4.0)` depends on the column order. If someone adds a column later, it breaks or puts values in the wrong place. Name the columns.
+</Mistake>
+
+<Mistake title="3. Tables with no rules.">
+Without NOT NULL and CHECK, bad values (empty names, negative prices) get in silently and break reports months later. Rules are cheap; cleaning is expensive.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data engineer" title="A table for incoming data" code={"CREATE TABLE raw_orders (\n  order_id BIGINT PRIMARY KEY,\n  created_at TIMESTAMP NOT NULL,\n  total NUMERIC(10,2) CHECK (total >= 0)\n);"} />
+  <UseCase industry="Analytics" role="Analytics engineer" title="Save a summary table each night" code={"CREATE TABLE daily_sales AS\nSELECT order_date, SUM(total) FROM orders GROUP BY 1;"} />
+  <UseCase industry="Privacy" role="Data engineer" title="Delete a user's data on request" code={"DELETE FROM events WHERE user_id = 4812;"} note="Laws like the GDPR give people the right to have their data deleted." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>UPDATE products SET price = 0;</code> do?" options={[
+  { text: "Sets one product's price to 0", why: "With no WHERE, it applies to every row." },
+  { text: "Tries to set every product's price to 0", correct: true, why: "And the CHECK (price > 0) rule would refuse it here." },
+]} />
+
+<Quiz q="2. What does a PRIMARY KEY guarantee?" options={[
+  { text: "Each row has a unique, non-empty id", correct: true, why: "So every row can be found and referenced." },
+  { text: "The table is sorted", why: "Tables have no guaranteed order." },
+]} />
+
+<Quiz q="3. How many rows are left after deleting the sale with no amount?" options={[
+  { text: "11", correct: true, why: "12 sales, one has a NULL amount." },
+  { text: "12", why: "One row matched the DELETE." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "CREATE TABLE … ; INSERT … ; UPDATE … WHERE … ;", note: "Rules live in the database itself." },
+  { label: "pandas", lang: "python", code: "df.to_sql(\"products\", connection, if_exists=\"append\", index=False)", note: "Write a DataFrame into a database table." },
+  { label: "Python", lang: "python", code: "cur.execute(\"INSERT INTO products (name, price) VALUES (?, ?)\", (\"Cocoa\", 4.0))", note: "Use ? placeholders, never string formatting: it prevents SQL injection." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between DELETE, TRUNCATE and DROP?" say="Rows vs all rows vs the whole table." check="Knowing destructive commands.">
+    DELETE removes rows (optionally with WHERE). TRUNCATE quickly removes all rows but keeps the table. DROP TABLE removes the table itself, structure and all.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between a primary key and a foreign key?" say="Use two tables from this course." check="Relational design basics.">
+    A primary key uniquely identifies rows in its own table (customers.customer_id). A foreign key is a column in another table that points to it (sales.customer_id), and the database can enforce that it points to a real customer.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Hard" q="What is SQL injection and how do you prevent it?" say="Give a tiny example." check="Security awareness, asked for engineering roles.">
+    Building SQL by pasting user input into text lets an attacker inject their own SQL, for example a name like `x'; DROP TABLE users; --`. Prevent it with parameterized queries (placeholders like `?`), so input is always treated as data, never as code.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Creating tables in four lines">
+
+- CREATE TABLE defines columns, types and rules; INSERT, UPDATE and DELETE change data.
+- PRIMARY KEY, NOT NULL, CHECK and UNIQUE stop bad data at the door.
+- Always use WHERE with UPDATE and DELETE, and check with a SELECT first.
+- Group related changes in a transaction; use placeholders, never pasted text, in code.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["constraint", "A rule the database enforces, like NOT NULL."],
+  ["primary key", "A unique id for each row."],
+  ["foreign key", "A column pointing to another table's key."],
+  ["transaction", "Changes that all happen, or none do."],
+]} />

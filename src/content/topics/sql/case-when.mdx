@@ -1,0 +1,155 @@
+---
+title: "CASE WHEN: if/else inside SQL"
+description: "Learn SQL CASE WHEN from zero: label rows, group by your own categories, turn rows into columns and calculate shares. With real SQL you can run."
+minutes: 12
+level: Beginner
+prereqs: ["sql/group-by", "sql/nulls"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { STORE_SETUP } from "../../../data/datasets";
+import { caseWhen as t } from "../../../data/sql2";
+import { caseSteps } from "../../../data/animations/sql2";
+
+<Why>businesses think in categories that aren't in the data: "big orders", "new vs returning customers", "on time vs late". CASE WHEN creates them, and SUM(CASE …) is how analysts build pivot-style reports in SQL.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+`CASE WHEN` is SQL's if/else. It checks each row against a list of tests and returns a value for the first test that's true:
+
+<Code code={"CASE WHEN amount >= 100 THEN 'big'\n     WHEN amount >= 60  THEN 'medium'\n     ELSE 'small' END"} />
+
+The result is a new column you can show, group by, or add up.
+
+<StepAnimation client:idle steps={caseSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How CASE works">
+
+<OrderSteps steps={[
+  ["CASE", "Starts the list of tests."],
+  ["WHEN … THEN …", "A test and the value to return if it's true. Checked top to bottom; the first true one wins."],
+  ["ELSE …", "The value if nothing matched. Without ELSE, you get NULL."],
+  ["END AS name", "Ends the CASE and names the column."],
+]} />
+
+<Deeper summary="Go deeper: the short form">
+
+When every test compares the same column with a value, there's a shorter form: `CASE country WHEN 'USA' THEN 'Americas' WHEN 'UK' THEN 'Europe' ELSE 'Asia' END`. It only works for "equals" tests.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={t.lines} />
+
+**Now try it yourself.**
+
+<SqlPlayground client:idle setup={STORE_SETUP} initial={t.start} hint={t.hint} label="SQL editor for CASE WHEN" />
+
+<p class="muted"><b>Challenge:</b> {t.challenge.text}</p>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={STORE_SETUP} patterns={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Tests in the wrong order." badLabel="✗ Wrong labels" bad={"CASE WHEN amount >= 60  THEN 'medium'\n     WHEN amount >= 100 THEN 'big' END"} good={"CASE WHEN amount >= 100 THEN 'big'\n     WHEN amount >= 60  THEN 'medium' END"}>
+The first true test wins, so a $120 sale is labeled "medium" and nothing is ever "big". Put the strictest test first.
+</Mistake>
+
+<Mistake title="2. Forgetting ELSE (and NULLs).">
+Rows that match no test get NULL, which can quietly vanish from reports. Add an ELSE, and handle NULL on purpose with `WHEN amount IS NULL THEN 'unknown'`.
+</Mistake>
+
+<Mistake title="3. Forgetting END.">
+Every CASE needs an END. Without it, you get a syntax error that points somewhere confusing, often near the next keyword.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="New vs returning customers" code={"CASE WHEN first_order_date = order_date\n     THEN 'new' ELSE 'returning' END"} />
+  <UseCase industry="Logistics" role="Operations analyst" title="On-time delivery rate" code={"AVG(CASE WHEN delivered_at <= promised_at\n         THEN 1.0 ELSE 0 END)"} />
+  <UseCase industry="Finance" role="Analyst" title="Revenue by quarter as columns" code={"SUM(CASE WHEN quarter = 'Q1' THEN revenue END) AS q1,\nSUM(CASE WHEN quarter = 'Q2' THEN revenue END) AS q2"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. With the code above, what is a $60 sale labeled?" options={[
+  { text: "small", why: "60 >= 60 is true." },
+  { text: "medium", correct: true, why: "It fails the first test (>= 100) and passes the second (>= 60)." },
+  { text: "big", why: "60 is less than 100." },
+]} />
+
+<Quiz q="2. A CASE has no ELSE and a row matches no WHEN. What's the result?" options={[
+  { text: "An error", why: "It's allowed; the result is just empty." },
+  { text: "NULL", correct: true, why: "No match and no ELSE gives NULL." },
+]} />
+
+<Quiz q="3. What does <code>AVG(CASE WHEN product = 'Coffee' THEN 1.0 ELSE 0 END)</code> give here?" options={[
+  { text: "0.67", correct: true, why: "8 of the 12 sales are coffee: 8 ÷ 12 ≈ 0.67." },
+  { text: "8", why: "AVG of 1s and 0s is a share, not a count." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "CASE WHEN amount >= 100 THEN 'big' ELSE 'small' END", note: "Works in every SQL database." },
+  { label: "Python", lang: "python", code: "label = \"big\" if amount >= 100 else \"small\"", note: "The same rule in Python." },
+  { label: "pandas", lang: "python", code: "df[\"size\"] = np.select(\n    [df.amount >= 100, df.amount >= 60],\n    [\"big\", \"medium\"], default=\"small\")", note: "np.select is CASE WHEN for whole columns." },
+  { label: "Excel / Sheets", lang: "text", code: "=IFS(D2>=100,\"big\", D2>=60,\"medium\", TRUE,\"small\")", note: "IFS checks tests in order, like CASE." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the query" level="Easy" q="Label each sale as 'big' (100+) or 'small', and count each label." say="Write the CASE, then group by it." check="Basic CASE plus GROUP BY.">
+    <Code code={"SELECT CASE WHEN amount >= 100 THEN 'big' ELSE 'small' END AS size,\n       COUNT(*)\nFROM sales\nGROUP BY size;"} />
+    Note: the NULL sale lands in 'small' here, because NULL >= 100 isn't true. Say so in an interview; it shows you think about NULLs.
+  </InterviewQ>
+  <InterviewQ type="Write the query" level="Medium" q="Show coffee and tea revenue as two columns, one row per city." say="Explain the SUM(CASE …) trick." check="Pivoting in SQL, asked very often.">
+    <Code code={"SELECT city,\n       SUM(CASE WHEN product = 'Coffee' THEN amount ELSE 0 END) AS coffee,\n       SUM(CASE WHEN product = 'Tea'    THEN amount ELSE 0 END) AS tea\nFROM sales\nGROUP BY city;"} />
+    London: coffee $340, tea $80.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="How would you calculate the percentage of orders delivered late?" say="Turn the condition into 1 and 0, then average." check="Turning a business rule into a metric.">
+    `AVG(CASE WHEN delivered_at > promised_at THEN 1.0 ELSE 0 END) * 100`. Use 1.0 (not 1) so the database doesn't do whole-number division, and decide how to treat orders not yet delivered (NULL delivered_at).
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="CASE WHEN in four lines">
+
+- CASE WHEN creates a value from tests, checked top to bottom; the first true one wins.
+- Always add ELSE, and handle NULL on purpose.
+- Group by the CASE to count your own categories.
+- SUM(CASE …) turns rows into columns; AVG(CASE … 1 ELSE 0) gives a share.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["CASE WHEN", "SQL's if/else, returning a value per row."],
+  ["ELSE", "The value when no test matched."],
+  ["pivot", "Turning row values into columns."],
+  ["share", "A fraction of rows, often from AVG of 1s and 0s."],
+]} />

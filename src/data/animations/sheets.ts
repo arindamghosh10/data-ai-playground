@@ -3,7 +3,7 @@ import type { AnimRow, AnimStep } from "../../components/animations/StepAnimatio
 import { cities, orders } from "../datasets";
 import { pivot } from "../../lib/pivot";
 
-const COLS = ["row", "A: order_id", "B: city", "C: product", "D: amount"];
+const COLS = ["#", "A: id", "B: city", "C: product", "D: amount"];
 const sheetRow = (i: number, state?: AnimRow["state"]): AnimRow => {
   const o = orders[i];
   return { id: o.order_id, cells: [i + 2, o.order_id, o.city, o.product, o.amount], state };

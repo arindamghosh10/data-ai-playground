@@ -70,11 +70,11 @@ export const loopSteps: AnimStep[] = [
 // ---------- Functions ----------
 export const functionSteps: AnimStep[] = [
   { caption: "def with_tip(amount, percent=10) defines a recipe. Nothing runs yet; Python just remembers it.", tables: [{ title: "the recipe", columns: ["input", "default"], rows: [{ id: "a", cells: ["amount", "(required)"] }, { id: "p", cells: ["percent", 10] }] }] },
-  { caption: "with_tip(100) calls it: amount is 100, percent uses its default 10. It returns 100 + 10 = 110.0.", tables: [{ title: "calls", columns: ["call", "amount", "percent", "returns"], rows: [{ id: "c1", cells: ["with_tip(100)", 100, 10, "110.0"], state: "new" }] }] },
-  { caption: "Call it again with other inputs. Same recipe, different results. That's the point of a function.", tables: [{ title: "calls", columns: ["call", "amount", "percent", "returns"], rows: [
-    { id: "c1", cells: ["with_tip(100)", 100, 10, "110.0"] },
-    { id: "c2", cells: ["with_tip(100, percent=20)", 100, 20, "120.0"], state: "new" },
-    { id: "c3", cells: ["with_tip(80)", 80, 10, "88.0"], state: "new" },
+  { caption: "with_tip(100) calls it: amount is 100, percent uses its default 10. It returns 100 + 10 = 110.0.", tables: [{ title: "calls", columns: ["call", "returns"], rows: [{ id: "c1", cells: ["with_tip(100)", "110.0"], state: "new" }] }] },
+  { caption: "Call it again with other inputs. Same recipe, different results. That's the point of a function.", tables: [{ title: "calls", columns: ["call", "returns"], rows: [
+    { id: "c1", cells: ["with_tip(100)", "110.0"] },
+    { id: "c2", cells: ["with_tip(100, percent=20)", "120.0"], state: "new" },
+    { id: "c3", cells: ["with_tip(80)", "88.0"], state: "new" },
   ] }] },
 ];
 

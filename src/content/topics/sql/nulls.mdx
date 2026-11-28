@@ -1,0 +1,159 @@
+---
+title: "NULLs: working with missing values"
+description: "Learn how SQL handles missing values (NULL) from zero: IS NULL, COALESCE, and how NULLs quietly change counts, averages and filters. With real SQL you can run."
+minutes: 13
+level: Beginner
+prereqs: ["sql/where", "sql/group-by"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { sales, saleCells, SALES_COLUMNS, STORE_SETUP } from "../../../data/datasets";
+import { nulls as t } from "../../../data/sql2";
+import { nullSteps } from "../../../data/animations/sql2";
+
+<Why>real data always has gaps: a customer who skipped the email field, a price not entered yet, a sensor that went offline. NULLs silently change counts, averages and filters, and they're behind many wrong reports and many interview questions.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+From here on, the lessons use a month of Maya's sales: the table `sales`. One sale's amount was never recorded, and two sales have no customer (walk-in buyers). In SQL, a missing value is **NULL**.
+
+<DataTable caption="The sales table" columns={SALES_COLUMNS} rows={sales.map((s) => saleCells(s).map((v) => v ?? "NULL"))} />
+
+**NULL means "unknown".** It isn't 0 and it isn't empty text. Anything compared with unknown gives unknown, so normal tests like `= NULL` never match.
+
+<StepAnimation client:idle steps={nullSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How NULL behaves">
+
+<OrderSteps steps={[
+  ["IS NULL", "The only way to find missing values. IS NOT NULL finds the rest."],
+  ["= NULL", "Never true, not even for NULL itself. A classic bug."],
+  ["Math", "1 + NULL is NULL. Unknown plus anything is unknown."],
+  ["Aggregates", "COUNT(col), SUM, AVG, MIN and MAX skip NULLs. COUNT(*) doesn't."],
+  ["COALESCE(a, b)", "Returns the first value that isn't NULL: COALESCE(amount, 0)."],
+]} />
+
+<Deeper summary="Go deeper: three-valued logic">
+
+SQL tests can be TRUE, FALSE or UNKNOWN. WHERE keeps only TRUE rows. So `WHERE amount <> 100` drops the NULL row too, because "is unknown different from 100?" is UNKNOWN. That's why 12 rows can become 11 even though no amount equals 100.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={t.lines} />
+
+**Now try it yourself.** Both `sales` and `customers` are loaded.
+
+<SqlPlayground client:idle setup={STORE_SETUP} initial={t.start} hint={t.hint} label="SQL editor for NULLs" />
+
+<p class="muted"><b>Challenge:</b> {t.challenge.text}</p>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={STORE_SETUP} patterns={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Using = NULL." bad={"SELECT * FROM sales\nWHERE amount = NULL;"} good={"SELECT * FROM sales\nWHERE amount IS NULL;"}>
+`= NULL` returns no rows at all, ever.
+</Mistake>
+
+<Mistake title="2. Not noticing that filters drop NULLs." badLabel="✗ Loses a row" bad={"-- 'every sale except $100 ones'\nSELECT * FROM sales\nWHERE amount <> 100;"} good={"SELECT * FROM sales\nWHERE amount <> 100\n   OR amount IS NULL;"}>
+The first query returns 11 rows, not 12: the NULL row quietly disappears.
+</Mistake>
+
+<Mistake title="3. Averages that skip missing values without anyone knowing.">
+`AVG(amount)` is $91.36 here because it ignores the missing amount. If missing really means "nothing was paid", the right answer is $83.75 (`AVG(COALESCE(amount, 0))`). Decide what NULL means in your data, and say it in your report.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Data-quality check: how much is missing?" code={"SELECT COUNT(*) - COUNT(email) AS missing_emails\nFROM customers;"} />
+  <UseCase industry="Marketing" role="CRM analyst" title="Who can we email?" code={"SELECT name FROM customers\nWHERE email IS NOT NULL;"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Fill gaps before training" code={"SELECT COALESCE(age, 35) AS age_filled\nFROM users;"} note="Models can't use NULLs, so gaps are filled, often with a median." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does <code>COUNT(amount)</code> return for the sales table?" options={[
+  { text: "12", why: "COUNT(column) skips NULLs; COUNT(*) would give 12." },
+  { text: "11", correct: true, why: "One amount is NULL." },
+]} />
+
+<Quiz q="2. What is <code>1 + NULL</code>?" options={[
+  { text: "1", why: "Unknown plus anything is unknown." },
+  { text: "NULL", correct: true, why: "Any math with NULL gives NULL." },
+  { text: "0", why: "NULL is not zero." },
+]} />
+
+<Quiz q="3. How do you show 0 instead of NULL for a missing amount?" options={[
+  { text: "<code>COALESCE(amount, 0)</code>", correct: true, why: "It returns the first non-NULL value." },
+  { text: "<code>IF amount = NULL THEN 0</code>", why: "= NULL never matches, and this isn't SQL syntax." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "SELECT COALESCE(amount, 0) FROM sales;", note: "NULL, IS NULL, COALESCE." },
+  { label: "pandas", lang: "python", code: "df[\"amount\"].isna().sum()   # how many missing\ndf[\"amount\"].fillna(0)", note: "pandas shows missing values as NaN (or None)." },
+  { label: "Python", lang: "python", code: "amount = None\nif amount is None:\n    amount = 0", note: "Python's None plays the same role." },
+  { label: "Excel / Sheets", lang: "text", code: "=IF(ISBLANK(D2), 0, D2)", note: "Blank cells are spreadsheets' missing values." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between COUNT(*) and COUNT(column)?" say="Answer, then the example from this table." check="The single most-asked NULL question.">
+    COUNT(*) counts every row; COUNT(column) counts only rows where that column isn't NULL. Here: 12 vs 11.
+  </InterviewQ>
+  <InterviewQ type="Find the bug" level="Medium" q="This returns nothing. Why?<br/><code>SELECT * FROM customers WHERE email = NULL;</code>" say="Explain what NULL means first." check="Understanding NULL comparisons.">
+    Comparing with NULL gives UNKNOWN, never TRUE, so no row passes. Use `WHERE email IS NULL` (Ben and Eva).
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why might <code>NOT IN (subquery)</code> return no rows at all?" say="Walk through what NOT IN does when the list has a NULL." check="A famous trap, asked in senior interviews.">
+    If the subquery's list contains a NULL, "not equal to NULL" is UNKNOWN for every row, so nothing passes. Use NOT EXISTS, or filter NULLs out of the subquery. See the Subqueries topic.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="The average order value dropped after a data migration, but sales didn't change. What could have happened?" say="Think about how missing values are counted." check="Debugging with NULL awareness.">
+    Maybe NULL amounts became 0 in the new system (or the other way round). AVG skips NULLs but includes zeros, so the average changes even though no real sales changed. Compare COUNT(*) with COUNT(amount), and count zeros, before and after.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="NULL" items={["How many customers have no email?", "Show 0 instead of blank", "Why doesn't my filter return the missing rows?", "Average excluding missing values"]} />
+
+</Section>
+
+<Summary title="NULLs in four lines">
+
+- NULL means unknown: not 0, not empty text.
+- Find it with `IS NULL`; `= NULL` never matches.
+- COUNT(col), SUM and AVG skip NULLs; COUNT(*) doesn't.
+- `COALESCE(x, default)` fills in missing values, but decide what missing means first.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["NULL", "A missing or unknown value."],
+  ["IS NULL", "The test for missing values."],
+  ["COALESCE", "Returns the first non-NULL value."],
+  ["three-valued logic", "Tests can be TRUE, FALSE or UNKNOWN."],
+]} />

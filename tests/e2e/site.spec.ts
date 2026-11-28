@@ -12,6 +12,16 @@ async function pyReady(page: Page) {
   await page.locator('#code astro-island[component-url*="PythonPlayground"]:not([ssr])').waitFor();
 }
 
+/** On a phone, every animation table should fit without sideways scrolling. Steps through to the end. */
+async function animTablesFit(page: Page, island: import("@playwright/test").Locator, isPhone: boolean) {
+  if (!isPhone) return;
+  const check = async () => {
+    const wide = await island.locator(".sa-scroll").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    expect(wide, "an animation table is wider than a phone screen").toBe(0);
+  };
+  await check();
+}
+
 async function noSideScroll(page: Page) {
   const w = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(w).toBeLessThanOrEqual(0);
@@ -110,6 +120,17 @@ test.describe("GROUP BY topic", () => {
   });
 });
 
+test("indexes: the timing experiment shows SCAN without and SEARCH with an index", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/topics/sql/indexes-and-speed/");
+  await page.locator('astro-island[component-url*="IndexLab"]').scrollIntoViewIfNeeded();
+  await page.locator('astro-island[component-url*="IndexLab"]:not([ssr])').waitFor();
+  await page.getByRole("button", { name: "▶ Run the experiment" }).click();
+  await expect(page.locator(".ix-card").first()).toContainText("SCAN events", { timeout: 30_000 });
+  await expect(page.locator(".ix-card.good")).toContainText("USING INDEX");
+  await expect(page.locator(".sl-goal.done")).toContainText("faster");
+});
+
 test("theme toggle switches to dark", async ({ page }) => {
   await page.goto("/");
   await page.locator("#themeBtn").click();
@@ -117,7 +138,7 @@ test("theme toggle switches to dark", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-for (const slug of ["select", "where", "order-by", "group-by", "having", "joins"]) {
+for (const slug of ["select", "where", "order-by", "group-by", "having", "joins", "nulls", "case-when", "dates-and-times", "subqueries", "ctes", "window-functions", "creating-tables", "indexes-and-speed"]) {
   test(`SQL topic "${slug}" works end to end`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -128,13 +149,15 @@ for (const slug of ["select", "where", "order-by", "group-by", "having", "joins"
     await ready(page, "#idea");
     await page.locator("#idea").getByRole("button", { name: /Explain with animation/ }).click();
     const next = page.locator("#idea").getByRole("button", { name: "Next →" });
-    while (await next.isVisible()) await next.click();
+    const isPhone = test.info().project.name === "phone";
+    while (await next.isVisible()) { await animTablesFit(page, page.locator("#idea"), isPhone); await next.click(); }
+    await animTablesFit(page, page.locator("#idea"), isPhone);
     await expect(page.locator("#idea").getByRole("button", { name: "↺ Replay" })).toBeVisible();
 
     // The editor's starting query runs without an error.
     await page.locator("#code .pg-editor").scrollIntoViewIfNeeded();
     await page.locator("#code astro-island:not([ssr]) .pg-editor").waitFor();
-    await page.locator("#code").getByRole("button", { name: "▶ Run" }).click();
+    await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).click();
     await expect(page.locator("#code .isl-result")).toBeVisible();
     await expect(page.locator("#code .isl-error")).toHaveCount(0);
 
@@ -142,7 +165,12 @@ for (const slug of ["select", "where", "order-by", "group-by", "having", "joins"
     await ready(page, "#patterns");
     for (const tab of await page.locator("#patterns [role=tab]").all()) {
       await tab.click();
-      await expect(page.locator("#patterns .isl-result")).toBeVisible();
+      if ((await tab.textContent()) === "Rules protect data") {
+        // This pattern fails on purpose: the NOT NULL rule refuses the row.
+        await expect(page.locator("#patterns .isl-error")).toContainText("can't be empty");
+        continue;
+      }
+      await expect(page.locator("#patterns .isl-result")).toBeVisible({ timeout: 15_000 });
       await expect(page.locator("#patterns .isl-error")).toHaveCount(0);
     }
     await noSideScroll(page);
@@ -166,7 +194,9 @@ for (const slug of ["what-is-data", "rows-columns-and-tables", "types-of-data", 
       await island.getByRole("button", { name: /Explain with animation|See what happens/ }).click();
       const panel = island.locator(".anim");
       const next = panel.getByRole("button", { name: "Next →" });
-      while (await next.isVisible()) await next.click();
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
       await expect(panel.getByRole("button", { name: "↺ Replay" })).toBeVisible();
     }
     await noSideScroll(page);
@@ -222,7 +252,9 @@ for (const slug of ["formulas", "sorting-and-filtering", "pivot-tables", "lookup
     await expect(island).not.toHaveAttribute("ssr", "");
     await island.getByRole("button", { name: /Explain with animation/ }).click();
     const next = island.getByRole("button", { name: "Next →" });
-    while (await next.isVisible()) await next.click();
+    const isPhone = test.info().project.name === "phone";
+    while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+    await animTablesFit(page, island, isPhone);
     await expect(island.getByRole("button", { name: "↺ Replay" })).toBeVisible();
     await ready(page, "#code");
     await noSideScroll(page);
@@ -305,7 +337,9 @@ test.describe("Python in the browser", () => {
       await expect(island).not.toHaveAttribute("ssr", "");
       await island.getByRole("button", { name: /Explain with animation/ }).click();
       const next = island.getByRole("button", { name: "Next →" });
-      while (await next.isVisible()) await next.click();
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
       await pyReady(page);
       await page.locator("#code").getByRole("button", { name: "▶ Run" }).click();
       await expect(page.locator("#code .py-out pre")).not.toBeEmpty({ timeout: 60_000 });

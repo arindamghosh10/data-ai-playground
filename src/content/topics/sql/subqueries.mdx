@@ -1,0 +1,157 @@
+---
+title: "Subqueries: a query inside a query"
+description: "Learn SQL subqueries from zero: compare with an average, filter with IN and NOT EXISTS, and use a query as a table. Includes the NOT IN trap. With real SQL you can run."
+minutes: 13
+level: Intermediate
+prereqs: ["sql/where", "sql/group-by", "sql/nulls"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { customers, customerCells, CUSTOMER_COLUMNS, STORE_SETUP } from "../../../data/datasets";
+import { subqueries as t } from "../../../data/sql2";
+import { subquerySteps } from "../../../data/animations/sql2";
+
+<Why>many questions need an answer to another question first: "sales above the average", "customers who never bought", "the best customer in each city". A subquery answers the inner question so the outer query can use it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **subquery** is a query in brackets inside another query. The database works out the inner one first and uses its result:
+
+<Code code={"SELECT * FROM sales\nWHERE amount > (SELECT AVG(amount) FROM sales);"} />
+
+This lesson also uses the `customers` table:
+
+<DataTable caption="The customers table" columns={CUSTOMER_COLUMNS} rows={customers.map((c) => customerCells(c).map((v) => v ?? "NULL"))} />
+
+<StepAnimation client:idle steps={subquerySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="Where a subquery can go">
+
+<OrderSteps steps={[
+  ["In WHERE (one value)", "amount > (SELECT AVG(amount) …): the inner query returns a single number."],
+  ["In WHERE (a list)", "customer_id IN (SELECT customer_id …): the inner query returns a list."],
+  ["EXISTS", "WHERE EXISTS (…): true if the inner query finds at least one row."],
+  ["In FROM", "FROM (SELECT …): the inner result is used as a temporary table."],
+  ["In SELECT", "(SELECT MAX(amount) FROM sales) AS top_sale: one value added to every row."],
+]} />
+
+<Deeper summary="Go deeper: correlated subqueries">
+
+In `NOT EXISTS (SELECT 1 FROM sales s WHERE s.customer_id = c.customer_id)`, the inner query mentions `c`, a row of the outer query. It's a **correlated** subquery: conceptually, it runs once for every outer row. Databases optimize this well, but on huge tables a JOIN or a CTE can be clearer and faster.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={t.lines} />
+
+**Now try it yourself.**
+
+<SqlPlayground client:idle setup={STORE_SETUP} initial={t.start} hint={t.hint} label="SQL editor for subqueries" />
+
+<p class="muted"><b>Challenge:</b> {t.challenge.text}</p>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={STORE_SETUP} patterns={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. NOT IN with a NULL in the list." badLabel="✗ Returns nothing" bad={"SELECT name FROM customers\nWHERE customer_id NOT IN (\n  SELECT customer_id FROM sales\n);"} good={"SELECT name FROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM sales s\n  WHERE s.customer_id = c.customer_id\n);"}>
+Two sales have no customer (NULL). "Not equal to NULL" is never true, so the first query returns **no rows at all**, not even Grace, who never bought anything. NOT EXISTS handles NULLs correctly and returns Grace.
+</Mistake>
+
+<Mistake title="2. A subquery that returns many values where one is expected.">
+`WHERE amount > (SELECT amount FROM sales)` makes no sense: compare with which amount? Most databases give an error; SQLite quietly uses the first value, which is worse. Make sure a one-value subquery returns one value (use AVG, MAX, …).
+</Mistake>
+
+<Mistake title="3. Nesting too deep.">
+Three subqueries inside each other are hard to read and debug. Name the steps with a CTE instead (next topic).
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Data analyst" title="Products priced above their category average" code={"WHERE price > (SELECT AVG(price) FROM products p2\n               WHERE p2.category = p.category)"} />
+  <UseCase industry="Subscription apps" role="Growth analyst" title="Sign-ups who never activated" code={"WHERE NOT EXISTS (SELECT 1 FROM events e\n                  WHERE e.user_id = u.id)"} />
+  <UseCase industry="Data quality" role="Data engineer" title="Orders pointing to missing customers" code={"WHERE customer_id NOT IN\n  (SELECT id FROM customers WHERE id IS NOT NULL)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. In the main query, which part runs first?" options={[
+  { text: "The inner query (the average)", correct: true, why: "Its result, about 91.36, is needed before rows can be compared." },
+  { text: "The outer query", why: "The outer query needs the inner result to compare against." },
+]} />
+
+<Quiz q="2. Which customers bought in London?" options={[
+  { text: "Ben and Felix", correct: true, why: "London's sales with a customer belong to 102 (Ben) and 106 (Felix)." },
+  { text: "Ana and Eva", why: "They bought in New York." },
+]} />
+
+<Quiz q="3. Why prefer NOT EXISTS over NOT IN?" options={[
+  { text: "NOT IN returns nothing if the list contains a NULL", correct: true, why: "NOT EXISTS isn't affected by NULLs." },
+  { text: "NOT IN is not valid SQL", why: "It's valid, just dangerous with NULLs." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "WHERE amount > (SELECT AVG(amount) FROM sales)", note: "The inner result feeds the outer query." },
+  { label: "pandas", lang: "python", code: "df[df[\"amount\"] > df[\"amount\"].mean()]", note: "Work out the value first, then filter." },
+  { label: "pandas (anti-join)", lang: "python", code: "customers[~customers[\"customer_id\"].isin(sales[\"customer_id\"].dropna())]", note: "The NOT IN pattern, with the NULLs dropped." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the query" level="Easy" q="Find all sales above the average sale amount." say="Mention that the subquery runs first." check="The most basic subquery.">
+    <Code code={"SELECT * FROM sales\nWHERE amount > (SELECT AVG(amount) FROM sales);"} />
+    5 sales here: #5, #12, #1, #9 and #11.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why does <code>WHERE id NOT IN (SELECT customer_id FROM sales)</code> return nothing when some customers never bought?" say="Explain NULL in the list, then give two fixes." check="The famous NOT IN / NULL trap.">
+    sales.customer_id has NULLs. NOT IN means "not equal to every value", and "not equal to NULL" is UNKNOWN, so no row passes. Fix with NOT EXISTS, or add `WHERE customer_id IS NOT NULL` inside the subquery.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="When would you use a subquery, a JOIN, or a CTE?" say="One line each." check="Choosing the right tool.">
+    A subquery for a quick single value or list. A JOIN when you need columns from both tables in the result. A CTE when the logic has several steps and should read top to bottom. Often all three can give the same answer; readability decides.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="a subquery" items={["Employees earning more than their department's average", "Customers who never ordered", "Products that were never sold", "The second-highest salary"]} />
+
+</Section>
+
+<Summary title="Subqueries in four lines">
+
+- A subquery is a query in brackets; the inner one runs first.
+- It can return one value, a list, or a whole table (in FROM).
+- Use NOT EXISTS to find "no match"; NOT IN breaks on NULLs.
+- When subqueries get deep, switch to CTEs.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["subquery", "A query nested inside another query."],
+  ["correlated subquery", "A subquery that refers to the outer row."],
+  ["EXISTS", "True if a subquery returns at least one row."],
+  ["anti-join", "Finding rows with no match in another table."],
+]} />

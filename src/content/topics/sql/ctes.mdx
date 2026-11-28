@@ -1,0 +1,152 @@
+---
+title: "CTEs (WITH): queries in readable steps"
+description: "Learn SQL common table expressions (WITH) from zero: name intermediate results, chain steps, and write long analyses that read top to bottom. With real SQL you can run."
+minutes: 12
+level: Intermediate
+prereqs: ["sql/subqueries", "sql/joins"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { STORE_SETUP } from "../../../data/datasets";
+import { ctes as t } from "../../../data/sql2";
+import { cteSteps } from "../../../data/animations/sql2";
+
+<Why>real analyses take several steps: total per customer, then compare with the average, then add names. CTEs let you write those steps in order, each with a name, so you (and your team) can read and fix the query months later. Most professional SQL is written this way, including dbt models.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **CTE** (common table expression) names a query's result so the next part can use it like a table. It starts with `WITH`:
+
+<Code code={"WITH city_totals AS (\n  SELECT city, SUM(amount) AS total FROM sales GROUP BY city\n)\nSELECT * FROM city_totals WHERE total > 300;"} />
+
+It does the same job as a subquery in FROM, but reads top to bottom: step 1, then step 2.
+
+<StepAnimation client:idle steps={cteSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How CTEs work">
+
+<OrderSteps steps={[
+  ["WITH name AS ( … )", "Defines a named step. It exists only while this query runs."],
+  ["Several steps", "Separate them with commas: WITH a AS (…), b AS (SELECT … FROM a)."],
+  ["Main query", "After the last step, one normal SELECT uses any of the names."],
+  ["Reuse", "A named step can be used more than once, for example in a FROM and in a subquery."],
+]} />
+
+<Deeper summary="Go deeper: recursive CTEs">
+
+`WITH RECURSIVE` lets a step refer to itself, which is useful for walking hierarchies (an employee's manager's manager…) or generating sequences. For example, this adds the numbers 1 to 5 (the answer is 15): `WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5) SELECT SUM(x) FROM n`. The Indexes topic uses the same trick to generate 100,000 rows.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={t.lines} />
+
+**Now try it yourself.**
+
+<SqlPlayground client:idle setup={STORE_SETUP} initial={t.start} hint={t.hint} label="SQL editor for CTEs" />
+
+<p class="muted"><b>Challenge:</b> {t.challenge.text}</p>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={STORE_SETUP} patterns={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. A comma after the last step." bad={"WITH a AS (SELECT 1),\nSELECT * FROM a;"} good={"WITH a AS (SELECT 1)\nSELECT * FROM a;"}>
+Commas go between steps, not after the last one.
+</Mistake>
+
+<Mistake title="2. Ending the query after the CTE.">
+A CTE on its own shows nothing. It must be followed by a SELECT (or other statement) that uses it.
+</Mistake>
+
+<Mistake title="3. Using a CTE in a different query.">
+A CTE lives only inside the one statement it belongs to. To reuse a result across queries, create a view or a table.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Analytics engineer" title="dbt models" code={"WITH orders AS (SELECT * FROM {{ ref('stg_orders') }}),\npayments AS (...)\nSELECT ..."} note="dbt projects are written almost entirely as CTEs." />
+  <UseCase industry="Subscription apps" role="Data analyst" title="Retention in steps" code={"WITH first_month AS (...),\n     active_later AS (...)\nSELECT ..."} />
+  <UseCase industry="Finance" role="Analyst" title="Month-over-month growth" code={"WITH monthly AS (...)\nSELECT month, revenue,\n       revenue - LAG(revenue) OVER (ORDER BY month)\nFROM monthly;"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which cities have total sales over $300?" options={[
+  { text: "London and New York", correct: true, why: "London $420, New York $390. Tokyo has $195." },
+  { text: "All three", why: "Tokyo's total is $195." },
+]} />
+
+<Quiz q="2. What's London's share of all sales?" options={[
+  { text: "41.8%", correct: true, why: "420 ÷ 1005 ≈ 41.8%." },
+  { text: "33.3%", why: "Cities don't have equal sales." },
+]} />
+
+<Quiz q="3. How do you write two CTEs?" options={[
+  { text: "<code>WITH a AS (…), b AS (…) SELECT …</code>", correct: true, why: "One WITH, steps separated by commas." },
+  { text: "<code>WITH a AS (…) WITH b AS (…) SELECT …</code>", why: "Only one WITH keyword is used." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "WITH city_totals AS (...)\nSELECT * FROM city_totals;", note: "Named steps inside one query." },
+  { label: "pandas", lang: "python", code: "city_totals = sales.groupby(\"city\")[\"amount\"].sum()\nbig = city_totals[city_totals > 300]", note: "In Python, each step is just a variable." },
+  { label: "dbt", lang: "sql", code: "-- models/city_totals.sql\nSELECT city, SUM(amount) AS total FROM {{ ref('sales') }} GROUP BY city", note: "dbt turns CTE-style steps into reusable, tested models." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's a CTE and why use one?" say="Definition, then readability." check="Modern SQL style.">
+    A named temporary result defined with WITH, used by the query that follows. It splits a complex query into readable, ordered steps, and a step can be reused within the query.
+  </InterviewQ>
+  <InterviewQ type="Write the query" level="Medium" q="Find customers who spent more than the average customer." say="Plan two steps out loud before writing." check="Multi-step thinking.">
+    <Code code={"WITH spend AS (\n  SELECT customer_id, SUM(amount) AS total\n  FROM sales WHERE customer_id IS NOT NULL\n  GROUP BY customer_id\n)\nSELECT c.name, s.total\nFROM spend s JOIN customers c ON c.customer_id = s.customer_id\nWHERE s.total > (SELECT AVG(total) FROM spend);"} />
+    The average customer spent about $149.17; Ben ($240) and Ana ($190) are above it.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="CTE vs subquery vs temporary table: what's the difference?" say="Scope and reuse." check="Knowing your options.">
+    A subquery is inline and anonymous. A CTE is named and lives only within one statement. A temporary table is stored for the whole session, so several queries can reuse it, and it can be indexed.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="CTEs in four lines">
+
+- `WITH name AS (…)` names a step; the main query uses it like a table.
+- Chain steps with commas; each can read the ones before.
+- CTEs replace deep nesting with top-to-bottom steps.
+- A CTE exists only within its one statement.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["CTE", "Common table expression: a named step defined with WITH."],
+  ["recursive CTE", "A CTE that refers to itself."],
+  ["view", "A saved query that can be used like a table."],
+  ["dbt", "A popular tool for building data models from SQL steps."],
+]} />

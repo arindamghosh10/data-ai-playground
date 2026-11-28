@@ -1,0 +1,157 @@
+---
+title: "Dates & times in SQL"
+description: "Learn SQL dates from zero: filter date ranges, group by week and month, add days and measure gaps. Covers SQLite, PostgreSQL, BigQuery and more. With real SQL you can run."
+minutes: 14
+level: Beginner
+prereqs: ["sql/group-by", "basics/types-of-data"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import { STORE_SETUP } from "../../../data/datasets";
+import { dates as t } from "../../../data/sql2";
+import { dateSteps } from "../../../data/animations/sql2";
+
+<Why>almost every business question has a time in it: sales this month, sign-ups per week, days until churn, growth versus last year. Working with dates is a daily skill, and date syntax is the part of SQL that differs most between databases.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Each sale has a `sale_date`, and each customer a `signup_date`, written as **YYYY-MM-DD** (for example 2026-11-24). This international format (ISO 8601) is the safest way to store dates: it's unambiguous and it sorts correctly.
+
+With dates you usually do one of four things: **filter** a range, **group** by week or month, **move** a date (add 7 days), or **measure** a gap (days between two dates).
+
+<StepAnimation client:idle steps={dateSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How dates work">
+
+The ideas are the same everywhere; the function names differ. This page runs SQLite:
+
+<DataTable columns={["Task", "SQLite (this page)", "PostgreSQL", "BigQuery"]} rows={[
+  ["Month of a date", "strftime('%Y-%m', d)", "DATE_TRUNC('month', d)", "DATE_TRUNC(d, MONTH)"],
+  ["Week number", "strftime('%W', d)", "EXTRACT(WEEK FROM d)", "EXTRACT(WEEK FROM d)"],
+  ["Add 7 days", "date(d, '+7 days')", "d + INTERVAL '7 days'", "DATE_ADD(d, INTERVAL 7 DAY)"],
+  ["Days between", "julianday(b) - julianday(a)", "b - a", "DATE_DIFF(b, a, DAY)"],
+  ["Today", "date('now')", "CURRENT_DATE", "CURRENT_DATE()"],
+]} />
+
+<Deeper summary="Go deeper: time zones">
+
+A timestamp like 2026-11-24 23:30 means different days in New York and in Tokyo. Most companies store times in **UTC** (one global clock) and convert to local time only for reports. When a daily total looks "off by a day", time zones are usually the reason.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lines={t.lines} />
+
+**Now try it yourself.**
+
+<SqlPlayground client:idle setup={STORE_SETUP} initial={t.start} hint={t.hint} label="SQL editor for dates" />
+
+<p class="muted"><b>Challenge:</b> {t.challenge.text}</p>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={STORE_SETUP} patterns={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Dates stored in local formats." badLabel="✗ Sorts wrongly" bad={"WHERE sale_date > '10/01/2026'"} good={"WHERE sale_date > '2026-10-01'"}>
+As text, "9/30/2026" sorts after "10/01/2026" (because 9 &gt; 1), and 10/01 means October 1 in the US but January 10 in most of the world. Use YYYY-MM-DD, or a real DATE type.
+</Mistake>
+
+<Mistake title="2. Forgetting the time part.">
+With timestamps, `WHERE created_at <= '2026-11-30'` misses everything after midnight on November 30. Use `< '2026-12-01'` for "up to and including November 30".
+</Mistake>
+
+<Mistake title="3. Comparing weeks across years.">
+Week 1 of 2027 comes after week 52 of 2026, but sorts before it. Group by year and week together, or by the date the week starts.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Monthly revenue trend" code={"SELECT DATE_TRUNC('month', order_date) AS month,\n       SUM(total)\nFROM orders GROUP BY month ORDER BY month;"} />
+  <UseCase industry="Subscription apps" role="Growth analyst" title="Days from sign-up to first purchase" code={"SELECT AVG(first_order - signup_date)\nFROM customers;"} />
+  <UseCase industry="Data engineering" role="Data engineer" title="Process only yesterday's data" code={"WHERE event_date = CURRENT_DATE - 1"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why store dates as 2026-11-24 rather than 11/24/2026?" options={[
+  { text: "It sorts correctly and means the same everywhere", correct: true, why: "Year, then month, then day: alphabetical order is time order." },
+  { text: "It takes less space", why: "Both are 10 characters; the reason is sorting and clarity." },
+]} />
+
+<Quiz q="2. How many days are there from 2026-11-02 to 2026-11-30?" options={[
+  { text: "28", correct: true, why: "julianday('2026-11-30') - julianday('2026-11-02') = 28." },
+  { text: "29", why: "Count the gap, not the days including both ends." },
+]} />
+
+<Quiz q="3. What does <code>date('2026-11-02', '+7 days')</code> return?" options={[
+  { text: "2026-11-09", correct: true, why: "One week later." },
+  { text: "2026-11-07", why: "That's adding 5 days." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "SELECT strftime('%Y-%m', sale_date), SUM(amount)\nFROM sales GROUP BY 1;", note: "Function names differ by database; the idea doesn't." },
+  { label: "pandas", lang: "python", code: "df[\"sale_date\"] = pd.to_datetime(df[\"sale_date\"])\ndf.groupby(df[\"sale_date\"].dt.to_period(\"M\"))[\"amount\"].sum()", note: "Convert to a real datetime first." },
+  { label: "Python", lang: "python", code: "from datetime import date, timedelta\ndate(2026, 11, 2) + timedelta(days=7)", note: "The datetime module (see Modules & packages)." },
+  { label: "Excel / Sheets", lang: "text", code: "=TEXT(B2, \"yyyy-mm\")   =B2+7   =C2-B2", note: "Dates in spreadsheets are numbers of days, so + and − work." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Write the query" level="Easy" q="Show revenue per month." say="Truncate the date, then group." check="The most common date question.">
+    <Code code={"SELECT strftime('%Y-%m', sale_date) AS month, SUM(amount)\nFROM sales\nGROUP BY month\nORDER BY month;"} />
+    In PostgreSQL: `DATE_TRUNC('month', sale_date)`.
+  </InterviewQ>
+  <InterviewQ type="Write the query" level="Medium" q="Find customers who signed up in the last 30 days (as of 2026-11-30)." say="Mention CURRENT_DATE for a live query." check="Date arithmetic.">
+    <Code code={"SELECT name FROM customers\nWHERE signup_date >= date('2026-11-30', '-30 days');"} />
+    Live: `date('now', '-30 days')` in SQLite, `CURRENT_DATE - INTERVAL '30 days'` in PostgreSQL.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Daily totals in your report don't match the finance team's. What might cause it?" say="Time zones first." check="Real-world date pitfalls.">
+    Different time zones (UTC vs local) put late-night sales on different days; one side may also use order time and the other payment time, or include and exclude refunds. Agree on the time zone and the event that defines "the day".
+  </InterviewQ>
+</Interview>
+
+<Variants topic="dates" items={["Sales per month for the last year", "How long from sign-up to first order?", "Compare this week with last week", "Active users in the last 30 days"]} />
+
+</Section>
+
+<Summary title="Dates in four lines">
+
+- Store dates as YYYY-MM-DD (or a real DATE type): it sorts correctly everywhere.
+- Filter ranges with comparisons; group by month or week by cutting the date down.
+- Move dates by adding intervals; measure gaps by subtracting.
+- Function names differ by database, and time zones change which day an event falls on.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["ISO 8601", "The YYYY-MM-DD date format."],
+  ["timestamp", "A date with a time of day."],
+  ["truncate", "Cut a date down to its week, month or year."],
+  ["UTC", "The global reference clock used to store times."],
+]} />

@@ -182,3 +182,19 @@ th[aria-sort="ascending"] .te-sort, th[aria-sort="descending"] .te-sort { color:
 .cp-ok { border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: color-mix(in srgb, var(--sun) 10%, var(--surface)); }
 .cp-bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
 .cp-toggle { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; }
+
+/* IndexLab */
+.ix-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ix-card { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ix-card.good { border-color: var(--good); }
+.ix-ms { font-family: var(--display); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.ix-plan { font-size: .8rem; white-space: normal; word-break: break-word; }
+@media (max-width: 520px) { .ix-grid { grid-template-columns: 1fr; } }
+
+/* Compact animation tables on phones, so every column fits without sideways scrolling. */
+@media (max-width: 560px) {
+  .anim { padding: 12px 10px; }
+  .sa-scroll table { font-size: .8rem; }
+  .sa-scroll th, .sa-scroll td { padding: 5px 6px; white-space: normal; overflow-wrap: break-word; }
+  .sa-scroll th { text-transform: none; letter-spacing: 0; font-size: .74rem; }
+}

@@ -1,0 +1,153 @@
+---
+title: "Indexes & speed"
+description: "Learn why some SQL queries are slow and how indexes make them fast, from zero: scans vs searches, query plans, and when an index helps or hurts. Time it yourself on 100,000 rows."
+minutes: 13
+level: Intermediate
+prereqs: ["sql/where", "sql/creating-tables"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import SqlPatterns from "../../../components/islands/SqlPatterns.tsx";
+import IndexLab from "../../../components/islands/IndexLab.tsx";
+import { indexes as t, EVENTS_SETUP } from "../../../data/sql2";
+import { indexSteps } from "../../../data/animations/sql2";
+
+<Why>a query that takes 50 milliseconds on test data can take 50 minutes on the real thing. Knowing why, and how indexes fix it, is what separates someone who writes SQL from someone who runs it in production. It comes up in almost every data engineering interview.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+To find one user's events in a table with no index, the database must read **every row** and check it: a **scan**. Twice the rows, twice the time.
+
+An **index** is a separate, sorted list of one column's values, each pointing to its rows, like the index at the back of a book. With it, the database **searches** straight to the matching rows, and the time barely grows with the table.
+
+<StepAnimation client:idle steps={indexSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How indexes work">
+
+<OrderSteps steps={[
+  ["CREATE INDEX", "CREATE INDEX idx_user ON events(user_id); builds the sorted list."],
+  ["Automatic use", "You don't mention the index in queries; the database decides when to use it."],
+  ["EXPLAIN", "EXPLAIN QUERY PLAN (EXPLAIN in PostgreSQL and MySQL) shows SCAN or SEARCH … USING INDEX."],
+  ["The cost", "Every INSERT and UPDATE must also update the index, and indexes take disk space."],
+]} />
+
+<Deeper summary="Go deeper: what about big data warehouses?">
+
+Warehouses like BigQuery and Snowflake store data by column and often have no indexes in this sense. They speed queries up differently: reading only the columns you name, and skipping whole blocks of data using **partitions** (for example by date) and **clustering**. The rule of thumb is the same everywhere: filter early, select only what you need.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: time it yourself">
+
+<IndexLab client:visible />
+
+Now look at the plan the database chooses. The table `events` (100,000 rows) is loaded in this editor too.
+
+<CodeExplain client:idle lines={t.lines} />
+
+<SqlPlayground client:idle setup={EVENTS_SETUP} initial={t.start} hint={t.hint} label="SQL editor for indexes" />
+
+<p class="muted"><b>Challenge:</b> {t.challenge.text}</p>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<SqlPatterns client:visible setup={EVENTS_SETUP} patterns={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Hiding the column inside a calculation." badLabel="✗ Index not used" bad={"WHERE user_id + 0 = 42\nWHERE LOWER(email) = 'ana@example.com'\nWHERE strftime('%Y', created_at) = '2026'"} good={"WHERE user_id = 42\nWHERE email = 'ana@example.com'\nWHERE created_at >= '2026-01-01'\n  AND created_at <  '2027-01-01'"}>
+The index is sorted by the column's real values. Wrap the column in a function and the database can't use it, so it scans everything. Rewrite the condition so the column stands alone.
+</Mistake>
+
+<Mistake title="2. Indexing everything.">
+Each index slows down every INSERT and UPDATE and uses space. Index the columns you filter and join on often, not every column.
+</Mistake>
+
+<Mistake title="3. Guessing instead of measuring.">
+Run EXPLAIN before and after a change. The plan tells you whether the database scans or searches; your intuition often doesn't.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Apps" role="Backend engineer" title="Fast login lookups" code={"CREATE UNIQUE INDEX idx_users_email\nON users(email);"} />
+  <UseCase industry="Data engineering" role="Data engineer" title="Speed up a join" code={"CREATE INDEX idx_orders_customer\nON orders(customer_id);"} note="Columns used in JOINs are the first candidates for an index." />
+  <UseCase industry="Cloud warehouses" role="Analytics engineer" title="Partition by date" code={"CREATE TABLE events (...)\nPARTITION BY DATE(event_time);"} note="BigQuery syntax: queries on one day read only that day's data." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A query plan says <code>SCAN events</code>. What does that mean?" options={[
+  { text: "The database reads every row", correct: true, why: "Fine for small tables, slow for big ones." },
+  { text: "It uses an index", why: "That shows as SEARCH … USING INDEX." },
+]} />
+
+<Quiz q="2. Which condition can use an index on <code>created_at</code>?" options={[
+  { text: "<code>WHERE strftime('%Y', created_at) = '2026'</code>", why: "The column is inside a function, so the index can't be used." },
+  { text: "<code>WHERE created_at &gt;= '2026-01-01' AND created_at &lt; '2027-01-01'</code>", correct: true, why: "The column stands alone, so the sorted index applies." },
+]} />
+
+<Quiz q="3. What's the downside of an index?" options={[
+  { text: "Slower writes and extra storage", correct: true, why: "Every insert and update must also update the index." },
+  { text: "Slower reads", why: "Indexes speed up the reads they're designed for." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQLite", lang: "sql", code: "EXPLAIN QUERY PLAN SELECT * FROM events WHERE user_id = 42;", note: "What this page runs." },
+  { label: "PostgreSQL", lang: "sql", code: "EXPLAIN ANALYZE SELECT * FROM events WHERE user_id = 42;", note: "ANALYZE runs it and shows real timings: Seq Scan vs Index Scan." },
+  { label: "pandas", lang: "python", code: "df = df.set_index(\"user_id\").sort_index()\ndf.loc[42]", note: "A sorted index makes pandas lookups fast too." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is a database index and why does it make queries faster?" say="Use the book index analogy." check="The core idea.">
+    A separate, sorted structure (usually a B-tree) of a column's values with pointers to the rows. Instead of scanning every row, the database searches the sorted structure and jumps to the matches, so lookups stay fast as the table grows.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A dashboard query got slow as the table grew. How do you investigate?" say="Measure first, then fix." check="A structured performance approach.">
+    Run EXPLAIN to see whether it scans; check the WHERE and JOIN columns for indexes; make sure no function wraps an indexed column; select only needed columns; and for big analytics, check partitioning by date or pre-aggregated summary tables.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why might a database ignore an index even though one exists?" say="Give at least two reasons." check="Deeper understanding.">
+    The column is wrapped in a function or calculation; the query matches a large share of the table, so a scan is cheaper; the types don't match (comparing text to a number); or the index's columns are in the wrong order for the query (a two-column index on (a, b) doesn't help a filter on b alone).
+  </InterviewQ>
+</Interview>
+
+<Variants topic="indexes" items={["Why is this query slow?", "How would you speed up this report?", "What happens to writes when you add an index?"]} />
+
+</Section>
+
+<Summary title="Indexes in four lines">
+
+- Without an index, the database scans every row; with one, it searches straight to the matches.
+- Index the columns you filter and join on; don't index everything.
+- Keep indexed columns outside functions in WHERE.
+- Measure with EXPLAIN before and after.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["index", "A sorted lookup structure for one or more columns."],
+  ["scan", "Reading every row of a table."],
+  ["query plan", "How the database intends to run a query."],
+  ["partition", "Splitting a big table into parts (often by date) to skip data."],
+]} />
