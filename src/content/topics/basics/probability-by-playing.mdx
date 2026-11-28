@@ -1,0 +1,163 @@
+---
+title: "Probability by playing"
+description: "Learn probability from zero by flipping coins and rolling dice in your browser: chances, combined events, and why more data gives steadier answers."
+minutes: 14
+level: Beginner
+prereqs: ["basics/averages-and-the-median"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import DiceLab from "../../../components/islands/DiceLab.tsx";
+import { probabilitySteps } from "../../../data/animations/basics";
+
+<Why>machine learning models don't give answers, they give probabilities: "92% likely to be spam", "the next word is probably 'coffee'". A/B tests, risk models and weather forecasts all speak this language.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Probability is a number from 0 to 1 (or 0% to 100%) for how likely something is.** 0 means it never happens, 1 means it always happens.
+
+When every outcome is equally likely, there's a simple rule:
+
+<Code lang="text" code={"probability = ways to get what you want ÷ all possible outcomes"} />
+
+A fair die has 6 sides, so the chance of rolling a 6 is 1 ÷ 6 ≈ **16.7%**.
+
+<StepAnimation client:idle steps={probabilitySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How chances combine">
+
+<OrderSteps steps={[
+  ["NOT", "Chance it doesn't happen = 1 − chance it does. Not rolling a 6: 1 − 1/6 = 5/6 ≈ 83.3%."],
+  ["OR", "For outcomes that can't happen together, add. Rolling a 1 or a 2: 1/6 + 1/6 = 1/3."],
+  ["AND", "For independent events, multiply. Two heads in a row: 1/2 × 1/2 = 1/4 = 25%."],
+  ["At least one", "Use NOT. At least one 6 in 4 rolls: 1 − (5/6)⁴ ≈ 51.8%."],
+]} />
+
+**Independent** means one result doesn't affect the other. A coin has no memory: after 5 heads in a row, the next flip is still 50/50.
+
+<Deeper summary="Go deeper: why do two dice make 7 most often?">
+
+Each die has 6 sides, so two dice have 6 × 6 = **36** equally likely pairs. A total of 7 comes from 6 pairs: (1,6), (2,5), (3,4), (4,3), (5,2), (6,1). A total of 2 comes from only one pair, (1,1). So 7 has a 6/36 ≈ 16.7% chance and 2 has 1/36 ≈ 2.8%.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: flip and roll">
+
+Flip once a few times: the results jump around. Then press **1000×** a few times and watch the bars settle on the expected lines. That's the **law of large numbers**: with more tries, results get closer to the true probability.
+
+<DiceLab client:visible />
+
+</Section>
+
+<Section id="patterns" n={4} title="Reading probabilities in the real world">
+
+<DataTable columns={["You see", "It means"]} rows={[
+  ["70% chance of rain", "On days like this, it rained about 7 times in 10."],
+  ["Spam score 0.92", "The model thinks it's 92% likely to be spam."],
+  ["1 in 1,000 defect rate", "About 1 faulty part per 1,000 made: 0.1%."],
+  ["Odds of 3 to 1 against", "3 ways to lose for every 1 way to win: a 1 in 4 (25%) chance of winning."],
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. The gambler's fallacy.">
+"Red came up 6 times, so black is due." Each spin is independent. The wheel doesn't remember; the chance is the same every time.
+</Mistake>
+
+<Mistake title="2. Trusting a small sample.">
+Flip a coin 10 times and getting 7 heads is common. It doesn't mean the coin is unfair. Small samples swing a lot; you saw it in the simulator.
+</Mistake>
+
+<Mistake title="3. Adding chances that can happen together.">
+The chance of rain on Saturday (50%) or Sunday (50%) isn't 100%. Use NOT instead: 1 − (0.5 × 0.5) = 75% chance of rain on at least one day (if the days were independent).
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Email" role="ML engineer" title="Spam filters" code={"email 381 → P(spam) = 0.97 → spam folder"} />
+  <UseCase industry="Insurance" role="Actuary / data scientist" title="Price policies by risk" code={"P(claim this year) = 0.04\n→ expected cost per customer"} />
+  <UseCase industry="Product" role="Data analyst" title="A/B tests" code={"Is version B really better,\nor did we just get lucky?"} note="Statistics tells you how likely a difference is to be luck." />
+  <UseCase industry="AI" role="AI engineer" title="Language models" code={"\"I'd like a cup of ...\"\ncoffee 0.61 · tea 0.27 · water 0.04"} note="An LLM picks each next word from a list of probabilities." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What's the chance of rolling an even number on one die?" options={[
+  { text: "1/6", why: "There are three even numbers: 2, 4 and 6." },
+  { text: "1/2", correct: true, why: "3 ways out of 6 = 50%." },
+  { text: "1/3", why: "Count the even numbers: 2, 4, 6." },
+]} />
+
+<Quiz q="2. A coin landed heads 5 times in a row. Chance of heads next?" options={[
+  { text: "Less than 50%, tails is due", why: "That's the gambler's fallacy. Coins have no memory." },
+  { text: "50%", correct: true, why: "Each flip is independent." },
+  { text: "More than 50%, it's on a streak", why: "Streaks happen by chance. The next flip is still 50/50." },
+]} />
+
+<Quiz q="3. Chance of two heads in two flips?" options={[
+  { text: "25%", correct: true, why: "1/2 × 1/2 = 1/4." },
+  { text: "50%", why: "Both flips must be heads: multiply the chances." },
+  { text: "100%", why: "Adding (50% + 50%) doesn't work for AND." },
+]} />
+
+**Challenge:** in the simulator, roll two dice 1,000 times. Which total comes up most? (It should be 7, at around 16–17%.)
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python", lang: "python", code: "import random\nrolls = [random.randint(1, 6) for _ in range(1000)]\nrolls.count(6) / 1000   # about 0.167", note: "Simulating is a powerful way to check a probability you're not sure about." },
+  { label: "Excel", lang: "text", code: "=RANDBETWEEN(1,6)        one roll\n=COUNTIF(A1:A1000,6)/1000", note: "Fill a column with rolls, then count." },
+  { label: "SQL", lang: "sql", code: "SELECT AVG(CASE WHEN converted THEN 1.0 ELSE 0 END)\nFROM visits;  -- share of visits that converted", note: "In real data, a probability is often just a share of rows." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Tricky" level="Easy" q="What's the probability of getting at least one 6 in 4 rolls of a die?" say="Use the NOT trick out loud." check="The complement rule, a classic.">
+    1 − P(no 6 in 4 rolls) = 1 − (5/6)⁴ = 1 − 625/1296 ≈ **51.8%**.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Easy" q="What does it mean for two events to be independent?" say="Definition plus the coin example." check="Basic probability vocabulary.">
+    One happening doesn't change the chance of the other. Two coin flips are independent. Drawing two cards from a deck without putting the first back is not.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A new website button got 12 clicks from 100 visitors; the old one got 10 from 100. Is the new one better?" say="Talk about sample size and luck." check="Statistical thinking, the basis of A/B testing.">
+    Not proven. With only 100 visitors each, a difference of 2 clicks could easily be luck. You'd need more visitors and a statistical test to know whether the difference is real. A/B tests have their own topic in the Statistics track.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="A test for a rare disease (1 in 1,000 people) is 99% accurate. You test positive. How likely is it you have the disease?" say="Use a concrete crowd of people, not formulas." check="Base rates, a famous trap.">
+    Only about **9%**. Picture 100,000 people: 100 have the disease and about 99 of them test positive. Of the 99,900 healthy people, 1% (about 999) also test positive. So of roughly 1,098 positives, only 99 are sick: about 9%. When something is rare, most positives are false alarms. (This assumes "99% accurate" applies to both sick and healthy people.)
+  </InterviewQ>
+</Interview>
+
+<Variants topic="probability" items={["How likely is this to happen by chance?", "Is this result significant?", "What's the expected number of…?"]} />
+
+</Section>
+
+<Summary title="Probability in four lines">
+
+- Probability runs from 0 (never) to 1 (always). Equal outcomes: ways you want ÷ all ways.
+- NOT: 1 − p. OR (can't happen together): add. AND (independent): multiply.
+- Small samples swing a lot; with more tries, results settle near the true chance.
+- Past results don't change independent events. Watch out for base rates.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["probability", "How likely something is, from 0 to 1."],
+  ["outcome", "One possible result, like rolling a 4."],
+  ["independent", "One event doesn't change the other's chance."],
+  ["law of large numbers", "With more tries, results approach the true probability."],
+]} />

@@ -1,0 +1,165 @@
+---
+title: "Types of data"
+description: "Numbers, categories, dates, text and true/false: learn the types of data and what you can do with each, from zero, with an animation and a sorting game."
+minutes: 10
+level: Beginner
+prereqs: ["basics/rows-columns-and-tables"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import Classify from "../../../components/islands/Classify.tsx";
+import { orders, orderCells, ORDER_COLUMNS } from "../../../data/datasets";
+import { typesSteps } from "../../../data/animations/basics";
+
+<Why>the type of a column decides what you're allowed to do with it. Averaging a postcode or sorting dates stored as text gives nonsense, and many data bugs (and failed interviews) come from mixing types up.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Every column holds one **type** of data. The type tells you which questions make sense:
+
+<DataTable columns={["Type", "Examples", "You can…"]} rows={[
+  ["Number", "amount, age, temperature", "add, average, compare"],
+  ["Category", "city, product, plan (Free/Pro)", "count, group, filter"],
+  ["Date & time", "order date, sign-up time", "sort, find gaps, group by month"],
+  ["True / false", "is_member, paid", "count yes vs no"],
+  ["Text", "reviews, emails, notes", "search, and analyze with AI"],
+]} />
+
+<StepAnimation client:idle steps={typesSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to tell the type">
+
+Ask one question: **"Does it make sense to add these up or take an average?"**
+
+<OrderSteps steps={[
+  ["Yes", "It's a number (like amount)."],
+  ["No, it's a label", "It's a category, even if it's written with digits (like a postcode or order_id)."],
+  ["No, it's a moment", "It's a date or time."],
+  ["No, it's yes/no", "It's true/false (also called boolean)."],
+  ["No, it's free writing", "It's text."],
+]} />
+
+<Deeper summary="Go deeper: discrete vs continuous, nominal vs ordinal">
+
+Numbers come in two kinds. **Discrete** numbers are counted, like cups sold (you can't sell 2.5 orders). **Continuous** numbers are measured, like weight or time, and can take any value in between.
+
+Categories come in two kinds too. **Nominal** categories have no order (city: London isn't "more" than Tokyo). **Ordinal** categories have a natural order (size: small < medium < large; rating: poor < good < great). Interviewers like asking about this.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: sort the columns">
+
+<Classify client:visible prompt="What type is each column?" categories={["Number", "Category", "Date & time", "True / false", "Text"]} items={[
+  { text: "amount (dollars paid)", answer: "Number", why: "You can add it up and average it." },
+  { text: "product (Coffee or Tea)", answer: "Category", why: "A small set of labels." },
+  { text: "ordered_at (2026-11-27 08:15)", answer: "Date & time", why: "A moment in time." },
+  { text: "is_member (yes or no)", answer: "True / false", why: "Only two possible values." },
+  { text: "review (\"Great flat white!\")", answer: "Text", why: "Free writing by a person." },
+  { text: "zip_code (10001)", answer: "Category", why: "It's written with digits, but adding zip codes means nothing. It's a label." },
+  { text: "cups_sold (42)", answer: "Number", why: "A count you can total." },
+]} />
+
+</Section>
+
+<Section id="patterns" n={4} title="Same table, typed">
+
+Here's Maya's table again, with each column's type:
+
+<DataTable columns={["column", "type", "why"]} rows={[
+  ["order_id", "Category (a key)", "A label for each sale. Its average is meaningless."],
+  ["city", "Category", "One of a few labels."],
+  ["product", "Category", "Coffee or Tea."],
+  ["amount", "Number", "Money: add, average, compare."],
+]} />
+
+<DataTable caption="The orders table" columns={ORDER_COLUMNS} rows={orders.map(orderCells)} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Averaging labels that look like numbers.">
+The average `order_id` here is 4.5, a number that means nothing. IDs, zip codes and phone numbers are labels.
+</Mistake>
+
+<Mistake title="2. Storing dates as text in the wrong format.">
+As text, "10/02/2026" sorts before "9/30/2026", and it can mean October 2 or February 10 depending on the country. Store dates as real dates, or as text in the international ISO format `2026-02-10`, which sorts correctly.
+</Mistake>
+
+<Mistake title="3. Numbers stored as text.">
+"$1,200" is text. A computer can't add it until the "$" and "," are removed and it's converted to the number 1200. This is one of the most common cleaning jobs.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data engineer" title="Declare column types in a database" code={"CREATE TABLE orders (\n  ordered_at TIMESTAMP,\n  amount     DECIMAL(10,2),\n  is_member  BOOLEAN\n);"} />
+  <UseCase industry="E-commerce" role="Data analyst" title="Fix numbers stored as text" code={"\"$1,200\"  →  1200"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Turn categories into numbers for a model" code={"city=London → [1, 0, 0]\ncity=Tokyo  → [0, 0, 1]"} note="Models need numbers, so categories are encoded first (this one is called one-hot encoding)." />
+  <UseCase industry="AI" role="AI engineer" title="Text goes to a language model" code={"review: \"Coffee was cold\"\n→ sentiment: negative"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A column of T-shirt sizes (S, M, L, XL) is…" options={[
+  { text: "A number", why: "You can't add sizes." },
+  { text: "An ordered category (ordinal)", correct: true, why: "They're labels with a natural order." },
+  { text: "Text", why: "Free text is open-ended; sizes are a fixed set." },
+]} />
+
+<Quiz q="2. Which question makes sense for the <code>city</code> column?" options={[
+  { text: "What's the average city?", why: "You can't average labels." },
+  { text: "How many orders came from each city?", correct: true, why: "Counting and grouping is what you do with categories." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQL", lang: "sql", code: "-- types: INTEGER, DECIMAL, TEXT/VARCHAR,\n--        DATE, TIMESTAMP, BOOLEAN", note: "Each database column has a declared type." },
+  { label: "pandas", lang: "python", code: "orders.dtypes\n# order_id     int64\n# city        object\n# amount       int64", note: "Text columns show as object; use .astype() to change a type." },
+  { label: "Excel", lang: "text", code: "Home → Number Format\nGeneral · Number · Date · Text", note: "A number formatted as Text won't add up in SUM." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between categorical and numerical data?" say="Definition plus one example each." check="Basic vocabulary.">
+    Numerical data are quantities you can do math on, like price. Categorical data are labels that put things into groups, like country.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Is a zip code numerical or categorical?" say="Give the answer and the test you used." check="Thinking about meaning, not appearance.">
+    Categorical. It's written with digits, but adding or averaging zip codes means nothing, so it's a label. Store it as text so leading zeros (like 02134) aren't lost.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the difference between nominal and ordinal data?" say="Define both, one example each." check="Common data science screening question.">
+    Both are categories. Ordinal ones have a natural order (low, medium, high); nominal ones don't (red, green, blue).
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Types of data in four lines">
+
+- Every column has one type: number, category, date & time, true/false or text.
+- The type decides what makes sense: you add numbers and count categories.
+- Labels written with digits (IDs, zip codes) are categories, not numbers.
+- Store dates as real dates (or ISO text like 2026-02-10) and numbers without "$" or ",".
+
+</Summary>
+
+<KeyTerms terms={[
+  ["numerical", "Quantities you can do math on."],
+  ["categorical", "Labels that put rows into groups."],
+  ["ordinal", "Categories with a natural order."],
+  ["boolean", "True or false."],
+]} />

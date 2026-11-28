@@ -7,6 +7,8 @@
 - Site foundation built: Astro + MDX + Preact, home, road, library, topic pages, credits, 404.
 - Real SQL in the browser (sql.js), explain-this-line code, query patterns, GROUP BY animation.
 - Progress saved in the browser; goal filter on the road; library search.
+- Data basics track written (7 topics): What is data?, Rows/columns/tables, Types of data, Asking good questions, Averages & the median, Spread & outliers, Probability by playing. The road now starts at "What is data?".
+- New hands-on tools: DotPlot (drag values), DiceLab (coins and dice), Classify (sorting game).
 - SQL topics written: SELECT, WHERE, ORDER BY & LIMIT, GROUP BY, HAVING, JOINs.
 - Reusable step animation (`StepAnimation`) driven by data in `src/data/animations/`.
 - Second dataset (`cities`) for joins; every quoted number checked in `tests/unit/sql-track-facts.test.ts`.
@@ -14,11 +16,11 @@
 
 ## Next
 1. Finish the SQL track: NULLs, CASE WHEN, Dates & times, Subqueries, CTEs, Window functions, Creating tables, Indexes & speed.
-   Then the Data basics track, so the road starts at the very beginning.
-2. Python in the browser (Pyodide, loaded only when needed) for the Python and pandas tracks.
-3. Choose the name and domain; set `SITE.name` and `site` in `astro.config.mjs`; deploy to Cloudflare Pages.
-4. Self-host the fonts (faster on slow networks, no third-party requests).
-5. Sitemap and per-topic social images.
+2. Spreadsheets track (5 topics), which comes between Data basics and Python on the road.
+3. Python in the browser (Pyodide, loaded only when needed) for the Python and pandas tracks.
+4. Choose the name and domain; set `SITE.name` and `site` in `astro.config.mjs`; deploy to Cloudflare Pages.
+5. Self-host the fonts (faster on slow networks, no third-party requests).
+6. Sitemap and per-topic social images.
 
 ## Decisions still open
 - Name and domain.

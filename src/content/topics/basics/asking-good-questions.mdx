@@ -1,0 +1,153 @@
+---
+title: "Asking good questions"
+description: "Turn a vague business question into one data can answer: measure, time period and comparison. Learn it from zero with an animation and a sorting game."
+minutes: 9
+level: Beginner
+prereqs: ["basics/what-is-data"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import Classify from "../../../components/islands/Classify.tsx";
+import { questionsSteps } from "../../../data/animations/basics";
+
+<Why>in data jobs, the hardest part is often not the code but the question. A sharp question saves days of work, and "how would you approach this?" is asked in almost every data interview.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+People rarely ask questions data can answer directly. "How are we doing?" or "Are customers happy?" are too vague: there's no single number that answers them.
+
+A **data question** names three things:
+
+1. **A measure:** a number you can calculate, like cups sold or average wait time.
+2. **A time period:** last week, this month, since launch.
+3. **A comparison:** compared with what? Another shop, last year, a target.
+
+<StepAnimation client:idle steps={questionsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to sharpen any question">
+
+<OrderSteps steps={[
+  ["Goal", "Ask why they want to know. What decision will the answer change?"],
+  ["Measure", "Pick the number that best shows it. Write down exactly how it's calculated."],
+  ["Period", "Choose the time window."],
+  ["Compare", "Pick what to compare with, so the number means something."],
+  ["Data", "Check the data exists and can be trusted."],
+]} />
+
+<Deeper summary="Go deeper: metrics, KPIs and proxies">
+
+A **metric** is any measure you track, like daily orders. A **KPI** (key performance indicator) is a metric the business has chosen as one of its most important. Sometimes you can't measure the real thing (customer happiness), so you use a **proxy** that moves with it (repeat purchases, review scores). Always say out loud when you're using a proxy.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: vague or ready?">
+
+<Classify client:visible prompt="Can data answer each question as written?" categories={["Vague", "Ready"]} items={[
+  { text: "Is our app good?", answer: "Vague", why: "Good by what measure, compared with what?" },
+  { text: "What was the average delivery time in Berlin last month, compared with the month before?", answer: "Ready", why: "Measure, period and comparison are all there." },
+  { text: "Why are sales bad?", answer: "Vague", why: "First define \"bad\": which sales, how much lower, compared with when?" },
+  { text: "How many new users signed up each week this quarter?", answer: "Ready", why: "A count, per week, over a clear period. The weeks compare with each other." },
+  { text: "Do customers like the new menu?", answer: "Vague", why: "Pick a measure, such as orders of new items or review scores before and after." },
+]} />
+
+</Section>
+
+<Section id="patterns" n={4} title="Before and after">
+
+<DataTable columns={["Vague question", "Data question"]} rows={[
+  ["How is London doing?", "Cups sold per day in London last week, vs Tokyo"],
+  ["Are customers happy?", "Share of customers who ordered again within 30 days, this quarter vs last"],
+  ["Is the website slow?", "Median page load time this week, vs the 2-second target"],
+  ["Is our marketing working?", "Sign-ups from the new ad campaign per $1,000 spent, vs the old campaign"],
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Jumping into the data before agreeing on the question.">
+You build a beautiful chart of revenue, and the manager says they meant profit. Agree on the exact measure first. It takes five minutes.
+</Mistake>
+
+<Mistake title="2. A number with nothing to compare it to.">
+"We had 1,200 sign-ups" sounds good, but is it more than last month? More than the target? A number means something only next to another number.
+</Mistake>
+
+<Mistake title="3. Confusing correlation with cause.">
+Ice cream sales and sunburns rise together, but ice cream doesn't cause sunburn; hot weather causes both. Data shows what moves together. Proving cause needs more care, such as an experiment (an A/B test).
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Product" role="Product analyst" title="Did the new feature work?" code={"measure: weekly active users\nperiod:  4 weeks after launch\ncompare: users without the feature"} />
+  <UseCase industry="Retail" role="Data analyst" title="Which stores need more staff?" code={"measure: customers per staff hour\nperiod:  last 3 months, by hour\ncompare: across stores"} />
+  <UseCase industry="Healthcare" role="Operations analyst" title="Are waits getting worse?" code={"measure: median wait in minutes\nperiod:  each week this year\ncompare: same weeks last year"} />
+  <UseCase industry="AI" role="AI engineer" title="Is the chatbot helping?" code={"measure: share of chats solved\n         without a human\ncompare: before vs after launch"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which part is missing from &quot;What were our total sales last month?&quot;" options={[
+  { text: "A measure", why: "Total sales is the measure." },
+  { text: "A time period", why: "Last month is the period." },
+  { text: "A comparison", correct: true, why: "Compared with which month, or which target?" },
+]} />
+
+<Quiz q="2. Customers who use the app spend more. Does the app make people spend more?" options={[
+  { text: "Yes, the data proves it", why: "Big spenders may simply be more likely to install the app. That's correlation, not cause." },
+  { text: "Not necessarily; it could be the other way round or something else", correct: true, why: "To test cause, run an experiment, like offering the app to a random half of customers." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "In SQL", lang: "sql", code: "-- measure: SUM(amount)\n-- period:  WHERE order_date >= '2026-11-01'\n-- compare: GROUP BY city", note: "Each part of a data question becomes part of a query." },
+  { label: "In a dashboard", lang: "text", code: "Big number: this month\nSmall text: ▲ 12% vs last month\nTarget line on the chart", note: "Good dashboards always show the comparison next to the number." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Real scenario" level="Medium" q="Our CEO asks: &quot;Why did sales drop last week?&quot; How do you approach it?" say="Clarify, check the data, then break the number down." check="Structured thinking. This is one of the most common analyst interview questions.">
+    First confirm the drop is real: how big, compared with what, and is the data complete (a broken tracking pipeline often looks like a drop). Then break total sales into parts (by region, product, channel, new vs returning customers) to find where the drop is concentrated. Then look for causes in that slice: a price change, an outage, a holiday, a competitor.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between correlation and causation?" say="Definition plus the ice cream example." check="A must-know concept.">
+    Correlation means two things move together. Causation means one makes the other happen. Ice cream sales and sunburns are correlated because hot weather drives both, but one doesn't cause the other.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Hard" q="How would you measure whether customers are happy with a food delivery app?" say="Offer several measures and say which are proxies." check="Picking good metrics and knowing their limits.">
+    Direct: ratings and survey scores (but only some customers answer). Behavioral proxies: repeat orders within 30 days, cancellation rate, complaints per 1,000 orders, delivery time vs the promised time. I'd track a small set together, because any one alone can be gamed or misleading.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="a data question" items={["How would you measure success for this feature?", "What metrics would you track?", "Sales dropped. What do you do?"]} />
+
+</Section>
+
+<Summary title="Good questions in four lines">
+
+- Vague questions can't be answered with one number. Sharpen them first.
+- A data question has a measure, a time period and a comparison.
+- Ask what decision the answer will change.
+- Data shows what moves together; proving cause needs an experiment.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["metric", "A number you track, like daily orders."],
+  ["KPI", "One of the business's most important metrics."],
+  ["proxy", "A measurable stand-in for something you can't measure directly."],
+  ["correlation", "Two things that move together."],
+]} />

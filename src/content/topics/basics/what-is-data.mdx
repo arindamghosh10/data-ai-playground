@@ -1,0 +1,153 @@
+---
+title: "What is data?"
+description: "Start here. What data is, where it comes from, and why companies care, explained from zero with an animation and real examples."
+minutes: 8
+level: Beginner
+prereqs: []
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import Classify from "../../../components/islands/Classify.tsx";
+import { ORDERS_SETUP } from "../../../data/datasets";
+import { whatIsDataSteps } from "../../../data/animations/basics";
+
+<Why>every data and AI job starts here. Analysts read data, engineers move it, and AI models learn from it. If you understand what data is, everything after this makes sense.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Data is facts about things that happened, written down so we can use them later.**
+
+Maya runs a small coffee chain in New York, London and Tokyo. Every time she sells a coffee, three facts appear: where it happened, what was sold, and for how much. If she writes them down, she has data.
+
+One sale tells her almost nothing. Thousands of sales tell her which city is busiest, which day she needs more staff, and how much milk to buy. **Data becomes useful when there's a lot of it and it's stored in the same shape every time.**
+
+<StepAnimation client:idle steps={whatIsDataSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="Where data comes from">
+
+Most data is created automatically, without anyone typing it in:
+
+<OrderSteps steps={[
+  ["Sales", "A card payment at the till creates a row: time, amount, store, product."],
+  ["Apps", "Each tap in an app is logged as an event: who, what, when."],
+  ["Sensors", "A smart meter sends a reading every few minutes."],
+  ["Forms", "Sign-up forms, surveys and job applications."],
+  ["Text & media", "Emails, reviews, photos and recordings are data too, just less tidy."],
+]} />
+
+<Deeper summary="Go deeper: structured vs unstructured data">
+
+**Structured** data fits neatly into tables with rows and columns, like Maya's sales. **Unstructured** data doesn't: free text, images, audio, video. Most of the world's data is unstructured, and a big part of modern AI (like large language models) exists to make sense of it. In this course you'll start with structured data, then learn how AI handles the rest.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it">
+
+This is how a computer shows Maya's sales. Press **Run**. You'll learn to write this yourself in the SQL track; for now, just look at the shape.
+
+<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT *\nFROM orders;"} hint="Every row has the same four facts. That consistent shape is what makes data easy to work with." label="SQL editor: see the orders table" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Is it data?">
+
+<Classify client:visible prompt="Could each of these be stored as data? Tap an answer." categories={["Yes", "No"]} items={[
+  { text: "The time each customer walked into a shop", answer: "Yes", why: "It's a fact about something that happened, and it can be recorded every time." },
+  { text: "Photos customers post of their coffee", answer: "Yes", why: "Images are data too: unstructured, but data." },
+  { text: "How a customer secretly felt, never written or said anywhere", answer: "No", why: "If it was never recorded, there's no data. You could ask in a survey to create some." },
+  { text: "The temperature in the shop every 10 minutes", answer: "Yes", why: "Sensor readings are one of the biggest sources of data." },
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Thinking data is only numbers.">
+Names, dates, text, photos and yes/no answers are all data. Numbers are just the easiest kind to calculate with.
+</Mistake>
+
+<Mistake title="2. Trusting data without asking where it came from.">
+Data is only as good as the way it was collected. A survey answered only by happy customers will make everything look great. Always ask: who recorded this, how, and what might be missing?
+</Mistake>
+
+<Mistake title="3. Collecting everything &quot;just in case&quot;.">
+More data isn't always better. Data about people must be collected with permission and protected by law in many countries (for example the GDPR in Europe). Collect what you need for a clear question.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Streaming" role="Data scientist" title="What to recommend next" code={"user_id | show       | minutes_watched\n4812    | Space Doc  | 52"} note="Viewing history is the data behind recommendations." />
+  <UseCase industry="Banking" role="Fraud analyst" title="Spot unusual payments" code={"card | country | amount | time\n9921 | Brazil  | 1,900  | 03:14"} note="A payment that doesn't fit the usual pattern gets flagged." />
+  <UseCase industry="Healthcare" role="Data analyst" title="Plan staff for busy hours" code={"clinic  | arrived | seen_at\nNorth   | 09:02   | 09:40"} />
+  <UseCase industry="AI" role="AI engineer" title="Teach a chatbot about a company" code={"doc_id | title           | text\n17     | Refund policy   | ..."} note="Documents are the data an AI assistant reads before answering." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which is the best description of data?" options={[
+  { text: "Numbers in a spreadsheet", why: "Too narrow: text, dates and images are data too." },
+  { text: "Recorded facts about things that happened", correct: true, why: "Exactly. If it was recorded, it's data." },
+  { text: "Anything a computer can calculate", why: "Data is the input; calculation is what we do with it." },
+]} />
+
+<Quiz q="2. Why did we split Maya's notes into columns?" options={[
+  { text: "So every sale has the same shape and a computer can add, count and compare", correct: true, why: "Consistent shape is what makes data easy to use." },
+  { text: "Because computers can't store text", why: "They can. But totals are much easier when facts are in separate columns." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Spreadsheet", lang: "text", code: "A1: city     B1: product   C1: amount\nA2: London   B2: Tea       C2: 80", note: "A spreadsheet is the friendliest way to see data." },
+  { label: "SQL", lang: "sql", code: "SELECT * FROM orders;", note: "Databases store data in tables. SQL asks them questions." },
+  { label: "Python", lang: "python", code: "import pandas as pd\norders = pd.read_csv(\"orders.csv\")", note: "pandas loads data into a table called a DataFrame." },
+  { label: "CSV file", lang: "text", code: "order_id,city,product,amount\n1,New York,Coffee,120\n2,London,Tea,80", note: "CSV: plain text, one row per line, columns split by commas. The most common way to share data." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's the difference between structured and unstructured data? Give an example of each." say="One line each, with an everyday example." check="Basic vocabulary every data role uses.">
+    Structured data fits in rows and columns, like a table of sales. Unstructured data doesn't, like customer reviews, photos or call recordings.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A manager says &quot;we have lots of data, let's use AI&quot;. What do you ask first?" say="Turn it into questions about the goal and the data." check="Whether you start from the business problem, not the tool.">
+    What decision or problem are we trying to improve? What data do we have, how was it collected, how accurate and complete is it, and are we allowed to use it for this?
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="A survey says 95% of customers love the product. Why might that be misleading?" say="Talk about who answered." check="Thinking critically about how data was collected (bias).">
+    It depends on who answered. If only happy customers replied, or the survey was sent only to loyal customers, the result doesn't represent everyone. This is called selection bias.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="data" items={["What kind of data would you need to answer this?", "Where would this data come from?", "Can we trust this data?"]} />
+
+</Section>
+
+<Summary title="What is data, in four lines">
+
+- Data is recorded facts about things that happened.
+- It's most useful when there's a lot of it, in the same shape every time.
+- Structured data fits in tables; unstructured data (text, images) doesn't.
+- Always ask where data came from before trusting it.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["data", "Recorded facts about things that happened."],
+  ["structured", "Data that fits in rows and columns."],
+  ["unstructured", "Data like text, images and audio."],
+  ["CSV", "A plain-text file with one row per line and commas between columns."],
+]} />

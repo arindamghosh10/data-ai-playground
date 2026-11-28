@@ -36,6 +36,20 @@ The reference topic is `src/content/topics/sql/group-by.mdx`. Copy it and change
 | 11 | Interview questions (several types and levels) | `<Interview>` + `<InterviewQ>`, `<Variants>` |
 | 12 | Summary + key terms | `<Summary>`, `<KeyTerms>` |
 
+## Topics without code (Data basics, statistics ideas)
+
+Keep the same 12 parts, but part 5 becomes **Try it** with a hands-on tool instead of a code editor:
+
+| Tool | Use it for |
+|---|---|
+| `<DotPlot>` | Draggable values on a number line: mean, median, range, standard deviation |
+| `<DiceLab>` | Coin and dice experiments: probability, law of large numbers |
+| `<Classify>` | Sorting game: types of data, good vs vague questions, "is it…?" |
+| `<SqlPlayground>` | A read-only peek, e.g. `SELECT * FROM orders` |
+
+Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbers used in lessons live in
+`src/data/` and are checked in `tests/unit/*-facts.test.ts`.
+
 ## Writing rules
 
 - Plain US English. Short sentences. One idea per paragraph.

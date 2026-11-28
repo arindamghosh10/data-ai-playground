@@ -1,0 +1,164 @@
+---
+title: "Spread & outliers"
+description: "Range, standard deviation and outliers explained from zero: why two shops with the same average can be completely different. With an animation and dots you can drag."
+minutes: 12
+level: Beginner
+prereqs: ["basics/averages-and-the-median"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import DotPlot from "../../../components/islands/DotPlot.tsx";
+import { spreadSteps } from "../../../data/animations/basics";
+import { days, londonCups, tokyoCups } from "../../../data/basics";
+
+<Why>an average alone hides half the story. Spread tells you how much to trust it: how risky an investment is, how reliable a delivery time is, and whether a strange value is a mistake or a discovery.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya's London and Tokyo shops both sold **350 cups** last week. Both have a mean of **50 cups a day**. Are they the same?
+
+<DataTable columns={["day", ...days]} rows={[["London", ...londonCups], ["Tokyo", ...tokyoCups]]} />
+
+No. Tokyo sells about 50 every day. London sells 38 on a quiet day and 70 on a busy one. **Spread** measures how far the values are from the middle.
+
+<StepAnimation client:idle steps={spreadSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How spread is measured">
+
+<OrderSteps steps={[
+  ["Range", "Biggest minus smallest. London: 70 − 38 = 32. Tokyo: 52 − 48 = 4. Simple, but one odd value changes it a lot."],
+  ["Std deviation", "Roughly, how far a typical value sits from the mean. London ≈ 11.5 cups, Tokyo ≈ 1.2 cups."],
+  ["IQR", "The range of the middle half of the values, so the extremes are ignored. Used to spot outliers."],
+]} />
+
+<Deeper summary="Go deeper: how standard deviation is calculated">
+
+1. Find the mean (50).
+2. For each day, take the distance from the mean and square it. London: (42−50)² = 64, (38−50)² = 144, and so on.
+3. Average those squares: 930 ÷ 7 ≈ 132.9. This is the **variance**.
+4. Take the square root: √132.9 ≈ **11.5**. That's the standard deviation, back in "cups".
+
+Tools give slightly different answers depending on whether they divide by n (7) or by n − 1 (6). Dividing by n − 1 (≈ 12.4 here) is the "sample" version, used when your data is a sample of something bigger. Excel's `STDEV.S` and pandas' `.std()` use n − 1; `STDEV.P` and NumPy's `np.std()` use n.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: drag the days">
+
+Both shops are below. Try to make London as steady as Tokyo, and watch the range and standard deviation shrink.
+
+<DotPlot client:visible values={londonCups} labels={days} min={0} max={100} show={["mean", "range", "sd"]} title="London, cups per day" />
+
+<DotPlot client:visible values={tokyoCups} labels={days} min={0} max={100} show={["mean", "range", "sd"]} title="Tokyo, cups per day" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Outliers: mistake or discovery?">
+
+An **outlier** is a value far from the rest. When you find one, ask why before doing anything:
+
+<DataTable columns={["Outlier", "Likely cause", "What to do"]} rows={[
+  ["A sale of $9,999 in a coffee shop", "Typo or test transaction", "Check the source, then fix or remove it"],
+  ["One day with 0 cups sold", "Shop closed for a holiday", "Keep it, but note it, or leave it out of 'typical day' numbers"],
+  ["One customer spending 50× more than others", "A real business customer", "Keep it. It may be your most important customer"],
+  ["A sensor reading of 900°C in an office", "Broken sensor", "Remove it and flag the sensor"],
+]} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Reporting an average without the spread.">
+"Delivery takes 30 minutes on average" is very different if most deliveries take 28–32 minutes or 10–90 minutes. Report a spread or a range next to the average.
+</Mistake>
+
+<Mistake title="2. Deleting outliers automatically.">
+Some outliers are errors; others are the most interesting thing in the data (fraud, a viral product, a VIP customer). Investigate first.
+</Mistake>
+
+<Mistake title="3. Comparing spreads in different units.">
+A standard deviation of 10 means a lot for cups per day and almost nothing for monthly revenue in dollars. Compare spreads only for the same kind of measure.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Finance" role="Risk analyst" title="How risky is an investment?" code={"fund | avg_return | std_dev\nA    | 6%         | 2%\nB    | 6%         | 15%"} note="Same average return, very different risk." />
+  <UseCase industry="Manufacturing" role="Quality engineer" title="Are parts consistent?" code={"bolt length: mean 50.0 mm\nstd dev must stay below 0.1 mm"} />
+  <UseCase industry="Banking" role="Fraud analyst" title="Flag unusual payments" code={"payment far above this card's\nusual amounts → review"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Scale features before training" code={"z = (value − mean) / std_dev"} note="Many models train better when features are on the same scale. This is called standardization." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Shop A sells 20, 20, 20. Shop B sells 0, 20, 40. Which has more spread?" options={[
+  { text: "A", why: "A never changes: its range is 0." },
+  { text: "B", correct: true, why: "Same mean (20), but B's range is 40." },
+  { text: "They're the same", why: "Same mean, different spread." },
+]} />
+
+<Quiz q="2. What's the range of 38, 40, 42, 45, 51, 64, 70?" options={[
+  { text: "32", correct: true, why: "70 − 38 = 32." },
+  { text: "45", why: "That's the median." },
+  { text: "50", why: "That's the mean." },
+]} />
+
+<Quiz q="3. You find an order of $9,999 in a coffee shop's data. What do you do first?" options={[
+  { text: "Delete it", why: "First find out why it's there. It might be real." },
+  { text: "Check where it came from", correct: true, why: "It could be a typo, a test, or a real large order. The answer decides what to do." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel", lang: "text", code: "=MAX(B2:B8)-MIN(B2:B8)   → 32\n=STDEV.P(B2:B8)          → 11.5\n=STDEV.S(B2:B8)          → 12.4", note: "Two versions of standard deviation: P (population) and S (sample)." },
+  { label: "SQL", lang: "sql", code: "SELECT MAX(cups) - MIN(cups) AS range_cups,\n       STDDEV(cups)          AS std_dev\nFROM daily_sales;", note: "STDDEV is in most databases (not in plain SQLite)." },
+  { label: "pandas", lang: "python", code: "cups.max() - cups.min()   # 32\ncups.std()                # 12.4 (sample, n−1)\ncups.std(ddof=0)          # 11.5 (population, n)", note: "pandas uses n − 1 by default." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What does standard deviation tell you?" say="One sentence, then a tiny example." check="Core statistics vocabulary.">
+    How spread out values are around the mean. A small standard deviation means values sit close to the mean; a large one means they vary a lot. Two shops can both average 50 cups a day with standard deviations of 1 and 12.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="You find extreme values in a dataset. How do you decide whether to remove them?" say="Investigate first, then decide based on the cause and the goal." check="Judgment, not just a formula.">
+    Find out where they came from. Remove or fix clear errors (typos, test data, broken sensors). Keep real values, because they may matter most (fraud, big customers). If they're real but would distort a summary, report the median or show results with and without them, and say so.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="What's the IQR, and how is it used to find outliers?" say="Define the quartiles first." check="A standard outlier method.">
+    Sort the data. Q1 is the value a quarter of the way up, Q3 three quarters of the way up. IQR = Q3 − Q1, the range of the middle half. A common rule flags values below Q1 − 1.5×IQR or above Q3 + 1.5×IQR as outliers. It's the rule behind most box plots.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why do Excel's STDEV.S and STDEV.P give different answers?" say="Name n vs n − 1 and when each is used." check="Knowing tools as well as theory.">
+    STDEV.P divides by n and treats the data as the whole population. STDEV.S divides by n − 1, which corrects for the fact that a sample usually underestimates the spread of the whole population. With small data the difference is noticeable; with large data it nearly disappears.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Spread in four lines">
+
+- The same average can hide very different data. Always look at the spread.
+- Range = biggest − smallest. Standard deviation ≈ typical distance from the mean.
+- Outliers can be mistakes or discoveries. Investigate before removing them.
+- Tools differ: sample (n − 1) vs population (n) standard deviation.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["spread", "How far values are from the middle."],
+  ["range", "Biggest value minus smallest value."],
+  ["standard deviation", "Typical distance of values from the mean."],
+  ["IQR", "Range of the middle half of the data."],
+  ["outlier", "A value far from the rest."],
+]} />

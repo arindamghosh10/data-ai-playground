@@ -1,0 +1,163 @@
+---
+title: "Rows, columns & tables"
+description: "How data is organized: what rows, columns, cells, tables and keys are, explained from zero with an animation and a table you can explore."
+minutes: 8
+level: Beginner
+prereqs: ["basics/what-is-data"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import SqlPlayground from "../../../components/islands/SqlPlayground.tsx";
+import { orders, orderCells, ORDER_COLUMNS, cities, ORDERS_SETUP } from "../../../data/datasets";
+import { rowsColumnsSteps } from "../../../data/animations/basics";
+
+<Why>tables are how almost all business data is stored, from spreadsheets to the biggest databases. Every tool in this course (SQL, pandas, Spark, Excel) speaks "table".</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **table** is a grid, just like one sheet in a spreadsheet. Here's Maya's sales table, called `orders`:
+
+<DataTable caption="The orders table" columns={ORDER_COLUMNS} rows={orders.map(orderCells)} />
+
+Three words to learn:
+
+- A **row** is one thing. Here, one sale.
+- A **column** is one kind of fact that every row has. Here: order_id, city, product, amount.
+- A **cell** is where a row and a column meet: one single value.
+
+<StepAnimation client:idle steps={rowsColumnsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How good tables are built">
+
+<OrderSteps steps={[
+  ["One thing", "Each table is about one kind of thing: sales, customers, cities."],
+  ["One row", "Each row is exactly one of those things. No row covers two sales."],
+  ["One fact", "Each column holds one kind of fact, and the same kind in every row."],
+  ["One value", "Each cell holds one value. Not \"Coffee, Tea\" in a single cell."],
+  ["A key", "One column (like order_id) is unique, so you can point at exactly one row."],
+]} />
+
+Data stored this way is called **tidy**. Tidy data is easy to count, total, sort and join.
+
+<Deeper summary="Go deeper: why use several tables instead of one big one?">
+
+Maya also keeps a `cities` table with each city's country. She could write the country on every sale instead, but then "UK" would be repeated thousands of times, and a typo in one row would create a fake country. Keeping each fact in one place and linking tables by a shared column (here, `city`) avoids that. You'll learn to link tables in the SQL topic on JOINs.
+
+<DataTable caption="The cities table" columns={["city", "country", "opened"]} rows={cities.map((c) => [c.city, c.country, c.opened])} />
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it">
+
+Computers find rows by their **key**. Press **Run** to fetch only sale number 3. Then change the 3 to another number.
+
+<SqlPlayground client:visible setup={ORDERS_SETUP} initial={"SELECT *\nFROM orders\nWHERE order_id = 3;"} hint="Try SELECT amount FROM orders; to see one whole column instead of one row." label="SQL editor: find a row by its key" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Messy vs tidy">
+
+The same data, stored two ways. The left one is common in hand-made spreadsheets. The right one is what tools need.
+
+<DataTable caption="Messy: one row per city, sales squeezed into cells" columns={["city", "sales"]} rows={[["New York", "Coffee 120, Tea 90, Coffee 70"], ["London", "Tea 80, Coffee 160, Coffee 50"], ["Tokyo", "Coffee 60, Tea 40"]]} />
+
+<DataTable caption="Tidy: one row per sale, one value per cell" columns={["city", "product", "amount"]} rows={orders.slice(0, 4).map((o) => [o.city, o.product, o.amount])} />
+
+In the messy table you can't even add up the amounts without first splitting the text apart.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Putting several values in one cell.">
+"Coffee, Tea" in one cell can't be counted or filtered properly. Give each value its own row.
+</Mistake>
+
+<Mistake title="2. Mixing kinds of values in one column.">
+A column with "120", "$80" and "about sixty" can't be added up. Keep one kind of value per column, and put the unit in the column name: `amount_usd`.
+</Mistake>
+
+<Mistake title="3. Using a non-unique column as the key.">
+Many sales happen in London, so `city` can't identify one sale. A key must be different on every row, like `order_id`.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any company" role="Data analyst" title="Customers table: one row per customer" code={"customer_id | name   | country | signed_up\n101         | Aiko   | Japan   | 2025-03-02"} />
+  <UseCase industry="E-commerce" role="Data engineer" title="Clean messy files into tidy tables" code={"-- before: \"Shoes, Socks\" in one cell\n-- after: one row per item bought"} note="Turning messy data into tidy tables is a big part of a data engineer's day." />
+  <UseCase industry="Finance" role="Analyst" title="Daily prices: one row per stock per day" code={"date       | ticker | close\n2026-11-27 | ACME   | 41.20"} />
+  <UseCase industry="Machine learning" role="ML engineer" title="Training data: one row per example" code={"house_id | rooms | size_m2 | price\n7        | 3     | 92      | 410000"} note="Models learn from tables: each row is one example, each column one feature." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. In the orders table, what is one row?" options={[
+  { text: "One city", why: "Each city appears in several rows." },
+  { text: "One sale", correct: true, why: "Each row is exactly one order." },
+  { text: "One product", why: "Coffee appears in many rows." },
+]} />
+
+<Quiz q="2. What's in the cell where row 5 meets the amount column?" options={[
+  { text: "160", correct: true, why: "Order 5 was a $160 coffee in London." },
+  { text: "London", why: "That's the city column." },
+  { text: "5", why: "That's the order_id, the key." },
+]} />
+
+<Quiz q="3. Which column could be the key of the cities table?" options={[
+  { text: "city", correct: true, why: "Each city appears once, so it's unique." },
+  { text: "opened", why: "Two cities could open in the same year, so it isn't guaranteed to be unique." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel", lang: "text", code: "Row 1:      column names (headers)\nRows 2–9:   one sale each\nColumns A–D: order_id, city, product, amount", note: "A sheet with a header row is a table." },
+  { label: "SQL", lang: "sql", code: "CREATE TABLE orders (\n  order_id INTEGER PRIMARY KEY,\n  city     TEXT,\n  product  TEXT,\n  amount   INTEGER\n);", note: "In a database you declare the columns and their types up front." },
+  { label: "pandas", lang: "python", code: "orders.shape     # (8, 4): 8 rows, 4 columns\norders.columns   # the column names", note: "In pandas a table is called a DataFrame." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is a primary key?" say="Define it, then give an example from a real table." check="Core database vocabulary.">
+    A column (or set of columns) whose value is unique for every row and never empty, so it identifies exactly one row. For example, `order_id` in an orders table.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="You get a spreadsheet where each row is a customer and their orders are listed in one cell, like &quot;#12, #19, #40&quot;. How would you fix it?" say="Describe the target shape first, then the steps." check="Knowing what tidy data looks like.">
+    Split it into two tables: customers (one row per customer) and orders (one row per order, with a customer_id column linking back). Then every cell holds one value and orders can be counted and joined.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why store countries in a separate table instead of on every sale?" say="Mention repetition and mistakes." check="Basic data modeling sense.">
+    Each fact is stored once, so there's no repetition, and fixing a country name means changing one row instead of thousands. Tables are linked by a shared column when you need them together.
+  </InterviewQ>
+</Interview>
+
+</Section>
+
+<Summary title="Tables in four lines">
+
+- A table is a grid: rows are things, columns are facts, cells are single values.
+- Each table is about one kind of thing, with one row per thing.
+- A key column is unique on every row, so it can point at exactly one row.
+- Tidy tables (one value per cell, one kind of value per column) are easy for every tool.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["row", "One thing, such as one sale."],
+  ["column", "One kind of fact, such as amount."],
+  ["cell", "One value, where a row meets a column."],
+  ["key", "A column that's unique on every row."],
+  ["tidy data", "One row per thing, one value per cell."],
+]} />

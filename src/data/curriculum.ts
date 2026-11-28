@@ -32,7 +32,7 @@ const t = (title: string, slug?: string): TopicRef => ({
 export const tracks: Track[] = [
   {
     id: "basics", name: "Data basics", desc: "What data is and how to read it", main: true,
-    topics: [t("What is data?"), t("Types of data"), t("Rows, columns & tables"), t("Asking good questions"), t("Averages & the median"), t("Spread & outliers"), t("Probability by playing")],
+    topics: [t("What is data?"), t("Rows, columns & tables"), t("Types of data"), t("Asking good questions"), t("Averages & the median"), t("Spread & outliers"), t("Probability by playing")],
   },
   {
     id: "sheets", name: "Spreadsheets", desc: "Excel and Google Sheets for data", main: true,

@@ -22,14 +22,14 @@ test("home → road → topic, with progress saved", async ({ page }) => {
   await page.getByRole("button", { name: "Data Analyst" }).click();
   await expect(page.locator('.stage[data-track="ml"]')).toHaveClass(/off/);
   await page.locator("#continue").click();
-  await expect(page).toHaveURL(/\/topics\/sql\/select\/$/);
+  await expect(page).toHaveURL(/\/topics\/basics\/what-is-data\/$/);
   await noSideScroll(page);
   await page.getByRole("button", { name: "Mark as complete" }).click();
   await expect(page.locator("#donePill")).toBeVisible();
   await page.goto("/topics/");
-  await expect(page.locator('a.topic[data-id="sql/select"]')).toHaveClass(/done/);
+  await expect(page.locator('a.topic[data-id="basics/what-is-data"]')).toHaveClass(/done/);
   await page.goto("/road/");
-  await expect(page.locator("#continue")).toContainText("WHERE");
+  await expect(page.locator("#continue")).toContainText("Rows, columns");
   expect(errors).toEqual([]);
 });
 
@@ -143,3 +143,64 @@ for (const slug of ["select", "where", "order-by", "group-by", "having", "joins"
     expect(errors).toEqual([]);
   });
 }
+
+for (const slug of ["what-is-data", "rows-columns-and-tables", "types-of-data", "asking-good-questions", "averages-and-the-median", "spread-and-outliers", "probability-by-playing"]) {
+  test(`basics topic "${slug}" loads and its animations run`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`/topics/basics/${slug}/`);
+    await noSideScroll(page);
+    const islands = page.locator('astro-island[component-url*="StepAnimation"]');
+    const n = await islands.count();
+    expect(n).toBeGreaterThan(0);
+    for (let i = 0; i < n; i++) {
+      const island = islands.nth(i);
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation|See what happens/ }).click();
+      const panel = island.locator(".anim");
+      const next = panel.getByRole("button", { name: "Next →" });
+      while (await next.isVisible()) await next.click();
+      await expect(panel.getByRole("button", { name: "↺ Replay" })).toBeVisible();
+    }
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("averages: dragging with the keyboard changes the mean; the founder moves it a lot", async ({ page }) => {
+  await page.goto("/topics/basics/averages-and-the-median/");
+  await ready(page, "#code");
+  const plot = page.locator("#code .dp");
+  await expect(plot.locator(".dp-stats")).toContainText("Mean 50");
+  await expect(plot.locator(".dp-stats")).toContainText("Median 45");
+  const sat = plot.getByRole("slider", { name: "Sat" });
+  await sat.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await expect(plot.locator(".dp-stats")).toContainText("Mean 45.7");
+  await ready(page, "#patterns");
+  await page.getByRole("button", { name: "Add the founder's salary" }).click();
+  await expect(page.locator("#patterns .dp-stats")).toContainText("Mean 125k");
+  await expect(page.locator("#patterns .dp-stats")).toContainText("Median 52.5k");
+});
+
+test("probability: 1000 rolls fill the chart", async ({ page }) => {
+  await page.goto("/topics/basics/probability-by-playing/");
+  await ready(page, "#code");
+  await page.getByRole("button", { name: "Flip 1000×" }).click();
+  await expect(page.locator(".dl-summary")).toContainText("1,000");
+  await page.getByRole("tab", { name: "Roll two dice (total)" }).click();
+  await page.getByRole("button", { name: "Roll 1000×" }).click();
+  await expect(page.locator(".dl-summary")).toContainText("1,000");
+});
+
+test("types: sorting game gives feedback and a score", async ({ page }) => {
+  await page.goto("/topics/basics/types-of-data/");
+  await ready(page, "#code");
+  const items = page.locator("#code .cl-item");
+  await items.nth(5).getByRole("button", { name: "Number" }).click();
+  await expect(items.nth(5)).toHaveClass(/no/);
+  await expect(items.nth(5)).toContainText("It's Category");
+  await items.nth(5).getByRole("button", { name: "Category" }).click();
+  await expect(items.nth(5)).toHaveClass(/ok/);
+});

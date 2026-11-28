@@ -1,0 +1,165 @@
+---
+title: "Averages & the median"
+description: "Mean, median and mode explained from zero: how to calculate them, when to use which, and why one big value can fool you. With an animation and dots you can drag."
+minutes: 12
+level: Beginner
+prereqs: ["basics/rows-columns-and-tables", "basics/types-of-data"]
+---
+import { Section, Why, Deeper, Code, DataTable, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import DotPlot from "../../../components/islands/DotPlot.tsx";
+import { averagesSteps, salarySteps } from "../../../data/animations/basics";
+import { days, londonCups, teamSalaries, founderSalary } from "../../../data/basics";
+
+<Why>"what's typical?" is the first question asked of almost any data: the typical order, salary, delivery time. Picking the right kind of average is a skill interviewers test, and a wrong pick can mislead a whole company.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya wants to know how many cups the London shop sells on a **typical day**, so she can order the right amount of milk. Here's last week:
+
+<DataTable columns={["day", ...days]} rows={[["cups", ...londonCups]]} />
+
+There are two common ways to answer "what's typical?":
+
+- The **mean** (what most people call "the average"): add everything up and divide by how many there are. Here: **50 cups**.
+- The **median**: sort the values and take the one in the middle. Here: **45 cups**.
+
+<StepAnimation client:idle steps={averagesSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to calculate them">
+
+<OrderSteps steps={[
+  ["Mean", "Add all values, divide by how many there are. 350 ÷ 7 = 50."],
+  ["Median", "Sort the values. Take the middle one. With an even count, take the mean of the two middle ones."],
+  ["Mode", "The value that appears most often. Useful for categories: the most popular product."],
+]} />
+
+**Which one to use?** If the values are fairly even, the mean and median are close and the mean is fine. If a few values are much bigger (or smaller) than the rest, the **median** shows the typical case better.
+
+<Deeper summary="Go deeper: median with an even number of values">
+
+For 2, 4, 6, 8 there's no single middle value. Take the two in the middle (4 and 6) and average them: the median is **5**.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="Try it: drag the days">
+
+Make Saturday a quiet day: drag it down to 40. Watch the mean fall a lot while the median barely moves.
+
+<DotPlot client:visible values={londonCups} labels={days} min={0} max={100} show={["mean", "median"]} title="London, cups per day" />
+
+</Section>
+
+<Section id="patterns" n={4} title="When one value is huge">
+
+A team of 5 earns between $40k and $60k a year. Then the founder's $500k salary is added to the list.
+
+<StepAnimation client:idle steps={salarySteps} label="See what happens" />
+
+Try it yourself:
+
+<DotPlot client:visible values={teamSalaries} labels={["person 1", "person 2", "person 3", "person 4", "person 5"]} min={0} max={100} unit="k" show={["mean", "median"]} extra={{ label: "founder", value: founderSalary, button: "Add the founder's salary" }} title="Salaries in $ thousands" />
+
+With the founder, the mean is **$125k**: more than anyone on the team except the founder earns. The median is **$52.5k**, which still describes a typical person. A value far from the rest like this is called an **outlier**. This is why reports on incomes and house prices usually quote the median.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Using the mean when there are outliers.">
+"The average customer spends $300" can be true while most customers spend $40, if a few big business customers spend thousands. Check the median too.
+</Mistake>
+
+<Mistake title="2. Forgetting to sort before taking the median.">
+The middle value of 42, 38, 51, 45, 40, 70, 64 as written is 45 by luck. Always sort first: 38, 40, 42, **45**, 51, 64, 70.
+</Mistake>
+
+<Mistake title="3. Averaging averages.">
+If one shop's average order is $10 over 1,000 orders and another's is $20 over 10 orders, the overall average is not $15. It's (10×1,000 + 20×10) ÷ 1,010 ≈ $10.10. Go back to the totals.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Real estate" role="Data analyst" title="Median house price per area" code={"area      | median_price\nRiverside | 410000"} note="Medians, because a few mansions would distort the mean." />
+  <UseCase industry="Software" role="Engineer" title="Median page load time" code={"page    | median_ms | p95_ms\n/home   | 820       | 2400"} note="Teams also watch the slowest 5% (p95)." />
+  <UseCase industry="E-commerce" role="Analyst" title="Average order value" code={"month   | avg_order_usd\nOctober | 46.20"} />
+  <UseCase industry="Machine learning" role="Data scientist" title="Fill in missing values" code={"age: 34, NULL, 29, 41\n→ fill NULL with median 34"} note="A common, simple way to handle gaps before training a model." />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What's the median of 3, 9, 4?" options={[
+  { text: "9", why: "Sort first: 3, 4, 9." },
+  { text: "4", correct: true, why: "Sorted: 3, 4, 9. The middle value is 4." },
+  { text: "5.3", why: "That's the mean (16 ÷ 3 ≈ 5.33)." },
+]} />
+
+<Quiz q="2. What's the median of 2, 4, 6, 8?" options={[
+  { text: "4", why: "With an even count, average the two middle values." },
+  { text: "5", correct: true, why: "(4 + 6) ÷ 2 = 5." },
+  { text: "6", why: "Average the two middle values: 4 and 6." },
+]} />
+
+<Quiz q="3. A city reports incomes. A few billionaires live there. Which is better for the typical income?" options={[
+  { text: "Mean", why: "The billionaires would pull the mean far up." },
+  { text: "Median", correct: true, why: "The median isn't moved much by a few extreme values." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Excel", lang: "text", code: "=AVERAGE(B2:B8)   → 50\n=MEDIAN(B2:B8)    → 45\n=MODE.SNGL(B2:B8)", note: "The functions are named after what they do." },
+  { label: "SQL", lang: "sql", code: "SELECT AVG(cups) FROM daily_sales;\n-- median: MEDIAN(cups) in some databases,\n-- PERCENTILE_CONT(0.5) in others", note: "Every database has AVG. Median syntax varies." },
+  { label: "pandas", lang: "python", code: "cups.mean()     # 50.0\ncups.median()   # 45.0\ncups.mode()", note: "One method for each." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="When would you use the median instead of the mean?" say="Answer, then give a real-world example." check="The most common basic statistics question.">
+    When the data has outliers or is skewed (a long tail on one side), like incomes, house prices or delivery times. The median shows the typical value; the mean gets pulled toward the extremes.
+  </InterviewQ>
+  <InterviewQ type="Predict the output" level="Medium" q="Five salaries: $40k, $45k, $50k, $55k, $60k. Add a $500k salary. What happens to the mean and median?" say="Calculate both, out loud." check="Quick mental math and intuition about outliers.">
+    The mean goes from $50k to $125k (750 ÷ 6). The median goes from $50k to $52.5k (the average of 50 and 55).
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="Store A: average order $10 over 1,000 orders. Store B: $20 over 10 orders. What's the overall average order?" say="Point out the trap before you calculate." check="Not averaging averages.">
+    Not $15. Total money ÷ total orders = (10,000 + 200) ÷ 1,010 ≈ **$10.10**. Averages must be weighted by how many orders each store had.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Hard" q="Average delivery time went up, but the median didn't change. What might be going on?" say="Explain what each number reacts to, then suggest a check." check="Reading two statistics together.">
+    Most deliveries are as fast as before, but a small number became much slower (for example one region or one bad day). Look at the slowest deliveries, such as the 95th percentile, and break them down by region and date.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="mean or median" items={["What's the typical order size?", "How long does delivery usually take?", "What does a normal user spend?"]} />
+
+</Section>
+
+<Summary title="Averages in four lines">
+
+- Mean: add everything up, divide by how many.
+- Median: sort, take the middle value. It ignores how extreme the edges are.
+- Mode: the most common value, handy for categories.
+- With outliers or skewed data, report the median (or both).
+
+</Summary>
+
+<KeyTerms terms={[
+  ["mean", "Sum of values ÷ number of values."],
+  ["median", "The middle value after sorting."],
+  ["mode", "The most frequent value."],
+  ["outlier", "A value far away from the rest."],
+  ["skewed", "Data with a long tail on one side."],
+]} />
