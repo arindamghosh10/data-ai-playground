@@ -1,0 +1,621 @@
+<title>Data & AI Playground v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one column. Home (two doors) → Road (guided) or Library (everything) → Topic page */
+:root {
+  --bg: #f4f8f7;
+  --surface: #ffffff;
+  --ink: #15302b;
+  --muted: #5b6f6a;
+  --line: #d7e3e0;
+  --accent: #0e8574;
+  --accent-soft: #dff1ed;
+  --sun: #f2b21f;
+  --sun-soft: #fff3d1;
+  --good: #1f8a4c;
+  --bad: #c9503a;
+  --note: #7a5cc2;
+  --on-accent: #ffffff;
+  --c1: #2f7fd8; --c1s: #dceafb;
+  --c2: #d9623b; --c2s: #fbe3da;
+  --c3: #8a5cc8; --c3s: #ece3f8;
+  --code-bg: #10201d; --code-fg: #d8efe9; --code-hl: #1f3a35; --code-kw: #f5c652; --code-fn: #7fd8c6;
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a18; --surface: #172623; --ink: #e5f1ee; --muted: #9bb3ad; --line: #2a3d39;
+    --accent: #3cc2ab; --accent-soft: #1d3a35; --sun: #f5c652; --sun-soft: #3a3220;
+    --good: #5fd08f; --bad: #f08a74; --note: #b9a2f2; --on-accent: #0b1513;
+    --c1: #6aa8f0; --c1s: #1c2d44; --c2: #f0906c; --c2s: #43271e; --c3: #b896ee; --c3s: #2f2542;
+    --code-bg: #0a1412; --code-hl: #1d3531; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a18; --surface: #172623; --ink: #e5f1ee; --muted: #9bb3ad; --line: #2a3d39;
+  --accent: #3cc2ab; --accent-soft: #1d3a35; --sun: #f5c652; --sun-soft: #3a3220;
+  --good: #5fd08f; --bad: #f08a74; --note: #b9a2f2; --on-accent: #0b1513;
+  --c1: #6aa8f0; --c1s: #1c2d44; --c2: #f0906c; --c2s: #43271e; --c3: #b896ee; --c3s: #2f2542;
+  --code-bg: #0a1412; --code-hl: #1d3531; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 16px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 16px 56px; display: flex; flex-direction: column; gap: 20px; }
+main { display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+code { font-family: var(--mono); font-size: .92em; background: var(--accent-soft); padding: 1px 6px; border-radius: 6px; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 600; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; }
+.brand .logo { width: 30px; height: 30px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; color: var(--on-accent); font-size: .9rem; }
+.nav { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.navlink { background: none; border: 0; padding: 6px 10px; border-radius: 10px; font-weight: 700; color: var(--muted); }
+.navlink[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+.toggle { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; border: 1px dashed var(--note); color: var(--note); background: transparent; }
+
+.btn { border: 0; border-radius: 14px; padding: 11px 18px; font-weight: 800; background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform .1s; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.btn.sun { background: var(--sun); color: #2a2208; box-shadow: 0 3px 0 color-mix(in srgb, var(--sun) 55%, #000); }
+.btn:disabled { opacity: .45; cursor: default; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.note { border: 1.5px dashed var(--note); color: var(--note); border-radius: 12px; padding: 8px 12px; font-size: .85rem; font-weight: 600; }
+.note b { font-weight: 800; }
+body.hide-notes .note { display: none; }
+.eyebrow { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.guide { display: flex; gap: 12px; align-items: flex-start; }
+.avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--sun-soft); border: 2px solid var(--sun); display: grid; place-items: center; font-size: 1.3rem; }
+.bubble { background: var(--sun-soft); border-radius: 4px 16px 16px 16px; padding: 10px 14px; min-width: 0; }
+
+/* Home */
+.doors { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.door { text-align: left; background: var(--surface); border: 2px solid var(--line); border-radius: var(--r); padding: 20px; display: flex; flex-direction: column; gap: 8px; transition: border-color .15s, transform .15s; }
+.door:hover { border-color: var(--accent); transform: translateY(-2px); }
+.door.primary { border-color: var(--accent); background: var(--accent-soft); }
+.door .ic { font-size: 1.8rem; }
+.door .cta { margin-top: 6px; font-weight: 800; color: var(--accent); }
+.who { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.who > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-size: .9rem; display: flex; flex-direction: column; gap: 2px; }
+.who b { font-family: var(--display); font-weight: 600; font-size: 1rem; }
+@media (max-width: 620px) { .doors { grid-template-columns: 1fr; } .who { grid-template-columns: 1fr 1fr; } }
+
+/* Road */
+.goals { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-weight: 700; font-size: .9rem; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.road { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 3px dotted var(--line); display: flex; flex-direction: column; gap: 10px; }
+.stage { margin-left: -31px; width: calc(100% + 31px); display: flex; gap: 12px; align-items: center; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px 10px 10px; transition: opacity .2s; }
+.stage .st { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; border: 3px solid var(--line); background: var(--bg); color: var(--muted); font-size: .9rem; }
+.stage.done .st { background: var(--good); border-color: var(--good); color: var(--on-accent); }
+.stage.now { border: 2px solid var(--accent); box-shadow: 0 4px 0 var(--accent-soft); }
+.stage.now .st { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.stage .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stage .t small { color: var(--muted); font-weight: 600; }
+.stage .tag { font-size: .75rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.stage.off { opacity: .35; }
+.branch-title { margin-top: 6px; }
+
+/* Library */
+.search { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.legend .l-live::before { background: var(--sun); } .legend .l-ready::before { background: var(--accent); } .legend .l-soon::before { background: var(--line); }
+.lib-group { display: flex; flex-direction: column; gap: 12px; }
+.track { display: flex; flex-direction: column; gap: 10px; }
+.track-head { display: flex; align-items: center; gap: 10px; }
+.tnum { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-family: var(--display); font-weight: 600; background: var(--accent); color: var(--on-accent); }
+.tnum.br { background: var(--sun); color: #2a2208; }
+.track-head p { font-size: .88rem; }
+.topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.topic { border-radius: 12px; padding: 7px 12px; font-weight: 700; font-size: .9rem; border: 1.5px solid var(--line); background: var(--surface); }
+.topic.ready { border-color: var(--accent); color: var(--accent); }
+.topic.live { background: var(--sun); border-color: var(--sun); color: #2a2208; }
+.topic.soon { color: var(--muted); border-style: dashed; }
+.empty { color: var(--muted); font-weight: 700; }
+
+/* Topic page */
+.crumbs { font-size: .9rem; font-weight: 700; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.crumbs button { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 700; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { font-size: .82rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); }
+.prereq { background: var(--sun-soft); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.prereq ul { margin: 0; padding: 0; list-style: none; display: flex; gap: 8px; flex-wrap: wrap; }
+.prereq li { background: var(--surface); border-radius: 10px; padding: 3px 10px; font-weight: 700; font-size: .9rem; }
+.why { font-size: 1.08rem; }
+.why b { color: var(--accent); }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .95rem; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+td.n, th.n { text-align: right; }
+
+.explain-btn { align-self: flex-start; }
+.anim-panel { border: 2px solid var(--sun); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: color-mix(in srgb, var(--sun-soft) 50%, var(--surface)); }
+.anim-caption { font-weight: 700; min-height: 3em; }
+.anim-caption .stepn { color: var(--accent); font-family: var(--display); margin-right: 6px; }
+.stage-box { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.arow { display: grid; grid-template-columns: 40px 1fr 80px; gap: 8px; align-items: center; padding: 7px 12px; border-radius: 10px; background: var(--surface); border: 1.5px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; transition: background .4s, border-color .4s; }
+.arow .id { color: var(--muted); font-size: .85rem; }
+.arow .amt { text-align: right; }
+.colored .arow[data-city="Delhi"] { background: var(--c1s); border-color: var(--c1); }
+.colored .arow[data-city="Mumbai"] { background: var(--c2s); border-color: var(--c2); }
+.colored .arow[data-city="Pune"] { background: var(--c3s); border-color: var(--c3); }
+.colored .arow[data-city="Delhi"] .city { color: var(--c1); }
+.colored .arow[data-city="Mumbai"] .city { color: var(--c2); }
+.colored .arow[data-city="Pune"] .city { color: var(--c3); }
+.gap-before { margin-top: 10px; }
+.sumrow { display: flex; justify-content: space-between; padding: 12px 16px; border-radius: 12px; font-weight: 800; font-size: 1.05rem; border: 2px solid; animation: pop .45s ease-out both; font-variant-numeric: tabular-nums; }
+.sumrow small { font-weight: 700; opacity: .8; font-size: .8rem; display: block; }
+.sumrow[data-city="Delhi"] { background: var(--c1s); border-color: var(--c1); color: var(--c1); }
+.sumrow[data-city="Mumbai"] { background: var(--c2s); border-color: var(--c2); color: var(--c2); }
+.sumrow[data-city="Pune"] { background: var(--c3s); border-color: var(--c3); color: var(--c3); }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.dots { display: flex; gap: 6px; }
+.dots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.dots span.on { background: var(--accent); }
+
+.codebox { background: var(--code-bg); color: var(--code-fg); border-radius: 14px; padding: 10px 0; font: 14.5px/1.5 var(--mono); overflow-x: auto; }
+.cl { display: flex; align-items: center; gap: 10px; padding: 3px 12px 3px 0; white-space: pre; }
+.cl .ln { width: 34px; text-align: right; color: color-mix(in srgb, var(--code-fg) 40%, transparent); flex: none; user-select: none; }
+.cl .src { flex: 1; }
+.cl.hl { background: var(--code-hl); box-shadow: inset 3px 0 0 var(--code-kw); }
+.cl .q { flex: none; border: 1px solid color-mix(in srgb, var(--code-fg) 30%, transparent); background: transparent; color: var(--code-fg); border-radius: 8px; font: 700 12px var(--body); padding: 2px 8px; }
+.cl.hl .q { background: var(--code-kw); color: #2a2208; border-color: var(--code-kw); }
+.kw { color: var(--code-kw); } .fn { color: var(--code-fn); }
+.codebox select { font: inherit; background: var(--code-hl); color: var(--code-fn); border: 1px dashed var(--code-fn); border-radius: 6px; padding: 0 2px; }
+.line-explain { background: var(--sun-soft); border-radius: 12px; padding: 10px 14px; font-weight: 600; min-height: 2.8em; }
+.result { border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px; }
+
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt { text-align: left; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; font-weight: 700; }
+.opt code { background: transparent; padding: 0; }
+.opt.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
+.opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+.fb { font-weight: 700; min-height: 1.5em; }
+.fb.ok { color: var(--good); } .fb.no { color: var(--bad); }
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 6px 12px; font-weight: 800; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.snippet { background: var(--code-bg); color: var(--code-fg); border-radius: 12px; padding: 12px 14px; font: 14px/1.6 var(--mono); white-space: pre; overflow-x: auto; margin: 0; }
+.usecase { border-left: 4px solid var(--sun); padding-left: 14px; display: flex; flex-direction: column; gap: 8px; }
+.next { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; max-width: calc(100% - 32px); z-index: 20; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="topbar">
+    <button class="brand" data-go="home" aria-label="Go to home"><span class="logo">▲</span> Data &amp; AI Playground</button>
+    <nav class="nav" aria-label="Main">
+      <button class="navlink" data-go="road" data-nav="road">The road</button>
+      <button class="navlink" data-go="library" data-nav="library">All topics</button>
+      <button class="toggle" id="noteToggle" aria-pressed="true">Hide layout notes</button>
+    </nav>
+  </header>
+
+  <!-- ================= HOME ================= -->
+  <main id="view-home">
+    <p class="note"><b>HOME.</b> Two doors only. Beginners take the road. Everyone else opens the library and jumps to what they need.</p>
+    <section style="display:flex;flex-direction:column;gap:12px;padding-top:6px">
+      <h1>Everything you need for data and AI, in one place.</h1>
+      <p class="muted">Python, SQL, pandas, PySpark, statistics, machine learning, LLMs and AI agents. Each topic is explained simply, with animations, real code and real use cases. Free.</p>
+    </section>
+    <div class="doors">
+      <button class="door primary" data-go="road">
+        <span class="ic" aria-hidden="true">🧭</span>
+        <h2>Start from zero</h2>
+        <p class="muted">Never coded? Follow one guided road from "what is data?" to building AI agents. We tell you what's next, every time.</p>
+        <span class="cta">Follow the road →</span>
+      </button>
+      <button class="door" data-go="library">
+        <span class="ic" aria-hidden="true">📚</span>
+        <h2>Browse all topics</h2>
+        <p class="muted">Know what you need? Jump straight to any topic: SQL joins, PySpark, RAG, agents…</p>
+        <span class="cta">Open the library →</span>
+      </button>
+    </div>
+    <h3>Who it's for</h3>
+    <div class="who">
+      <div><b>Students</b><span class="muted">Start from zero</span></div>
+      <div><b>Career switchers</b><span class="muted">Pick a goal, follow it</span></div>
+      <div><b>Working pros</b><span class="muted">Learn just one topic</span></div>
+      <div><b>Companies</b><span class="muted">See learners' real projects</span></div>
+    </div>
+    <p class="note"><b>BELOW THIS:</b> a sample animation, latest reels from the channel, featured projects, footer.</p>
+  </main>
+
+  <!-- ================= ROAD ================= -->
+  <main id="view-road" hidden>
+    <p class="note"><b>THE ROAD.</b> One guided path for beginners. Choosing a goal fades out the stages you can skip. "You are here" always shows the next step.</p>
+    <div class="card">
+      <div class="guide"><div class="avatar" aria-hidden="true">🙂</div>
+        <p class="bubble">Pick your goal and I'll show you what to learn. Not sure? Keep <b>"All the way to AI"</b>.</p></div>
+      <div class="goals" id="goals" role="group" aria-label="Choose your goal">
+        <button class="chip" data-goal="all" aria-pressed="true">All the way to AI</button>
+        <button class="chip" data-goal="analyst" aria-pressed="false">Data Analyst</button>
+        <button class="chip" data-goal="engineer" aria-pressed="false">Data Engineer</button>
+        <button class="chip" data-goal="ml" aria-pressed="false">ML Engineer</button>
+        <button class="chip" data-goal="ai" aria-pressed="false">AI Engineer</button>
+      </div>
+    </div>
+    <h3>Main road</h3>
+    <ol class="road" id="road"></ol>
+    <h3 class="branch-title">Extra branches (go deeper, when you're ready)</h3>
+    <ol class="road" id="branches"></ol>
+  </main>
+
+  <!-- ================= LIBRARY ================= -->
+  <main id="view-library" hidden>
+    <p class="note"><b>LIBRARY.</b> Every topic is listed from day one. Topics not written yet are shown as "coming soon" with a "notify me" button, so the full roadmap is always visible.</p>
+    <h2>All topics</h2>
+    <label for="q" class="muted" style="font-weight:700">Search any topic</label>
+    <input id="q" class="search" type="search" placeholder="Try: join, groupby, spark, RAG…" autocomplete="off">
+    <div class="legend"><span class="l-live">Open in this demo</span><span class="l-ready">Ready</span><span class="l-soon">Coming soon</span></div>
+    <div id="lib" class="lib-group"></div>
+    <p class="empty" id="libEmpty" hidden>No topic matches that yet. Tell us and we'll add it.</p>
+  </main>
+
+  <!-- ================= TOPIC: SQL GROUP BY ================= -->
+  <main id="view-sql-group-by" hidden>
+    <div class="crumbs"><button data-go="library">All topics</button> › <span>SQL</span> › <span>GROUP BY</span></div>
+    <h1 style="font-size:clamp(1.7rem,5vw,2.2rem)">GROUP BY: totals for each group</h1>
+    <div class="meta"><span class="pill">⏱ 8 min</span><span class="pill">Beginner</span><span class="pill">SQL · topic 4 of 9</span></div>
+
+    <p class="note"><b>BEFORE THIS.</b> Tells learners who jumped in from the library what they need first, with a short catch-up.</p>
+    <div class="prereq">
+      <b>Before this, you should know:</b>
+      <ul><li>✓ SELECT</li><li>✓ WHERE</li><li>○ ORDER BY</li></ul>
+      <span class="muted" style="font-size:.9rem">Missing one? Take the 5-minute catch-up first.</span>
+    </div>
+
+    <p class="note"><b>WHY YOU NEED THIS.</b> One line on how it's used in data and AI work.</p>
+    <p class="why"><b>Why it matters:</b> almost every report a company asks for ("sales per city", "users per month", "jobs per company") is a GROUP BY.</p>
+
+    <p class="note"><b>CONCEPT.</b> Short and plain. The page stays light. The Explain button turns on the animation for anyone who wants to see it happen.</p>
+    <section class="card">
+      <span class="eyebrow">The idea</span>
+      <p>Ravi now has chai stalls in three cities. Each sale is one row in a table called <code>orders</code>. He asks: <b>"How much did each city sell?"</b></p>
+      <p><code>GROUP BY city</code> puts rows with the same city into one group. Then <code>SUM(amount)</code> adds up each group, giving <b>one row per city</b>.</p>
+      <div class="tbl-wrap"><table aria-label="orders table">
+        <thead><tr><th>id</th><th>city</th><th class="n">amount (₹)</th></tr></thead>
+        <tbody id="ordersBody"></tbody>
+      </table></div>
+      <button class="btn sun explain-btn" id="explainBtn" aria-expanded="false" aria-controls="animPanel">▶ Explain with animation</button>
+      <div class="anim-panel" id="animPanel" hidden>
+        <p class="anim-caption" id="animCap" aria-live="polite"></p>
+        <div class="stage-box" id="animStage"></div>
+        <div class="row" style="justify-content:space-between">
+          <div class="dots" id="animDots" aria-hidden="true"></div>
+          <div class="row">
+            <button class="btn ghost" id="animBack">← Back</button>
+            <button class="btn ghost" id="animPlay">⏸ Pause</button>
+            <button class="btn" id="animNext">Next →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="note"><b>CODE.</b> Real code they can run (DuckDB in the real site; JavaScript here). Every line has an "Explain" button. The dropdown lets them change the function and see what happens.</p>
+    <section class="card">
+      <span class="eyebrow">The code</span>
+      <p>Tap <b>?</b> on any line to see what it does. Try changing <span style="font-family:var(--mono)">SUM</span> in line 2, then press Run.</p>
+      <div class="codebox" id="code" role="list"></div>
+      <p class="line-explain" id="lineExplain" aria-live="polite">Tap ? on a line to see what it does.</p>
+      <div class="row"><button class="btn" id="runBtn">▶ Run</button><span class="muted" id="runNote"></span></div>
+      <div class="result tbl-wrap" id="result" hidden></div>
+    </section>
+
+    <p class="note"><b>USE CASE.</b> The same idea solving a real problem in the data and AI world.</p>
+    <section class="card">
+      <span class="eyebrow">Real use case</span>
+      <div class="usecase">
+        <h3>Pinnedrole: where are the jobs?</h3>
+        <p>Every night, Pinnedrole collects new job posts. One GROUP BY tells job seekers which cities are hiring most:</p>
+        <pre class="snippet"><span class="kw">SELECT</span> city, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> jobs
+<span class="kw">FROM</span> job_posts
+<span class="kw">GROUP BY</span> city
+<span class="kw">ORDER BY</span> jobs <span class="kw">DESC</span>;</pre>
+      </div>
+      <p class="muted">Also used for: sales per region, patients per doctor, average delivery time per area, and preparing features for machine learning.</p>
+    </section>
+
+    <p class="note"><b>PRACTICE.</b> Small questions with instant feedback. Wrong answers explain why.</p>
+    <section class="card">
+      <span class="eyebrow">Practice</span>
+      <p><b>1.</b> Ravi wants the <b>number of orders</b> from each city. What goes in line 2?</p>
+      <div class="opts" data-quiz>
+        <button class="opt" data-ok="0" data-why="SUM adds up the money, not the number of orders."><code>SUM(amount)</code></button>
+        <button class="opt" data-ok="1" data-why="COUNT(*) counts the rows in each group: Delhi 3, Mumbai 3, Pune 2."><code>COUNT(*)</code></button>
+        <button class="opt" data-ok="0" data-why="MAX gives the single biggest order in each city."><code>MAX(amount)</code></button>
+      </div>
+      <p class="fb" aria-live="polite"></p>
+      <p><b>2.</b> What happens if you delete the <code>GROUP BY city</code> line and just ask for <code>SUM(amount)</code>?</p>
+      <div class="opts" data-quiz>
+        <button class="opt" data-ok="1" data-why="With no groups, everything is one big group: ₹670 in total.">You get one row: the total of all orders</button>
+        <button class="opt" data-ok="0" data-why="Without GROUP BY there's nothing to split the rows by city.">You still get one row per city</button>
+      </div>
+      <p class="fb" aria-live="polite"></p>
+    </section>
+
+    <p class="note"><b>SAME IDEA IN OTHER TOOLS.</b> Learn the idea once and recognise it everywhere. This is what keeps the whole platform simple.</p>
+    <section class="card">
+      <span class="eyebrow">Same idea, other tools</span>
+      <div class="tabs" role="tablist" aria-label="Tool">
+        <button class="tab" role="tab" aria-selected="true" data-tab="sql">SQL</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="pandas">pandas</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="spark">PySpark</button>
+      </div>
+      <pre class="snippet" id="tabCode"></pre>
+      <p class="muted" id="tabNote"></p>
+    </section>
+
+    <div class="next">
+      <button class="btn ghost" data-demo>← ORDER BY</button>
+      <button class="btn" data-demo>Next: HAVING →</button>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let tId;
+  function toast(msg) {
+    let t = $(".toast");
+    if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg; t.hidden = false; clearTimeout(tId); tId = setTimeout(() => (t.hidden = true), 2300);
+  }
+
+  const nt = $("#noteToggle");
+  nt.addEventListener("click", () => {
+    const hide = document.body.classList.toggle("hide-notes");
+    nt.textContent = hide ? "Show layout notes" : "Hide layout notes";
+    nt.setAttribute("aria-pressed", String(!hide));
+  });
+
+  /* ---------- routing ---------- */
+  const views = ["home", "road", "library", "sql-group-by"];
+  function show(v) {
+    if (!views.includes(v)) v = "home";
+    views.forEach(n => ($("#view-" + n).hidden = n !== v));
+    $$("[data-nav]").forEach(b => { if (b.dataset.nav === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    if (v !== "sql-group-by") stopAnim();
+    window.scrollTo(0, 0);
+  }
+  function go(v) { if (location.hash === "#" + v) show(v); else location.hash = v; }
+  window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+  document.addEventListener("click", e => {
+    const g = e.target.closest("[data-go]");
+    if (g) { go(g.dataset.go); return; }
+    if (e.target.closest("[data-demo]")) toast("Demo: only SQL › GROUP BY is built");
+    const s = e.target.closest("[data-soon]");
+    if (s) toast("✓ We'll tell you when \"" + s.dataset.soon + "\" is ready");
+  });
+
+  /* ---------- course data ---------- */
+  // status: live (built in demo), ready, soon
+  const L = "live", R = "ready", S = "soon";
+  const tracks = [
+    { id: "basics", name: "Data basics", desc: "What data is and how to read it", main: true, topics: [["What is data?", R], ["Types of data", R], ["Questions vs answers", R], ["Averages", R], ["Spread", S], ["Probability by playing", S]] },
+    { id: "python", name: "Python for data", desc: "The language of data and AI", main: true, topics: [["Variables & types", R], ["Lists & dictionaries", R], ["Loops", S], ["Functions", S], ["Reading CSV & JSON", S], ["Handling errors", S], ["Calling APIs", S]] },
+    { id: "sql", name: "SQL", desc: "Ask questions of tables", main: true, topics: [["SELECT", R], ["WHERE", R], ["ORDER BY", R], ["GROUP BY", L], ["HAVING", S], ["JOINs", S], ["Subqueries", S], ["Window functions", S], ["Creating tables", S]] },
+    { id: "pandas", name: "pandas", desc: "Tables inside Python", main: true, topics: [["DataFrames", S], ["Filtering rows", S], ["Missing data", S], ["groupby", S], ["Merging tables", S], ["Dates & time series", S]] },
+    { id: "stats", name: "Statistics", desc: "Trust your numbers", main: true, topics: [["Distributions", S], ["Sampling", S], ["Correlation vs causation", S], ["Hypothesis tests", S], ["A/B tests", S]] },
+    { id: "charts", name: "Charts & storytelling", desc: "Show data honestly", main: true, topics: [["Choosing a chart", S], ["matplotlib", S], ["Plotly", S], ["Honest vs misleading charts", S], ["Dashboards", S]] },
+    { id: "ml", name: "Machine learning", desc: "Teach computers from data", main: true, topics: [["What is ML?", S], ["Linear regression", S], ["Classification", S], ["Decision trees", S], ["Overfitting", S], ["Train / test split", S], ["Evaluation metrics", S]] },
+    { id: "dl", name: "Deep learning", desc: "Neural networks", main: true, topics: [["The neuron", S], ["Layers", S], ["Gradient descent", S], ["Training loop (PyTorch)", S], ["Embeddings", S], ["Images with CNNs", S]] },
+    { id: "llm", name: "LLMs & GenAI", desc: "How ChatGPT-style models work", main: true, topics: [["Tokens", S], ["Attention", S], ["Prompting", S], ["Vector search", S], ["RAG", S], ["Fine-tuning vs RAG", S], ["Evaluating LLMs", S], ["AI safety", S]] },
+    { id: "agents", name: "AI agents", desc: "AI that uses tools and acts", main: true, topics: [["What is an agent?", S], ["Tools", S], ["MCP", S], ["Memory", S], ["Multi-agent systems", S], ["Build your own agent", S]] },
+    { id: "spark", name: "PySpark & big data", desc: "When data doesn't fit on one laptop", main: false, topics: [["Why Spark?", S], ["Spark DataFrames", S], ["Transformations & actions", S], ["Joins at scale", S], ["Writing to a warehouse", S]] },
+    { id: "de", name: "Data engineering", desc: "Pipelines that run every day", main: false, topics: [["What is a pipeline?", S], ["ETL vs ELT", S], ["Data warehouses", S], ["Scheduling with Airflow", S], ["Data quality", S], ["dbt", S]] },
+    { id: "mlops", name: "MLOps", desc: "Put models into production", main: false, topics: [["Experiment tracking", S], ["Serving a model", S], ["Monitoring", S]] },
+    { id: "tools", name: "Everyday tools", desc: "What every data person uses", main: false, topics: [["Git & GitHub", S], ["Command line", S], ["Docker", S], ["Cloud basics", S]] },
+    { id: "projects", name: "Projects", desc: "Build things to show employers", main: false, topics: [["Sales dashboard", S], ["Job-post pipeline (Pinnedrole)", S], ["House price predictor", S], ["Chat with your documents (RAG)", S], ["Your own AI agent", S]] },
+  ];
+  const goals = {
+    all: null,
+    analyst: ["basics", "python", "sql", "pandas", "stats", "charts", "projects"],
+    engineer: ["basics", "python", "sql", "pandas", "spark", "de", "tools", "projects"],
+    ml: ["basics", "python", "sql", "pandas", "stats", "ml", "dl", "mlops", "projects"],
+    ai: ["basics", "python", "sql", "pandas", "ml", "llm", "agents", "tools", "projects"],
+  };
+  const progress = { basics: "done", python: "done", sql: "now" };
+
+  /* ---------- road ---------- */
+  function stageHTML(t, i, branch) {
+    const st = progress[t.id] || "";
+    const icon = st === "done" ? "✓" : branch ? "+" : i + 1;
+    const n = t.topics.length;
+    const tag = st === "now" ? '<span class="tag">You are here</span>' : "";
+    return `<li><button class="stage ${st}" data-track="${t.id}"><span class="st">${icon}</span><span class="t">${t.name}<small>${t.desc} · ${n} topics</small></span>${tag}</button></li>`;
+  }
+  function renderRoad(goal) {
+    const allow = goals[goal];
+    $("#road").innerHTML = tracks.filter(t => t.main).map((t, i) => stageHTML(t, i, false)).join("");
+    $("#branches").innerHTML = tracks.filter(t => !t.main).map((t, i) => stageHTML(t, i, true)).join("");
+    $$(".stage").forEach(s => s.classList.toggle("off", !!allow && !allow.includes(s.dataset.track)));
+  }
+  $("#goals").addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    $$(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === c)));
+    renderRoad(c.dataset.goal);
+  });
+  document.addEventListener("click", e => {
+    const s = e.target.closest(".stage"); if (!s) return;
+    if (s.dataset.track === "sql") go("sql-group-by"); else { go("library"); setTimeout(() => { const el = $("#track-" + s.dataset.track); el && el.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }, 50); }
+  });
+  renderRoad("all");
+
+  /* ---------- library ---------- */
+  function renderLib(q) {
+    q = (q || "").trim().toLowerCase();
+    let any = false;
+    const sec = (main) => tracks.filter(t => t.main === main).map((t, i) => {
+      const tps = t.topics.filter(([n]) => !q || n.toLowerCase().includes(q) || t.name.toLowerCase().includes(q));
+      if (!tps.length) return "";
+      any = true;
+      const chips = tps.map(([n, s]) => s === L ? `<button class="topic live" data-go="sql-group-by">${n} →</button>`
+        : s === R ? `<button class="topic ready" data-demo>${n}</button>`
+        : `<button class="topic soon" data-soon="${n}">${n} · notify me</button>`).join("");
+      return `<section class="track card" id="track-${t.id}"><div class="track-head"><span class="tnum ${main ? "" : "br"}">${main ? i + 1 : "+"}</span><div><h3>${t.name}</h3><p class="muted">${t.desc}</p></div></div><div class="topics">${chips}</div></section>`;
+    }).join("");
+    const a = sec(true), b = sec(false);
+    $("#lib").innerHTML = (a ? `<h3>Main road</h3>${a}` : "") + (b ? `<h3>Extra branches</h3>${b}` : "");
+    $("#libEmpty").hidden = any;
+  }
+  $("#q").addEventListener("input", e => renderLib(e.target.value));
+  renderLib("");
+
+  /* ---------- orders data ---------- */
+  const orders = [
+    { id: 1, city: "Delhi", amount: 120 }, { id: 2, city: "Mumbai", amount: 80 },
+    { id: 3, city: "Pune", amount: 60 }, { id: 4, city: "Delhi", amount: 90 },
+    { id: 5, city: "Mumbai", amount: 160 }, { id: 6, city: "Pune", amount: 40 },
+    { id: 7, city: "Delhi", amount: 70 }, { id: 8, city: "Mumbai", amount: 50 },
+  ];
+  $("#ordersBody").innerHTML = orders.map(o => `<tr><td>${o.id}</td><td>${o.city}</td><td class="n">${o.amount}</td></tr>`).join("");
+  const AGG = {
+    SUM: v => v.reduce((a, b) => a + b, 0),
+    COUNT: v => v.length,
+    AVG: v => +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1),
+    MAX: v => Math.max(...v),
+    MIN: v => Math.min(...v),
+  };
+  const AGG_WORD = { SUM: "adds up", COUNT: "counts", AVG: "averages", MAX: "keeps the biggest of", MIN: "keeps the smallest of" };
+  function groupBy(fn) {
+    const g = {};
+    orders.forEach(o => (g[o.city] = g[o.city] || []).push(o.amount));
+    return Object.entries(g).map(([city, v]) => ({ city, v, val: AGG[fn](v) })).sort((a, b) => b.val - a.val);
+  }
+
+  /* ---------- explain animation (FLIP) ---------- */
+  const stage = $("#animStage"), cap = $("#animCap"), dotsEl = $("#animDots");
+  const caps = [
+    "Here are Ravi's 8 orders, in the order they happened.",
+    "Look at the city column. Each city gets its own colour.",
+    "GROUP BY city: rows with the same city move together into one group.",
+    "", // set dynamically from chosen function
+  ];
+  caps.forEach(() => dotsEl.appendChild(document.createElement("span")));
+  let aStep = 0, timer = null, playing = true;
+  const currentFn = () => ($("#aggSel") ? $("#aggSel").value : "SUM");
+  function rowsHTML(list) {
+    let prev = null;
+    return list.map(o => { const gap = prev && prev !== o.city && aStep >= 2 ? " gap-before" : ""; prev = o.city;
+      return `<div class="arow${gap}" data-id="${o.id}" data-city="${o.city}"><span class="id">#${o.id}</span><span class="city">${o.city}</span><span class="amt">₹${o.amount}</span></div>`; }).join("");
+  }
+  function renderAnim(from) {
+    const fn = currentFn();
+    caps[3] = `${fn}(amount) ${AGG_WORD[fn]} each group, so every city becomes one row.`;
+    cap.innerHTML = `<span class="stepn">${aStep + 1}/4</span>` + caps[aStep];
+    $$("span", dotsEl).forEach((d, i) => d.classList.toggle("on", i <= aStep));
+    $("#animBack").disabled = aStep === 0;
+    $("#animNext").textContent = aStep === 3 ? "↺ Replay" : "Next →";
+    stage.classList.toggle("colored", aStep >= 1);
+    if (aStep === 3) {
+      stage.innerHTML = groupBy(fn).map((g, i) => `<div class="sumrow" data-city="${g.city}" style="animation-delay:${i * 120}ms"><span>${g.city}<small>${g.v.length} orders: ${g.v.map(x => "₹" + x).join(" + ")}</small></span><span>${fn === "COUNT" ? g.val : "₹" + g.val}</span></div>`).join("");
+      return;
+    }
+    const list = aStep >= 2 ? orders.slice().sort((a, b) => a.city.localeCompare(b.city) || a.id - b.id) : orders;
+    // FLIP: record old positions
+    const first = {};
+    $$(".arow", stage).forEach(r => (first[r.dataset.id] = r.getBoundingClientRect().top));
+    stage.innerHTML = rowsHTML(list);
+    if (reduce || from === undefined) return;
+    $$(".arow", stage).forEach(r => {
+      const f = first[r.dataset.id]; if (f === undefined) return;
+      const dy = f - r.getBoundingClientRect().top; if (!dy) return;
+      r.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], { duration: 700, easing: "cubic-bezier(.2,.8,.2,1)" });
+    });
+  }
+  function setStep(n) { const from = aStep; aStep = n; renderAnim(from); }
+  function tick() { clearTimeout(timer); if (!playing) return; timer = setTimeout(() => { if (aStep < 3) { setStep(aStep + 1); tick(); } else { playing = false; syncPlay(); } }, 2600); }
+  function syncPlay() { $("#animPlay").textContent = playing ? "⏸ Pause" : "▶ Play"; }
+  function stopAnim() { clearTimeout(timer); }
+  $("#explainBtn").addEventListener("click", () => {
+    const p = $("#animPanel"), open = p.hidden;
+    p.hidden = !open;
+    $("#explainBtn").setAttribute("aria-expanded", String(open));
+    $("#explainBtn").textContent = open ? "✕ Hide animation" : "▶ Explain with animation";
+    if (open) { aStep = 0; renderAnim(); playing = !reduce; syncPlay(); tick(); } else stopAnim();
+  });
+  $("#animNext").addEventListener("click", () => { playing = false; syncPlay(); stopAnim(); setStep(aStep === 3 ? 0 : aStep + 1); });
+  $("#animBack").addEventListener("click", () => { playing = false; syncPlay(); stopAnim(); if (aStep > 0) setStep(aStep - 1); });
+  $("#animPlay").addEventListener("click", () => { playing = !playing; syncPlay(); if (playing) { if (aStep === 3) setStep(0); tick(); } else stopAnim(); });
+
+  /* ---------- code with line explanations ---------- */
+  const lines = [
+    { src: '<span class="kw">SELECT</span> city,', why: "SELECT picks the columns you want back. Here: the city name first." },
+    { src: '       <select id="aggSel" aria-label="Choose function"><option>SUM</option><option>COUNT</option><option>AVG</option><option>MAX</option><option>MIN</option></select>(amount) <span class="kw">AS</span> total', why: "This is the aggregate function. It squashes each group into one number. AS total gives that column a name. Try the dropdown!" },
+    { src: '<span class="kw">FROM</span> orders', why: "FROM says which table to read: Ravi's orders table." },
+    { src: '<span class="kw">GROUP BY</span> city', why: "GROUP BY city puts rows with the same city together. One group per city." },
+    { src: '<span class="kw">ORDER BY</span> total <span class="kw">DESC</span>;', why: "ORDER BY total DESC sorts the result, biggest first. DESC means descending." },
+  ];
+  $("#code").innerHTML = lines.map((l, i) => `<div class="cl" role="listitem" data-i="${i}"><span class="ln">${i + 1}</span><span class="src">${l.src}</span><button class="q" aria-label="Explain line ${i + 1}">?</button></div>`).join("");
+  $("#code").addEventListener("click", e => {
+    const q = e.target.closest(".q"); if (!q) return;
+    const row = q.closest(".cl"), i = +row.dataset.i;
+    $$(".cl").forEach(c => c.classList.toggle("hl", c === row));
+    $("#lineExplain").innerHTML = `<b>Line ${i + 1}:</b> ` + lines[i].why;
+  });
+  $("#aggSel").addEventListener("change", () => { $("#runNote").textContent = "Changed. Press Run to see the new result."; if (!$("#animPanel").hidden && aStep === 3) renderAnim(); });
+  $("#runBtn").addEventListener("click", () => {
+    const fn = currentFn();
+    const res = groupBy(fn);
+    $("#result").hidden = false;
+    $("#result").innerHTML = `<table><thead><tr><th>city</th><th class="n">total</th></tr></thead><tbody>${res.map(r => `<tr><td>${r.city}</td><td class="n">${r.val}</td></tr>`).join("")}</tbody></table>`;
+    $("#runNote").textContent = `3 rows · ${fn} ${AGG_WORD[fn]} the amounts in each city`;
+  });
+
+  /* ---------- quizzes ---------- */
+  $$("[data-quiz]").forEach(q => {
+    const fb = q.nextElementSibling;
+    q.addEventListener("click", e => {
+      const b = e.target.closest(".opt"); if (!b) return;
+      $$(".opt", q).forEach(o => o.classList.remove("right", "wrong"));
+      const ok = b.dataset.ok === "1";
+      b.classList.add(ok ? "right" : "wrong");
+      fb.textContent = (ok ? "✓ " : "✗ Not quite. ") + b.dataset.why;
+      fb.className = "fb " + (ok ? "ok" : "no");
+    });
+  });
+
+  /* ---------- same idea, other tools ---------- */
+  const snippets = {
+    sql: ['<span class="kw">SELECT</span> city, <span class="fn">SUM</span>(amount) <span class="kw">AS</span> total\n<span class="kw">FROM</span> orders\n<span class="kw">GROUP BY</span> city;', "Used for: reports and dashboards straight from a database."],
+    pandas: ['orders.<span class="fn">groupby</span>(<span class="kw">"city"</span>)[<span class="kw">"amount"</span>].<span class="fn">sum</span>()', "Used for: analysis in Python notebooks, and preparing data for ML models."],
+    spark: ['<span class="kw">from</span> pyspark.sql <span class="kw">import</span> functions <span class="kw">as</span> F\n\norders.<span class="fn">groupBy</span>(<span class="kw">"city"</span>) \\\n      .<span class="fn">agg</span>(F.<span class="fn">sum</span>(<span class="kw">"amount"</span>).<span class="fn">alias</span>(<span class="kw">"total"</span>))', "Used for: the same job on millions or billions of rows, spread over many machines."],
+  };
+  function setTab(k) {
+    $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.tab === k)));
+    $("#tabCode").innerHTML = snippets[k][0]; $("#tabNote").textContent = snippets[k][1];
+  }
+  $$(".tab").forEach(t => t.addEventListener("click", () => setTab(t.dataset.tab)));
+  setTab("sql");
+
+  show(location.hash.slice(1) || "home");
+})();
+</script>
