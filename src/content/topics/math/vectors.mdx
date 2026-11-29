@@ -1,0 +1,155 @@
+---
+title: "Vectors: how ML describes things with numbers"
+description: "Learn vectors from zero, shown visually: adding and scaling, the dot product, length, distance and cosine similarity, the idea behind recommendations and AI embeddings. Code runs in your browser."
+minutes: 13
+level: Beginner
+prereqs: ["pandas/numpy-arrays"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { TasteVectors } from "../../../components/islands/MathWidgets.tsx";
+import { MT } from "../../../data/mathml";
+import { vectorsSteps } from "../../../data/animations/mathml";
+import { MF } from "../../../lib/mathlab";
+export const t = MT.vectors;
+
+<Why>machine learning only understands numbers. Every customer, photo, sentence or song is turned into a list of numbers, a vector, before a model can use it. Recommendations, AI search and chatbots' "embeddings" are all about comparing vectors.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **vector** is an ordered list of numbers that describes something. Describe drinks by two features, strength and sweetness, each from 0 to 6: an espresso is [6, 1], a latte [3, 4]. Your taste can be a vector too: [5, 2]. Drawn on a grid, each vector is an **arrow** from the corner. Arrows that point the same way describe similar things. Your taste and a latte have a **cosine similarity** of {MF.cosYouLatte}; a flat white is closer still.
+
+<StepAnimation client:idle steps={vectorsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="What you can do with vectors">
+
+<OrderSteps steps={[
+  ["Add", "Add matching parts: [5, 2] + [3, 4] = [8, 6]."],
+  ["Scale", "Multiply every part by a number: 2 × [3, 4] = [6, 8]. Same direction, twice as long."],
+  ["Dot product", "Multiply matching parts and add them: [5, 2] · [3, 4] = 15 + 8 = 23."],
+  ["Length (norm)", "How long the arrow is: √(5² + 2²) ≈ 5.39."],
+  ["Compare", "Distance (how far apart the tips are) or cosine similarity (how closely the directions agree, from −1 to 1)."],
+]} />
+
+**Try it.** Set your taste with the sliders. The orange arrow is the drink pointing most nearly your way.
+
+<TasteVectors client:visible />
+
+<Deeper summary="Go deeper: embeddings">
+
+Real systems use hundreds or thousands of numbers per item, learned by a model rather than chosen by hand. A sentence, a product or a song becomes an **embedding** vector, and "similar meaning" becomes "similar direction". AI search finds the stored vectors with the highest cosine similarity to your question's vector. The math is exactly what you just did, in more dimensions.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change latte to np.array([4, 2]) (a flat white) and compare the cosine similarity." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: vectors" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Comparing features on different scales.">
+Ana and Chen are {MF.anaChen} apart, Ana and Dara {MF.anaDara}, but mostly because spend and days are bigger numbers than visits. Standardize features before measuring distance.
+</Mistake>
+
+<Mistake title="2. Using * when you mean the dot product.">
+In NumPy, `a * b` multiplies matching parts and returns a vector. `a @ b` (or `np.dot`) returns their dot product, a single number.
+</Mistake>
+
+<Mistake title="3. Mixing up the order of features.">
+[strength, sweetness] and [sweetness, strength] are different vectors. Every vector in a comparison must use the same features in the same order.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="ML engineer" title="&quot;Customers also liked&quot;: nearest products by cosine similarity" code={"sims = item_vectors @ item_vectors[i] / norms / norms[i]\nsims.argsort()[::-1][:5]"} />
+  <UseCase industry="AI products" role="AI engineer" title="Semantic search over documents (embeddings)" code={"scores = doc_embeddings @ query_embedding\ntop = scores.argsort()[::-1][:3]"} />
+  <UseCase industry="Banking" role="Data scientist" title="Find customers similar to known fraud cases" code={"dist = np.linalg.norm(X - fraud_case, axis=1)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What is [1, 2] · [3, 4]?" options={[
+  { text: "11", correct: true, why: "1×3 + 2×4 = 3 + 8." },
+  { text: "[3, 8]", why: "That's element-wise multiplication (a * b), not the dot product." },
+  { text: "10", why: "Multiply matching parts first, then add." },
+]} />
+
+<Quiz q="2. Two vectors have cosine similarity 1. What does that mean?" options={[
+  { text: "They point in exactly the same direction", correct: true, why: "Their lengths can still differ." },
+  { text: "They are identical", why: "[1, 2] and [2, 4] have cosine 1 but aren't equal." },
+]} />
+
+<Quiz q="3. Why scale features before measuring distance?" options={[
+  { text: "So features with big numbers don't dominate", correct: true, why: "Dollars would outweigh visits just because of units." },
+  { text: "To make the vectors shorter", why: "The point is fairness between features, not size." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "NumPy", lang: "python", code: "a @ b                     # dot product\nnp.linalg.norm(a)         # length\nnp.linalg.norm(a - b)     # distance", note: "The core operations." },
+  { label: "scikit-learn", lang: "python", code: "from sklearn.metrics.pairwise import cosine_similarity\ncosine_similarity(X)       # every pair at once", note: "Similarity matrices for many vectors." },
+  { label: "Spreadsheet", lang: "text", code: "=SUMPRODUCT(B2:C2, B3:C3)     dot product\n=SQRT(SUMSQ(B2:C2))           length", note: "Vectors are just rows of cells." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is cosine similarity, and why use it instead of distance?" say="Angle vs length; text and embeddings." check="Core ML vocabulary.">
+    It's the dot product divided by both vectors' lengths: the cosine of the angle between them, from −1 to 1. It ignores length, which matters for text: a long and a short document about the same topic point the same way but are far apart in distance.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="How would you build a simple &quot;similar products&quot; feature?" say="Vectors, normalize, cosine, top k." check="Turning math into a product.">
+    Describe each product as a vector (attributes, or an embedding learned from purchases or descriptions), normalize them to length 1, compute cosine similarity between the viewed product and all others (a single matrix-vector product), and show the top few, excluding the item itself and out-of-stock items.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="What does a dot product of 0 mean?" say="Perpendicular: no shared direction." check="Geometric intuition.">
+    The vectors are perpendicular (orthogonal): they share no direction. With non-negative features, like word counts, it means the items have nothing in common.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="vectors" items={["How do recommendation systems find similar items?", "What's an embedding?", "Dot product vs cosine similarity?", "Why normalize features?"]} />
+
+</Section>
+
+<Summary title="Vectors in four lines">
+
+- A vector is a list of numbers describing something; draw it as an arrow.
+- Add and scale part by part; the dot product multiplies matching parts and adds.
+- Length is √(dot with itself); distance is the length of the difference.
+- Cosine similarity compares directions: the basis of recommendations and AI search.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["vector", "An ordered list of numbers."],
+  ["dot product", "Sum of products of matching parts."],
+  ["norm", "A vector's length."],
+  ["cosine similarity", "How closely two vectors point the same way, from −1 to 1."],
+  ["embedding", "A learned vector that represents an item's meaning."],
+]} />

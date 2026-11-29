@@ -1,0 +1,124 @@
+{
+  "vectors.main": {
+    "text": "you + latte: [8 6]\n2 × latte:   [6 8]\ndot product: 23\nyour length: 5.39\ncosine similarity: 0.854",
+    "images": []
+  },
+  "vectors.p0": {
+    "text": "Flat white  0.997\nEspresso    0.977\nLatte       0.854\nMocha       0.747\nIced tea    0.546",
+    "images": []
+  },
+  "vectors.p1": {
+    "text": "Ana–Chen: 2.29\nAna–Ben:  23.18\nAna–Dara: 56.84",
+    "images": []
+  },
+  "vectors.p2": {
+    "text": "[[ 1.19 -0.83 -0.89]\n [-0.76 -0.03  0.14]\n [ 0.76 -0.79 -0.83]\n [-1.19  1.64  1.58]]\nAna–Chen after scaling: 0.44",
+    "images": []
+  },
+  "vectors.p3": {
+    "text": "",
+    "images": [
+      "/lesson-charts/vectors.p3.png"
+    ]
+  },
+  "vectors.challenge": {
+    "text": "32",
+    "images": []
+  },
+  "matrices.main": {
+    "text": "shape: (4, 3)\nloyalty scores: [26.65  9.   22.6   9.5 ]\nAna by hand: 26.65",
+    "images": []
+  },
+  "matrices.p0": {
+    "text": "[[12.   3.  10.   1. ]\n [ 6.5 18.   7.  42. ]\n [ 2.  20.   3.  45. ]]\n(3, 4)",
+    "images": []
+  },
+  "matrices.p1": {
+    "text": "[[26.65  6.5 ]\n [ 9.   18.  ]\n [22.6   7.  ]\n [ 9.5  42.  ]]\n(4, 2)",
+    "images": []
+  },
+  "matrices.p2": {
+    "text": "(4, 3) @ (3,) → (4,)\n(4, 3) @ (4,) → ValueError: the shapes don't line up",
+    "images": []
+  },
+  "matrices.p3": {
+    "text": "(30, 3)\n[[14.2 96.  46. ]\n [14.5 92.  46. ]\n [16.9 98.  44. ]]",
+    "images": []
+  },
+  "matrices.challenge": {
+    "text": "loyalty scores: [18.5 21.  17.  43. ]",
+    "images": []
+  },
+  "derivatives.main": {
+    "text": "h = 1      slope ≈ 60.00\nh = 0.1    slope ≈ 78.00\nh = 0.01   slope ≈ 79.80\nh = 0.001  slope ≈ 79.98\nexact derivative at $3: 80",
+    "images": []
+  },
+  "derivatives.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/derivatives.p0.png"
+    ]
+  },
+  "derivatives.p1": {
+    "text": "best price: 5.0 · revenue: 500.0\nslope there: 0.0",
+    "images": []
+  },
+  "derivatives.p2": {
+    "text": "$2: slope 120\n$3: slope 80\n$4: slope 40\n$5: slope 0\n$6: slope -40",
+    "images": []
+  },
+  "derivatives.p3": {
+    "text": "d/dx x²       = 2x\nd/dx a·x + b  = a\nd/dx f(g(x))  = f'(g(x)) · g'(x)   (the chain rule)",
+    "images": []
+  },
+  "derivatives.challenge": {
+    "text": "exact derivative at $7: -80",
+    "images": []
+  },
+  "gradients.main": {
+    "text": "step  1: w = 3.759, loss = 1874.9\nstep  2: w = 2.719, loss = 171.8\nstep  3: w = 3.006, loss = 41.3\nstep 20: w = 2.944, loss = 30.5\nexact best w: 2.944",
+    "images": []
+  },
+  "gradients.p0": {
+    "text": "learning rate 0.0005: w after 20 steps = 2.919\nlearning rate 0.003 : w after 20 steps = 2.944\nlearning rate 0.0048: w after 20 steps = -3.868",
+    "images": []
+  },
+  "gradients.p1": {
+    "text": "",
+    "images": [
+      "/lesson-charts/gradients.p1.png"
+    ]
+  },
+  "gradients.p2": {
+    "text": "gradient descent: 2.583 5.549\nnp.polyfit:       [2.583 5.549]",
+    "images": []
+  },
+  "gradients.challenge": {
+    "text": "step  1: w = 0.251, loss = 1874.9\nstep  2: w = 0.480, loss = 1574.3\nstep  3: w = 0.690, loss = 1322.7\nstep 20: w = 2.447, loss = 93.3\nexact best w: 2.944",
+    "images": []
+  },
+  "probability.main": {
+    "text": "flagged: 590.0\nof which fraud: 95.0\nP(fraud | flagged) = 16.1%",
+    "images": []
+  },
+  "probability.p0": {
+    "text": "P(flagged) = 0.0590\nP(fraud | flagged) = 0.1610",
+    "images": []
+  },
+  "probability.p1": {
+    "text": "P(slow) = 0.222\ncity\nLondon      0.315\nNew York    0.205\nTokyo       0.145\nName: wait_min, dtype: float64",
+    "images": []
+  },
+  "probability.p2": {
+    "text": "[0.659 0.242 0.099] sum: 1.0",
+    "images": []
+  },
+  "probability.p3": {
+    "text": "said 90% for what happened: loss 0.105\nsaid 60% for what happened: loss 0.511\nsaid 10% for what happened: loss 2.303",
+    "images": []
+  },
+  "probability.challenge": {
+    "text": "flagged: 194.0\nof which fraud: 95.0\nP(fraud | flagged) = 49.0%",
+    "images": []
+  }
+}

@@ -18,6 +18,7 @@
 - `sales` + `customers` tables (a month of data with deliberate NULLs) and a 100,000-row `events` table for indexes; IndexLab times queries on the learner's device.
 - Every animation is checked to fit a phone screen without sideways scrolling.
 - pandas & NumPy track complete (9 topics): NumPy arrays, DataFrames, Selecting & filtering, Cleaning messy data, Missing values, groupby, Merging tables, Reshaping, Dates & time series.
+- Math for ML track complete (5 topics): vectors, matrices, slopes & derivatives, gradients, probability for ML. Examples in `src/data/mathml.ts`, logic in `src/lib/mathlab.ts`, five widgets in `MathWidgets.tsx` (taste vectors, matrix scorer, derivative explorer, gradient descent lab, Bayes lab).
 - Statistics track complete (7 topics): distributions, the normal curve, sampling, confidence intervals, correlation vs causation, hypothesis tests, A/B tests.
 - Statistics data is seeded and shared: `src/lib/statdata.ts` makes 600 coffee orders and 30 London days, used by the Python files (`/data/coffee_orders.csv`, `/data/london_days.csv`), the widgets and the tests. Seven new widgets in `StatsWidgets.tsx` (logic in `src/lib/statlab.ts`); chartkit gained Histogram and ScatterChart.
 - Charts & storytelling track complete (7 topics): choosing a chart, matplotlib, seaborn, Plotly, honest vs misleading charts, dashboards, telling a story with data.
@@ -30,7 +31,7 @@
 - Tests: unit (course data, highlighter, lesson facts) and Playwright (phone + desktop).
 
 ## Next
-1. Math for ML track (5 topics), then Math for ML, Machine learning, Deep learning, LLMs, AI agents.
+1. Machine learning track (12 topics), then Deep learning, LLMs, AI agents.
 2. After deploying: check that pandas, matplotlib, seaborn and SciPy download and run in a real browser (couldn't be tested in the sandbox).
 3. Choose the name and domain; set `SITE.name` and `site` in `astro.config.mjs`; deploy to Cloudflare Pages.
 4. Self-host the fonts (faster on slow networks, no third-party requests).

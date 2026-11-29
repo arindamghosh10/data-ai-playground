@@ -1,0 +1,154 @@
+---
+title: "Gradients and gradient descent: how models learn"
+description: "Learn gradient descent from zero, shown visually: loss, gradient, learning rate and convergence, by training a real model step by step. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["math/slopes-and-derivatives", "math/matrices"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { GradientLab } from "../../../components/islands/MathWidgets.tsx";
+import { MT } from "../../../data/mathml";
+import { gradientsSteps } from "../../../data/animations/mathml";
+import { MF } from "../../../lib/mathlab";
+export const t = MT.gradients;
+
+<Why>gradient descent is how almost every modern model learns, from a simple line fit to a large language model with billions of weights. Understanding it explains learning rates, training curves and why training sometimes fails, which comes up in every ML interview.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya wants to predict iced drinks from the temperature: **iced drinks ≈ w × temperature**. Which w is best? Measure how wrong the predictions are, the **loss** (the average squared error), and walk downhill on it. The **gradient** is the slope of the loss: it says which way is uphill, so you step the other way. Repeat until the slope is 0. Starting from w = 0, after 20 steps w = **{MF.wBest}**, the best possible value.
+
+<StepAnimation client:idle steps={gradientsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How gradient descent works">
+
+<OrderSteps steps={[
+  ["Pick a model and a loss", "Model: prediction = w × x. Loss: the mean of (prediction − actual)²."],
+  ["Start somewhere", "Often random or zero."],
+  ["Compute the gradient", "The derivative of the loss with respect to each weight."],
+  ["Step downhill", "w = w − learning rate × gradient."],
+  ["Repeat until it settles", "When the loss stops falling, the gradient is close to 0."],
+]} />
+
+**Try it.** Take steps with each learning rate. Watch "too big" overshoot.
+
+<GradientLab client:visible />
+
+<Deeper summary="Go deeper: many weights, mini-batches, and better optimizers">
+
+With many weights, the gradient is a **vector**: one derivative per weight, pointing uphill in all directions at once. Real training computes it on small random **mini-batches** of data instead of the whole dataset (stochastic gradient descent): noisier, but far faster. Optimizers like **Adam** adapt the step size for each weight automatically. The idea stays the same: step against the gradient.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and NumPy (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Try learning_rate = 0.0048 and watch w swing back and forth." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: gradient descent" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. A learning rate that's too big.">
+With 0.0048 (just above this problem's limit of about {MF.stableLimit}), each step overshoots further and the loss grows. If your training loss shoots up or becomes NaN, lower the learning rate first.
+</Mistake>
+
+<Mistake title="2. A learning rate that's too small.">
+With 0.0005, w is still short of the best value after 20 steps. Training "works" but wastes time.
+</Mistake>
+
+<Mistake title="3. Unscaled features.">
+When features have very different scales, no single learning rate suits all weights. Standardize inputs first (see the two-parameter pattern).
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="AI" role="ML engineer" title="Every neural network training loop" code={"for X, y in batches:\n    loss = loss_fn(model(X), y)\n    loss.backward()\n    optimizer.step(); optimizer.zero_grad()"} />
+  <UseCase industry="Tech" role="Data scientist" title="Logistic regression on millions of rows" code={"SGDClassifier(loss=\"log_loss\", learning_rate=\"adaptive\", eta0=0.01)"} />
+  <UseCase industry="Any" role="ML engineer" title="Debug training by watching the loss curve" code={"plt.plot(history[\"loss\"])   # should fall, then flatten"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. The gradient at the current w is positive. Which way should w move?" options={[
+  { text: "Down (decrease w)", correct: true, why: "Positive gradient = uphill to the right, so go left." },
+  { text: "Up (increase w)", why: "That climbs the loss." },
+]} />
+
+<Quiz q="2. Your training loss goes up and up. What's the first thing to try?" options={[
+  { text: "Lower the learning rate", correct: true, why: "Overshooting is the most common cause." },
+  { text: "Train for more steps", why: "More steps of overshooting make it worse." },
+]} />
+
+<Quiz q="3. When does gradient descent stop changing w?" options={[
+  { text: "When the gradient is (close to) zero", correct: true, why: "The step is learning rate × gradient." },
+  { text: "When the loss is exactly zero", why: "The best loss is rarely zero; here it's about 30." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "NumPy", lang: "python", code: "w -= lr * np.mean(2 * x * (w * x - y))", note: "Gradient descent by hand, as in this lesson." },
+  { label: "PyTorch", lang: "python", code: "opt = torch.optim.SGD([w], lr=0.003)\nloss = ((w * x - y) ** 2).mean()\nloss.backward(); opt.step(); opt.zero_grad()", note: "The gradient is computed for you." },
+  { label: "scikit-learn", lang: "python", code: "from sklearn.linear_model import SGDRegressor\nSGDRegressor(eta0=0.01).fit(X, y)", note: "Gradient descent inside a ready-made model." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain gradient descent to a non-technical person." say="Walking downhill in fog." check="Clear analogy.">
+    Imagine finding the lowest point of a valley in thick fog. You feel which way the ground slopes under your feet and take a step downhill, then repeat. The slope is the gradient, the step size is the learning rate, and the valley floor is the best model.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your model's loss barely decreases after many epochs. What might be wrong?" say="Learning rate, scaling, bugs, model capacity." check="Debugging skill.">
+    The learning rate may be too small; features may be unscaled; there may be a bug (labels misaligned, gradients not applied); or the model may be too simple for the data. I'd plot the loss, try a few learning rates, standardize inputs, and check it can overfit a tiny sample first.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Batch, mini-batch or stochastic gradient descent: what's the difference?" say="How much data per step; noise vs speed." check="Training at scale.">
+    Batch uses all data per step: accurate gradient, slow. Stochastic uses one example: fast but very noisy. Mini-batch (say 32–1,024 examples) balances both and suits GPUs; it's the standard in deep learning.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="gradient descent" items={["How does a model learn?", "What does the learning rate do?", "Why is my loss exploding?", "What's backpropagation for?"]} />
+
+</Section>
+
+<Summary title="Gradient descent in four lines">
+
+- Training = finding weights that minimize a loss.
+- The gradient points uphill; step the opposite way: w − learning rate × gradient.
+- Too small a learning rate is slow; too big overshoots and diverges.
+- Mini-batches and optimizers like Adam make it practical at scale.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["loss", "A number measuring how wrong the model is."],
+  ["gradient", "The derivatives of the loss for every weight: the uphill direction."],
+  ["learning rate", "How big each step is."],
+  ["gradient descent", "Repeatedly stepping against the gradient."],
+  ["epoch", "One pass over the whole training data."],
+]} />

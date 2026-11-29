@@ -591,3 +591,76 @@ test.describe("Statistics topics", () => {
     await expect(w.locator(".cp-verdict")).toContainText("No clear winner yet");
   });
 });
+
+test.describe("Math for ML topics", () => {
+  test.setTimeout(120_000);
+  for (const slug of ["vectors", "matrices", "slopes-and-derivatives", "gradients", "probability-for-ml"]) {
+    test(`math topic "${slug}" loads, animates and runs (or explains a failed download)`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/math/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
+      for (const src of await page.locator("#patterns img").evaluateAll((els) => els.map((e) => e.getAttribute("src")!))) {
+        expect((await page.request.get(src)).status(), src).toBe(200);
+      }
+      const widget = page.locator('astro-island[component-url*="MathWidgets"]').first();
+      await widget.scrollIntoViewIfNeeded();
+      await expect(widget).not.toHaveAttribute("ssr", "");
+      await noSideScroll(page);
+      await pyReady(page);
+      await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).click();
+      if (slug === "slopes-and-derivatives" || slug === "probability-for-ml") {
+        // Plain Python: runs everywhere, so check the real output.
+        await expect(page.locator("#code .py-out pre")).toContainText(slug === "probability-for-ml" ? "16.1%" : "exact derivative at $3: 80", { timeout: 60_000 });
+      } else {
+        const outcome = page.locator("#code .py-out pre, #code .isl-error:has-text(\"Couldn't download\")");
+        await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
+        await expect(page.locator("#code .py-out", { hasText: "Failed to load" })).toHaveCount(0);
+      }
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("widgets respond to input", async ({ page }) => {
+    const open = async (slug: string) => {
+      await page.goto(`/topics/math/${slug}/`);
+      const w = page.locator('astro-island[component-url*="MathWidgets"]').first();
+      await w.scrollIntoViewIfNeeded();
+      await expect(w).not.toHaveAttribute("ssr", "");
+      return w;
+    };
+    let w = await open("vectors");
+    await expect(w.locator(".mw-top")).toContainText("Flat white");
+    const sweet = w.getByRole("slider", { name: /Sweetness/ });
+    await sweet.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+    await expect(w.locator(".mw-top")).not.toContainText("Flat white");
+
+    w = await open("matrices");
+    await w.getByRole("button", { name: "Chen (Tokyo)" }).click();
+    await expect(w.locator(".cp-verdict")).toContainText("22.6");
+
+    w = await open("slopes-and-derivatives");
+    await expect(w.locator(".db-tile").nth(1)).toContainText("80");
+    const price = w.getByRole("slider");
+    await price.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+    await expect(w.locator(".db-tile").nth(2)).toContainText("Best");
+
+    w = await open("gradients");
+    await w.getByRole("button", { name: "10 steps" }).click();
+    await w.getByRole("button", { name: "10 steps" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("2.944");
+
+    w = await open("probability-for-ml");
+    await expect(w.locator(".cp-verdict")).toContainText("16.1%");
+  });
+});

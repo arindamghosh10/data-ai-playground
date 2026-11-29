@@ -256,3 +256,34 @@ th[aria-sort="ascending"] .te-sort, th[aria-sort="descending"] .te-sort { color:
   .ck .cp-label { font-size: 18px; }
   .ck .ck-mtext, .ck .ck-endlabel, .ck .st-misslabel { font-size: 17px; }
 }
+
+/* Math for ML widgets */
+.mw-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 620px) { .mw-two { grid-template-columns: 1fr; } }
+.mw-plane { width: 100%; max-width: 340px; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.mw-arrow line { stroke-width: 2.5; stroke-linecap: round; }
+.mw-muted line { stroke: color-mix(in srgb, var(--muted) 55%, var(--surface)); } .mw-muted path { fill: color-mix(in srgb, var(--muted) 55%, var(--surface)); }
+.mw-best line { stroke: var(--chart-2); } .mw-best path { fill: var(--chart-2); }
+.mw-you line { stroke: var(--chart-1); stroke-width: 3.5; } .mw-you path { fill: var(--chart-1); }
+.mw-name { font-size: 11px; } .mw-youlabel { fill: var(--chart-1); }
+.mw-rank { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.mw-rank li { display: grid; grid-template-columns: 84px 1fr 48px; gap: 8px; align-items: center; font-size: .92rem; }
+.mw-rank li b { text-align: right; font-variant-numeric: tabular-nums; }
+.mw-bar { height: 10px; border-radius: 99px; background: var(--line); position: relative; overflow: hidden; }
+.mw-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); background: color-mix(in srgb, var(--muted) 55%, var(--surface)); border-radius: 99px; }
+.mw-top .mw-bar::after { background: var(--chart-2); }
+.mw-top span:first-child { font-weight: 700; }
+.mw-weights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 620px) { .mw-weights { grid-template-columns: 1fr; } }
+.mw-table { font-variant-numeric: tabular-nums; }
+.mw-table th { font-size: .78rem; }
+.mw-sel td { background: color-mix(in srgb, var(--chart-1) 10%, var(--surface)); }
+.mw-rowbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+.mw-rowbtn[aria-pressed="true"] { font-weight: 700; color: var(--ink); text-decoration: none; }
+.mw-tangent { stroke: var(--chart-2); stroke-width: 2.5; }
+.mw-loss { stroke: color-mix(in srgb, var(--muted) 55%, var(--surface)); stroke-width: 3; }
+.mw-path { stroke-dasharray: 4 4; }
+.mw-stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; gap: 2px; background: var(--surface); }
+.mw-s1 { background: var(--chart-1); min-width: 2px; } .mw-s2 { background: var(--chart-2); min-width: 2px; }
+@media (max-width: 520px) { .mw-table th, .mw-table td { padding: 4px 6px; font-size: .8rem; } }
+.mw-cap { caption-side: top; text-align: left; font-weight: 700; font-size: .85rem; padding: 6px 8px; }

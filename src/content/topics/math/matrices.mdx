@@ -1,0 +1,155 @@
+---
+title: "Matrices: whole datasets in one calculation"
+description: "Learn matrices from zero, shown visually: shapes, matrix times vector, matrix times matrix and transpose, and why every ML model and neural network layer is built on them. Code runs in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["math/vectors"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { MatrixScorer } from "../../../components/islands/MathWidgets.tsx";
+import { MT } from "../../../data/mathml";
+import { matricesSteps } from "../../../data/animations/mathml";
+import { MF } from "../../../lib/mathlab";
+export const t = MT.matrices;
+
+<Why>a dataset is a matrix: rows are examples, columns are features. A linear model scores every row with one matrix product, and a neural network is a stack of them. Reading shapes like (4, 3) @ (3,) is a daily skill for anyone training models.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **matrix** is a grid of numbers. Maya's four customers, each described by three features (visits per month, average spend, days since last visit), form a 4 × 3 matrix. To give each customer a loyalty score, multiply the matrix by a **weight vector**: each row's dot product with the weights. Ana scores {MF.loyalty[0]}, Chen {MF.loyalty[2]}, Ben {MF.loyalty[1]} and Dara {MF.loyalty[3]}, all in one operation.
+
+<StepAnimation client:idle steps={matricesSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How matrix math works">
+
+<OrderSteps steps={[
+  ["Shape", "(rows, columns). Our customers: (4, 3)."],
+  ["Matrix × vector", "Each row · the vector: (4, 3) @ (3,) → (4,), one number per row."],
+  ["Matrix × matrix", "Each row · each column: (4, 3) @ (3, 2) → (4, 2). The inner sizes must match."],
+  ["Transpose", "Swap rows and columns: (4, 3) becomes (3, 4)."],
+  ["Read the shapes first", "Most ML bugs are shape mismatches. Write the shapes next to your code."],
+]} />
+
+**Try it.** Change the weights; the scores update for everyone. Pick a customer to see their sum.
+
+<MatrixScorer client:visible />
+
+<Deeper summary="Go deeper: a neural network layer">
+
+A layer takes an input matrix X (examples × features), multiplies it by a weight matrix W (features × neurons), adds a bias, and applies a simple function like max(0, x): `relu(X @ W + b)`. Stack a few of these and you have a neural network. Training adjusts the numbers in W (with gradients, two topics ahead). GPUs exist largely to do these matrix products very fast.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy (a few MB), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Try X.T to see the transpose, or X[0] for Ana's row." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: matrices" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Using * instead of @.">
+`X * w` multiplies element by element (and broadcasts), so you get a (4, 3) matrix instead of four scores. Use `@` for matrix products.
+</Mistake>
+
+<Mistake title="2. Shapes that don't line up.">
+(4, 3) @ (4,) fails: the matrix's columns (3) must equal the vector's length. Print `.shape` whenever you're unsure.
+</Mistake>
+
+<Mistake title="3. Assuming A @ B equals B @ A.">
+Order matters in matrix multiplication. Often the reversed product doesn't even have valid shapes.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="Data scientist" title="Score every customer with a linear model" code={"scores = X @ model.coef_ + model.intercept_"} />
+  <UseCase industry="AI" role="ML engineer" title="A neural network layer" code={"hidden = np.maximum(0, X @ W1 + b1)\noutput = hidden @ W2 + b2"} />
+  <UseCase industry="Retail" role="Analyst" title="Totals per store from quantities × prices" code={"revenue = quantities @ prices   # (stores, products) @ (products,)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What shape does (100, 5) @ (5,) give?" options={[
+  { text: "(100,)", correct: true, why: "One number per row." },
+  { text: "(5,)", why: "The 5s are the inner sizes that must match; the 100 remains." },
+  { text: "Error", why: "5 matches 5, so it works." },
+]} />
+
+<Quiz q="2. Which product is valid?" options={[
+  { text: "(4, 3) @ (3, 2)", correct: true, why: "Inner sizes 3 and 3 match → (4, 2)." },
+  { text: "(4, 3) @ (4, 2)", why: "3 ≠ 4." },
+]} />
+
+<Quiz q="3. What does a transpose do to a (4, 3) matrix?" options={[
+  { text: "Makes it (3, 4)", correct: true, why: "Rows become columns." },
+  { text: "Reverses the order of rows", why: "That's flipping, not transposing." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "NumPy", lang: "python", code: "X @ w\nX.T\nX.shape", note: "@ is matrix multiplication." },
+  { label: "PyTorch", lang: "python", code: "import torch\nX = torch.tensor(X, dtype=torch.float32)\nX @ W", note: "The same, on a GPU if available." },
+  { label: "Spreadsheet", lang: "text", code: "=MMULT(B2:D5, F2:F4)\n=TRANSPOSE(B2:D5)", note: "Matrix functions exist in every spreadsheet." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why are matrices so central to machine learning?" say="Datasets and models are matrices; one operation handles all rows." check="The big picture.">
+    Data is naturally a matrix (examples × features), and most models are matrix operations on it: a linear model is X @ w, a neural network is a chain of X @ W plus simple functions. Expressing it this way processes all examples at once, and hardware like GPUs is built to do exactly that fast.
+  </InterviewQ>
+  <InterviewQ type="Coding" level="Medium" q="You have X with shape (1000, 20) and want 8 outputs per row. What shape must W have?" say="Inner dimensions." check="Shape reasoning.">
+    (20, 8): X @ W is (1000, 20) @ (20, 8) → (1000, 8). A bias vector of shape (8,) is then added to every row by broadcasting.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Medium" q="What's the difference between X * Y and X @ Y in NumPy?" say="Element-wise vs matrix product." check="A very common bug.">
+    `*` multiplies matching elements (shapes must be equal or broadcastable). `@` is the matrix product: rows times columns, with the inner sizes required to match.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="matrices" items={["What shape is the output?", "How does a neural network layer work?", "Why is my NumPy multiplication failing?", "Explain matrix multiplication simply"]} />
+
+</Section>
+
+<Summary title="Matrices in four lines">
+
+- A matrix is a grid of numbers; a dataset is examples × features.
+- Matrix × vector: each row's dot product with the vector.
+- For A @ B, A's columns must equal B's rows; the result has A's rows and B's columns.
+- Linear models and neural network layers are matrix products.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["matrix", "A grid of numbers with rows and columns."],
+  ["shape", "(rows, columns)."],
+  ["matrix multiplication", "Rows times columns: each entry is a dot product."],
+  ["transpose", "Swap rows and columns."],
+  ["weights", "The numbers a model learns."],
+]} />

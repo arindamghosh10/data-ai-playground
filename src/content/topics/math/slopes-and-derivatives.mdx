@@ -1,0 +1,152 @@
+---
+title: "Slopes and derivatives: how fast things change"
+description: "Learn derivatives from zero, shown visually: slope as rise over run, the tangent line, the derivative as a limit, and finding a maximum where the slope is zero, with a real pricing example. Code runs in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["math/vectors"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { DerivativeExplorer } from "../../../components/islands/MathWidgets.tsx";
+import { MT } from "../../../data/mathml";
+import { derivativesSteps } from "../../../data/animations/mathml";
+export const t = MT.derivatives;
+
+<Why>every ML model is trained by asking "if I nudge this number, does the error go up or down, and how fast?" That's a derivative. You won't compute many by hand (libraries do it), but understanding them is what makes training make sense.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya sells 200 cups a day at $0, and 20 fewer for each extra dollar. Revenue is price × cups, and it rises, peaks, then falls. The **derivative** tells you, at any price, how fast revenue changes for a small price change: its **slope**. At $3 the slope is 80 (raise the price!). At $5 it's 0: the top, where revenue is $500. Past $5 it's negative.
+
+<StepAnimation client:idle steps={derivativesSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Slope of a line", "Rise ÷ run: how much y changes when x goes up by 1."],
+  ["Slope between two points of a curve", "The same rise ÷ run, between x and x + h."],
+  ["Shrink the step", "As h gets tiny, the slope settles on one number: the derivative at x."],
+  ["Read the sign", "Positive: going up. Negative: going down. Zero: flat, a top or bottom."],
+  ["Find the best", "Set the derivative to 0 to find maximums and minimums."],
+]} />
+
+**Try it.** Move the price. The orange line touching the curve is the tangent; its slope is the derivative.
+
+<DerivativeExplorer client:visible />
+
+<Deeper summary="Go deeper: the chain rule, the engine of deep learning">
+
+When one thing depends on another that depends on a third (error depends on prediction, which depends on weights), the derivatives multiply: d(error)/d(weight) = d(error)/d(prediction) × d(prediction)/d(weight). That's the **chain rule**. Backpropagation, the algorithm that trains neural networks, applies it layer by layer, automatically.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** This one uses plain Python, so it runs instantly.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change revenue(3 + h) - revenue(3) to use a price of 5. What slope do you get?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: derivatives" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Thinking slope 0 always means the maximum.">
+It can be a minimum, or a flat point that's neither. Check the slope on both sides (or plot it).
+</Mistake>
+
+<Mistake title="2. Using too big a step for a numerical slope.">
+With h = 1 the slope at $3 looks like 60; the true derivative is 80. Small steps give accurate slopes (but extremely tiny ones run into rounding errors).
+</Mistake>
+
+<Mistake title="3. Confusing the value with the slope.">
+At $5 revenue is at its highest ($500) and its slope is 0. A high value and a high slope are different things.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Pricing analyst" title="Price that maximizes revenue (or profit)" code={"best = prices[np.argmax(revenue)]\n# check: slope ≈ 0 there"} />
+  <UseCase industry="AI" role="ML engineer" title="Derivatives computed automatically to train models" code={"loss.backward()   # PyTorch fills in every weight's derivative"} />
+  <UseCase industry="Operations" role="Data analyst" title="Rate of change in a time series" code={"daily_change = np.gradient(sales)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A function's derivative at x = 2 is −3. What happens if x rises a little?" options={[
+  { text: "The function falls, about 3 units per unit of x", correct: true, why: "Negative slope = going down." },
+  { text: "The function rises by 3", why: "The sign is negative." },
+]} />
+
+<Quiz q="2. Where is the derivative of a smooth curve zero?" options={[
+  { text: "At flat points, such as a peak or a valley", correct: true, why: "The tangent is horizontal there." },
+  { text: "Where the curve crosses zero", why: "That's where the value is zero, not the slope." },
+]} />
+
+<Quiz q="3. Why do ML libraries compute derivatives automatically?" options={[
+  { text: "Models have millions of weights, each needing its derivative at every step", correct: true, why: "Automatic differentiation makes training possible at scale." },
+  { text: "Because derivatives are rarely needed", why: "They're needed at every training step." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "NumPy", lang: "python", code: "np.gradient(y, x)   # slope at every point", note: "Numerical derivatives from data." },
+  { label: "SymPy", lang: "python", code: "import sympy as sp\np = sp.symbols(\"p\")\nsp.diff(p * (200 - 20 * p), p)   # 200 - 40*p", note: "Exact derivatives with algebra." },
+  { label: "PyTorch", lang: "python", code: "p = torch.tensor(3.0, requires_grad=True)\nr = p * (200 - 20 * p)\nr.backward(); p.grad   # 80", note: "Automatic differentiation, as used in training." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is a derivative, in plain words?" say="Instant rate of change; slope of the tangent." check="Intuition, not formulas.">
+    It's how fast something changes at a given point: the slope of the curve right there. If revenue's derivative with respect to price is 80, a small price increase raises revenue by about $80 per dollar of increase.
+  </InterviewQ>
+  <InterviewQ type="Explain it" level="Medium" q="Why do derivatives matter for training models?" say="They tell each weight which way to move." check="Connecting math to ML.">
+    Training minimizes a loss. The derivative of the loss with respect to each weight says whether increasing that weight raises or lowers the loss, and how strongly. Gradient descent moves every weight a small step in the direction that lowers the loss.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="What's the chain rule, and where is it used in ML?" say="Multiply derivatives through a chain; backpropagation." check="Depth.">
+    For a function of a function, the derivative is the product of the derivatives along the chain: d/dx f(g(x)) = f′(g(x)) · g′(x). Backpropagation applies it through every layer of a neural network to get each weight's derivative efficiently.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="derivatives" items={["What does the slope tell you here?", "How would you find the optimal price?", "Explain backpropagation", "What's a gradient?"]} />
+
+</Section>
+
+<Summary title="Derivatives in four lines">
+
+- Slope = rise ÷ run; the derivative is the slope at a single point.
+- Get it by shrinking the step between two points (or with rules, or automatically).
+- Sign tells direction; zero marks a peak or a valley.
+- Training models is following derivatives downhill.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["slope", "Change in y per unit change in x."],
+  ["derivative", "The slope at a point; the instant rate of change."],
+  ["tangent", "The line that just touches the curve at a point."],
+  ["chain rule", "Derivatives multiply through a chain of functions."],
+]} />

@@ -85,6 +85,11 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
   lesson text through `F` in `src/lib/statlab.ts`, or add them to `tests/unit/stats-track-facts.test.ts`.
 - Keep in-browser examples fast (well under the 10-second limit): vectorize simulations with NumPy.
 
+## Math for ML topics
+
+- Examples in `src/data/mathml.ts`, numbers in `src/lib/mathlab.ts` (quote them through `MF`), tests in
+  `tests/unit/math-track-facts.test.ts`. Prefer small, visual examples tied to a real ML use.
+
 ## Writing rules
 
 - Plain US English. Short sentences. One idea per paragraph.

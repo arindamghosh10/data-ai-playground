@@ -1,0 +1,154 @@
+---
+title: "Probability for ML: Bayes, softmax and log loss"
+description: "Learn the probability ML uses, from zero: conditional probability, Bayes' rule with a fraud-alert example, softmax and log loss. Move sliders and run the code in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["basics/probability-by-playing", "stats/hypothesis-tests"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { BayesLab } from "../../../components/islands/MathWidgets.tsx";
+import { MT } from "../../../data/mathml";
+import { probabilitySteps } from "../../../data/animations/mathml";
+import { MF } from "../../../lib/mathlab";
+export const t = MT.probability;
+
+<Why>classifiers don't just say "fraud" or "not fraud"; they give probabilities. Reading those correctly, knowing why most alerts can be false even from a good model, and how models are trained on probabilities (log loss) is essential for anyone building or using ML.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya's fraud model catches 95% of fraudulent orders and wrongly flags only 5% of good ones. Sounds great. But only 1% of orders are fraud. Out of 10,000 orders, it flags {MF.flagged}, and only 95 are real fraud. So a flagged order is fraud just **{MF.posterior}%** of the time. The chance of a flag given fraud (95%) is not the chance of fraud given a flag. **Bayes' rule** connects the two, and the **base rate** makes the difference.
+
+<StepAnimation client:idle steps={probabilitySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Conditional probability", "P(A | B): the chance of A among cases where B is true."],
+  ["Count, don't guess", "Imagine 10,000 cases and split them into groups (natural frequencies)."],
+  ["Bayes' rule", "P(A | B) = P(B | A) × P(A) ÷ P(B). Here: 0.95 × 0.01 ÷ 0.059 = 0.161."],
+  ["Probabilities from models", "Softmax turns raw scores into probabilities that add up to 1."],
+  ["Training on probabilities", "Log loss rewards confident correct answers and punishes confident wrong ones."],
+]} />
+
+**Try it.** Make fraud rarer or more common, and the model better or worse. Watch P(fraud | flagged).
+
+<BayesLab client:visible />
+
+<Deeper summary="Go deeper: thresholds and calibration">
+
+A classifier outputs, say, 0.30 for an order. Whether to flag it depends on a **threshold** you choose, which trades false alarms against missed fraud (precision vs recall, covered in Evaluation metrics). For the probability itself to be trusted, the model should be **calibrated**: of all orders it scores 0.30, about 30% should really be fraud. Check it with a calibration plot.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** This one uses plain Python, so it runs instantly.
+
+<PythonPlayground client:idle initial={t.main.code} hint="What happens if fraud_rate is 0.10 (10%)?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: probability" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Swapping the condition.">
+P(flagged | fraud) = 95% is not P(fraud | flagged) = {MF.posterior}%. This confusion (the base-rate fallacy) misleads doctors, judges and managers alike.
+</Mistake>
+
+<Mistake title="2. Ignoring the base rate.">
+The rarer the event, the more false alarms dominate. Cutting false alarms from 5% to 1% raises P(fraud | flagged) from {MF.posterior}% to 49%.
+</Mistake>
+
+<Mistake title="3. Treating model scores as exact probabilities.">
+A score of 0.9 is only a true 90% if the model is calibrated. Check before you report it as a probability.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Banking" role="Fraud analyst" title="How many alerts will be real?" code={"precision = caught / (caught + false_alarms)"} />
+  <UseCase industry="Healthcare" role="Data scientist" title="What a positive test result really means" code={"p_disease_given_pos = sens * prev / (sens * prev + fpr * (1 - prev))"} />
+  <UseCase industry="AI" role="ML engineer" title="Next-word probabilities in a language model" code={"probs = softmax(logits)\nnext_token = probs.argmax()"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A test catches 99% of a disease that 1 in 1,000 people has, with 1% false positives. Is a positive result probably the disease?" options={[
+  { text: "No, under 10%", correct: true, why: "Per 100,000 people: about 99 true positives vs about 999 false positives, so about 9%." },
+  { text: "Yes, 99%", why: "That's P(positive | disease), not P(disease | positive)." },
+]} />
+
+<Quiz q="2. What does softmax guarantee about its outputs?" options={[
+  { text: "They're between 0 and 1 and add up to 1", correct: true, why: "So they can be read as probabilities." },
+  { text: "The biggest is always above 0.5", why: "With many classes, the top probability can be small." },
+]} />
+
+<Quiz q="3. Which prediction gets the biggest log loss?" options={[
+  { text: "Saying 10% for something that happened", correct: true, why: "Confident and wrong: −log(0.1) ≈ 2.3." },
+  { text: "Saying 90% for something that happened", why: "Confident and right: −log(0.9) ≈ 0.1." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "scikit-learn", lang: "python", code: "probs = model.predict_proba(X)[:, 1]\nfrom sklearn.metrics import log_loss\nlog_loss(y, probs)", note: "Probabilities and log loss from any classifier." },
+  { label: "SciPy", lang: "python", code: "from scipy.special import softmax\nsoftmax([2.0, 1.0, 0.1])", note: "A numerically safe softmax." },
+  { label: "pandas", lang: "python", code: "pd.crosstab(df[\"flagged\"], df[\"fraud\"], normalize=\"index\")", note: "Conditional probabilities from real data." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Medium" q="Explain Bayes' rule with an example." say="Base rate, counting example." check="The classic probability question.">
+    It updates a prior belief with evidence: P(A | B) = P(B | A) P(A) / P(B). Example: 1% of orders are fraud, and a model flags 95% of fraud and 5% of good orders. Of 10,000 orders, 95 fraud and 495 good ones get flagged, so a flag means fraud only 95 / 590 ≈ 16% of the time.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Fraud analysts complain most alerts are false. Is the model bad?" say="Base rate; threshold; precision." check="Applying Bayes to a real problem.">
+    Not necessarily: with rare fraud, even a good model produces mostly false alarms. I'd look at precision at the current threshold, raise the threshold if analysts' time is the bottleneck (accepting some missed fraud), and improve the model's false-alarm rate, which matters far more than its catch rate here.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why do classifiers use log loss rather than accuracy for training?" say="Smooth, rewards good probabilities." check="Understanding training objectives.">
+    Accuracy only counts right or wrong, so it's flat almost everywhere and gives no gradient to follow. Log loss changes smoothly with the predicted probability, punishes confident mistakes heavily, and rewards well-calibrated probabilities, which makes it ideal for gradient descent.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="probability for ML" items={["What's the chance it's really fraud?", "Explain Bayes' theorem", "What does softmax do?", "Why is log loss used?"]} />
+
+</Section>
+
+<Summary title="Probability for ML in four lines">
+
+- P(A | B) is the chance of A among cases where B holds; it's not P(B | A).
+- Bayes' rule (or counting 10,000 cases) links the two through the base rate.
+- Softmax turns scores into probabilities that sum to 1.
+- Log loss trains models to give good probabilities.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["conditional probability", "The probability of A given that B is true."],
+  ["base rate", "How common something is before any evidence."],
+  ["Bayes' rule", "P(A | B) = P(B | A) × P(A) ÷ P(B)."],
+  ["softmax", "Turns scores into probabilities that sum to 1."],
+  ["log loss", "Penalty −log(p) for the probability given to what happened."],
+]} />

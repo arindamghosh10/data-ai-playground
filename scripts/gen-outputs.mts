@@ -23,7 +23,7 @@ writeFileSync(target, JSON.stringify(outputs, null, 2) + "\n");
 console.log(`Saved ${Object.keys(outputs).length} outputs to src/data/pandas-outputs.json`);
 
 // ---- Charts and Statistics tracks: printed output + chart images ----
-for (const f of ["charts-outputs.json", "stats-outputs.json"]) if (!existsSync(join(root, "src", "data", f))) writeFileSync(join(root, "src", "data", f), "{}\n");
+for (const f of ["charts-outputs.json", "stats-outputs.json", "math-outputs.json"]) if (!existsSync(join(root, "src", "data", f))) writeFileSync(join(root, "src", "data", f), "{}\n");
 const imgDir = join(root, "public", "lesson-charts");
 mkdirSync(imgDir, { recursive: true });
 type Gen = Record<string, { text: string; images: string[] }>;
@@ -49,3 +49,4 @@ const genAll = async (sources: Record<string, { main?: string; patterns: { code:
 };
 await genAll((await import("../src/data/charts.ts")).CHART_SOURCES, "charts-outputs.json");
 await genAll((await import("../src/data/statistics.ts")).STATS_SOURCES, "stats-outputs.json");
+await genAll((await import("../src/data/mathml.ts")).MATH_SOURCES, "math-outputs.json");
