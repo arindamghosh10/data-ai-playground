@@ -1,0 +1,153 @@
+---
+title: "Clustering with k-means: find groups without labels"
+description: "Learn k-means clustering from zero, shown visually: centers, assign and update steps, scaling, the elbow method and silhouette score, by segmenting coffee customers with scikit-learn. Code runs in your browser."
+minutes: 13
+level: Beginner
+prereqs: ["ml/what-is-ml", "math/vectors"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { KMeansLab } from "../../../components/islands/MLWidgets2.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { clusteringSteps } from "../../../data/animations/ml";
+export const t = MLT.clustering;
+
+<Why>most data has no labels. Clustering finds natural groups (customer segments, product types, unusual behavior) so teams can treat each group differently. k-means is the simplest and most widely used clustering method.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya's members aren't labeled, but they clearly behave differently. **k-means** splits them into **k** groups: it places k **centers**, gives every member to the **nearest** center, moves each center to the **middle** of its group, and repeats until nothing changes. With k = 3 it finds frequent small spenders, occasional visitors, and big office orders, with **{MLF.segSizes}** members.
+
+<StepAnimation client:idle steps={clusteringSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How k-means works">
+
+<OrderSteps steps={[
+  ["Scale the features", "Distances mix units, so put features on the same scale first (StandardScaler)."],
+  ["Choose k and start", "Pick k starting centers (scikit-learn chooses well-spread ones)."],
+  ["Assign", "Each point joins its nearest center."],
+  ["Update", "Move each center to the average of its points."],
+  ["Repeat", "Until no point changes group. Run several starts (n_init) and keep the best."],
+]} />
+
+**Try it.** Step through k-means on all 360 members. Try "New random start" and different k.
+
+<KMeansLab client:visible />
+
+<Deeper summary="Go deeper: what k-means assumes">
+
+k-means minimizes **inertia**: the total squared distance from each point to its center. That favors round, similarly sized groups. Long, curved or very uneven clusters need other methods: **DBSCAN** finds groups of any shape and marks outliers; **hierarchical clustering** builds a tree of groups you can cut at any level; **Gaussian mixtures** allow oval clusters and give each point a probability of belonging to each group.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Remove the scaler (use X directly). Do the groups change?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: k-means clustering" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Not scaling the features.">
+Without scaling, the column with the biggest numbers dominates the distances. A $30 difference in spend would outweigh a 15-visit difference.
+</Mistake>
+
+<Mistake title="2. Picking k by inertia alone.">
+Inertia always falls as k grows; with k = 360 it's 0. Look for the elbow, check the silhouette score (best at k = 3 here: {MLF.silhouette3}), and ask whether the groups are useful to the business.
+</Mistake>
+
+<Mistake title="3. Treating cluster numbers as meaningful.">
+"Segment 0" is just a label and can change between runs. Describe each group by its averages and give it a name people understand.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Marketing analyst" title="Customer segments for targeted offers" code={"df[\"segment\"] = KMeans(n_clusters=4, n_init=10).fit_predict(scaled_rfm)"} />
+  <UseCase industry="Logistics" role="Data scientist" title="Group delivery addresses into routes" code={"KMeans(n_clusters=n_vans).fit(stops[[\"lat\", \"lon\"]])"} />
+  <UseCase industry="Security" role="Analyst" title="Spot unusual behavior far from every cluster" code={"dist = km.transform(X).min(axis=1)\nalerts = X[dist > np.percentile(dist, 99)]"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What are k-means' two repeating steps?" options={[
+  { text: "Assign points to the nearest center, then move centers to the middle", correct: true, why: "Repeat until nothing changes." },
+  { text: "Split the data with yes/no questions", why: "That's a decision tree." },
+]} />
+
+<Quiz q="2. Why scale features before k-means?" options={[
+  { text: "So one big-numbered column doesn't dominate the distances", correct: true, why: "Distances add up all features." },
+  { text: "k-means can't read decimals", why: "It can; scale matters for distance." },
+]} />
+
+<Quiz q="3. Is clustering supervised or unsupervised?" options={[
+  { text: "Unsupervised: no labels are given", correct: true, why: "The model finds the groups itself." },
+  { text: "Supervised", why: "There's no target column to learn from." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "DBSCAN", lang: "python", code: "from sklearn.cluster import DBSCAN\nlabels = DBSCAN(eps=0.5, min_samples=10).fit_predict(X)", note: "Any shape of group; label −1 means outlier." },
+  { label: "Hierarchical", lang: "python", code: "from sklearn.cluster import AgglomerativeClustering\nAgglomerativeClustering(n_clusters=3).fit_predict(X)", note: "Merges the closest groups step by step." },
+  { label: "SQL (BigQuery ML)", lang: "sql", code: "CREATE MODEL segments OPTIONS(model_type = 'kmeans', num_clusters = 3) AS\nSELECT visits, avg_spend FROM members;", note: "k-means inside the warehouse." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain k-means to a marketing manager." say="Groups customers with similar habits." check="Plain language.">
+    It sorts customers into a chosen number of groups so that people in the same group have similar habits. It starts with rough group centers, puts each customer with the closest one, recenters, and repeats until the groups stop changing.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="How do you choose k?" say="Elbow, silhouette, business usefulness." check="Doesn't rely on one metric.">
+    I plot inertia against k and look for the elbow, compare silhouette scores, and check the groups make sense and are actionable. If the business can only run three campaigns, k = 3 may be right regardless.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="When does k-means give bad clusters?" say="Unscaled data, non-round shapes, outliers, bad starts." check="Knows the assumptions.">
+    With unscaled features, elongated or nested shapes, very different cluster sizes or densities, and outliers pulling centers away. A single unlucky start can also get stuck, which is why n_init runs several starts.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="k-means clustering" items={["What is a centroid?", "What is inertia?", "What does n_init do?", "Clustering vs classification?"]} />
+
+</Section>
+
+<Summary title="k-means in four lines">
+
+- Unsupervised: finds groups with no labels.
+- Repeat: assign to the nearest center, move centers to the middle.
+- Scale features first; run several starts.
+- Pick k with the elbow, the silhouette score and common sense.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["cluster", "A group of similar points."],
+  ["center (centroid)", "The average point of a cluster."],
+  ["inertia", "Total squared distance from points to their centers."],
+  ["elbow method", "Choosing k where inertia stops falling fast."],
+  ["silhouette score", "From −1 to 1: how well each point fits its own cluster vs the next."],
+]} />

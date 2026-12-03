@@ -1,0 +1,152 @@
+---
+title: "Logistic regression: predict yes or no"
+description: "Learn logistic regression from zero, shown visually: scores, the sigmoid curve, probabilities, thresholds and baselines, by predicting customer churn with scikit-learn. Code runs in your browser."
+minutes: 14
+level: Beginner
+prereqs: ["ml/linear-regression", "math/probability-for-ml"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { SigmoidLab } from "../../../components/islands/MLWidgets.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { logregSteps } from "../../../data/animations/ml";
+export const t = MLT.logreg;
+
+<Why>most business questions are yes/no: will this customer leave, is this payment fraud, will this lead buy? Logistic regression answers them with a probability, trains in a blink and is easy to explain, which is why it's the go-to first model for classification.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Logistic regression is a **classification** model. Like linear regression, it computes a **score**: a weighted sum of the features. Then the **sigmoid** curve squeezes that score into a **probability** between 0 and 1. Above a **threshold** (0.5 by default) it predicts "yes". On Maya's members it's right **{MLF.logAcc}** of the time on unseen members, against **{MLF.baseline}** for simply guessing "nobody churns".
+
+<StepAnimation client:idle steps={logregSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Score", "score = b₀ + b₁ × feature₁ + … : any number, positive or negative."],
+  ["Squeeze", "probability = 1 ÷ (1 + e^(−score)). Score 0 → 0.5; big positive → near 1; big negative → near 0."],
+  ["Decide", "If the probability is at least the threshold, predict class 1 (churns)."],
+  ["Learn", "Training adjusts the weights so that real churners get high probabilities and stayers low ones (it minimizes log loss, with gradient descent or similar)."],
+]} />
+
+**Try it.** Change one member's habits and watch the score slide along the sigmoid.
+
+<SigmoidLab client:visible />
+
+<Deeper summary="Go deeper: log loss and odds">
+
+Training minimizes **log loss**: −log(probability given to the true class), averaged. Giving a real churner 0.9 costs little (0.1); giving them 0.1 costs a lot (2.3). Each coefficient also has a neat meaning: +1 of a feature multiplies the **odds** (p ÷ (1 − p)) of churning by e^coefficient. scikit-learn also adds a small penalty on large weights by default (C = 1), which keeps the model stable.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Print model.predict(X_test.head(3)) next to the probabilities." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: logistic regression" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Not comparing with a baseline.">
+{MLF.logAcc} accuracy sounds great until you see that "nobody churns" scores {MLF.baseline}. Always run a DummyClassifier first.
+</Mistake>
+
+<Mistake title="2. Treating 0.5 as sacred.">
+With the default threshold the model catches only {MLF.caught05} of {MLF.churners} test churners. Lowering it to 0.3 catches {MLF.caught03}. Pick the threshold from the business cost of each mistake.
+</Mistake>
+
+<Mistake title="3. Comparing raw coefficients.">
+Days and dollars have different scales. Standardize features (see the pattern above) before saying which matters most.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Telecom" role="Data scientist" title="Score every customer's chance of canceling" code={"df[\"churn_risk\"] = model.predict_proba(df[features])[:, 1]"} />
+  <UseCase industry="Banking" role="Risk analyst" title="Credit scoring: probability of default" code={"LogisticRegression(class_weight=\"balanced\").fit(X, defaulted)"} />
+  <UseCase industry="E-commerce" role="Marketing analyst" title="Which visitors are likely to buy?" code={"top = visitors.assign(p=model.predict_proba(X)[:, 1]).nlargest(1000, \"p\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does the sigmoid do?" options={[
+  { text: "Turns any score into a probability between 0 and 1", correct: true, why: "0 → 0.5, large positive → near 1, large negative → near 0." },
+  { text: "Chooses which features to use", why: "It only squeezes the score." },
+]} />
+
+<Quiz q="2. A member's score is 0. What's their churn probability?" options={[
+  { text: "0.5", correct: true, why: "sigmoid(0) = 1 ÷ (1 + 1) = 0.5." },
+  { text: "0", why: "A score of 0 is right in the middle of the curve." },
+]} />
+
+<Quiz q="3. Only 5% of payments are fraud. A model is 95% accurate. Is it good?" options={[
+  { text: "Not necessarily: predicting \"never fraud\" is also 95% accurate", correct: true, why: "Check against the baseline, and look at recall and precision." },
+  { text: "Yes, 95% is excellent", why: "Accuracy hides everything when classes are imbalanced." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "statsmodels", lang: "python", code: "smf.logit(\"churned ~ visits + days_since_visit + app_user\", data=members).fit().summary()", note: "Coefficients with p-values, for explaining effects." },
+  { label: "SQL (BigQuery ML)", lang: "sql", code: "CREATE MODEL churn OPTIONS(model_type = 'logistic_reg', input_label_cols = ['churned']) AS\nSELECT * FROM members;", note: "Train inside the warehouse." },
+  { label: "PyTorch", lang: "python", code: "model = torch.nn.Sequential(torch.nn.Linear(5, 1), torch.nn.Sigmoid())", note: "Logistic regression is a one-neuron neural network." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why is it called regression if it's used for classification?" say="It regresses a score; the sigmoid makes it a probability." check="Understands the mechanics.">
+    Under the hood it fits a linear score, like linear regression, but models the log-odds of the class. The sigmoid converts that score to a probability, and a threshold turns the probability into a class.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Retention offers cost $2 each, and losing a customer costs $60. How do you set the threshold?" say="Lower it: misses cost far more than false alarms." check="Cost-based thinking.">
+    A missed churner costs 30 times more than an unnecessary offer, so I'd lower the threshold well below 0.5 to raise recall. Formally, act when p × $60 > $2, so roughly p > 0.03, then sanity-check how many offers that sends and the budget.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your logistic model's probabilities are always between 0.4 and 0.6. What could be wrong?" say="Weak features, heavy regularization, unscaled data." check="Debugging.">
+    The features may carry little signal, the regularization may be too strong (C too small), or unscaled features stopped training early. I'd check feature relationships with the target, try larger C, scale inputs and raise max_iter.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="logistic regression" items={["What's a threshold?", "What's log loss?", "What does predict_proba return?", "Logistic vs linear regression?"]} />
+
+</Section>
+
+<Summary title="Logistic regression in four lines">
+
+- A weighted score, squeezed by the sigmoid into a probability.
+- A threshold turns probabilities into yes/no; 0.5 is only a default.
+- Always compare with the "most common class" baseline.
+- Fast, explainable and a strong first model for any yes/no question.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["classification", "Predicting a category, like churn or stay."],
+  ["sigmoid", "The S-shaped curve 1 ÷ (1 + e^(−z)) that maps scores to probabilities."],
+  ["threshold", "The probability above which we predict class 1."],
+  ["baseline", "A trivial model (always the most common class) to beat."],
+  ["log loss", "The error logistic regression minimizes: −log(probability of the true class)."],
+]} />

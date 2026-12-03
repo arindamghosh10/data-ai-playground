@@ -1,0 +1,153 @@
+---
+title: "Evaluation metrics: accuracy, precision, recall and more"
+description: "Learn model evaluation from zero, shown visually: the confusion matrix, accuracy, precision, recall, F1, thresholds, ROC AUC and regression metrics, with scikit-learn on churn data. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["ml/logistic-regression", "ml/train-test-split"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ThresholdLab } from "../../../components/islands/MLWidgets.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { metricsSteps } from "../../../data/animations/ml";
+export const t = MLT.metrics;
+
+<Why>the metric you choose decides which model you ship. Accuracy can look great while the model misses almost every case you care about. Knowing precision, recall and their trade-off lets you match the model to the real cost of each mistake, and it's asked in nearly every ML interview.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Put predictions and truth side by side in a **confusion matrix**: two kinds of right, and two kinds of wrong (**false alarms** and **misses**). From it come the metrics. **Precision**: of those we flagged, how many were real? **Recall**: of the real ones, how many did we catch? Maya's churn model has accuracy {MLF.logAcc}, but recall only **{MLF.recall}**: it misses more than half of the churners.
+
+<StepAnimation client:idle steps={metricsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to choose a metric">
+
+<OrderSteps steps={[
+  ["Build the confusion matrix", "True negatives, false positives, false negatives, true positives."],
+  ["Accuracy", "(TP + TN) ÷ all. Fine when classes are balanced and both errors cost the same."],
+  ["Precision", "TP ÷ (TP + FP). Use when false alarms are expensive (blocking a good payment)."],
+  ["Recall", "TP ÷ (TP + FN). Use when misses are expensive (missing a disease, a fraud, a churner)."],
+  ["F1 or ROC AUC", "F1 balances precision and recall in one number; ROC AUC measures ranking quality at every threshold."],
+]} />
+
+**Try it.** Move the threshold and watch the four boxes and the metrics change.
+
+<ThresholdLab client:visible />
+
+<Deeper summary="Go deeper: ROC and precision-recall curves">
+
+Every threshold gives a (false positive rate, recall) point; joining them draws the **ROC curve**, and the area under it is **ROC AUC**: the chance a random positive gets a higher score than a random negative (here {MLF.auc}). With very rare positives, the **precision-recall curve** and its average precision are more informative, because ROC can look good even when most alerts are false alarms. For regression, use **MAE**, **RMSE** and **R²**.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add class_weight=&quot;balanced&quot; to LogisticRegression. What happens to recall?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: evaluation metrics" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Reporting accuracy on imbalanced data.">
+"Nobody churns" scores {MLF.baseline} accuracy and catches zero churners. Show precision and recall (or the confusion matrix) too.
+</Mistake>
+
+<Mistake title="2. Mixing up precision and recall.">
+Precision looks at the flagged column; recall looks at the real-positive row. Say it in words: "of those we flagged…" vs "of those that were real…".
+</Mistake>
+
+<Mistake title="3. Choosing the threshold by habit.">
+The threshold is a business decision. At 0.3, recall rises to {MLF.recall03} and precision falls to {MLF.precision03}. Choose using the cost of each mistake.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Healthcare" role="Data scientist" title="Screening tests: never miss a sick patient" code={"pick the threshold where recall_score(y, pred) >= 0.95"} />
+  <UseCase industry="Email" role="ML engineer" title="Spam filters: don't hide real email" code={"precision_score(y_test, pred)  # keep it very high"} />
+  <UseCase industry="Banking" role="Risk analyst" title="Rank applicants by risk" code={"roc_auc_score(y_test, model.predict_proba(X_test)[:, 1])"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A model flags 20 payments as fraud; 15 really are. What's its precision?" options={[
+  { text: "0.75", correct: true, why: "15 ÷ 20 of the flagged ones are real." },
+  { text: "We need to know how many frauds were missed", why: "That's needed for recall, not precision." },
+]} />
+
+<Quiz q="2. There were 30 frauds in total and the model caught 15. What's its recall?" options={[
+  { text: "0.5", correct: true, why: "15 ÷ 30 of the real frauds were caught." },
+  { text: "0.75", why: "That's the precision from the last question." },
+]} />
+
+<Quiz q="3. You lower the threshold. What usually happens?" options={[
+  { text: "Recall goes up, precision goes down", correct: true, why: "More flags: more caught, more false alarms." },
+  { text: "Both go up", why: "It's a trade-off." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Display", lang: "python", code: "from sklearn.metrics import ConfusionMatrixDisplay, RocCurveDisplay\nConfusionMatrixDisplay.from_predictions(y_test, pred)\nRocCurveDisplay.from_predictions(y_test, probs)", note: "Charts of the confusion matrix and ROC curve." },
+  { label: "SQL", lang: "sql", code: "SELECT\n  SUM(CASE WHEN pred = 1 AND actual = 1 THEN 1 ELSE 0 END) * 1.0\n  / SUM(pred) AS precision\nFROM predictions;", note: "Precision from a table of predictions." },
+  { label: "pandas", lang: "python", code: "pd.crosstab(y_test, pred, rownames=[\"actual\"], colnames=[\"predicted\"])", note: "A confusion matrix as a table." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain precision and recall with an example." say="Flagged that were real vs real that were flagged." check="Clear, correct example.">
+    For a fraud model: precision is the share of flagged payments that were really fraud; recall is the share of all real frauds that we flagged. High precision means few false alarms; high recall means few misses.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Which metric for a cancer screening model? For a spam filter?" say="Screening: recall. Spam: precision." check="Links metric to cost.">
+    Screening: recall, because missing a sick patient is far worse than a follow-up test. Spam: precision, because sending a real email to spam is worse than letting some spam through. In both, I'd still look at the other metric.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="ROC AUC is 0.95 but the team says the alerts are useless. How?" say="Rare positives: ROC hides false alarms; check precision." check="Knows ROC's blind spot.">
+    With very rare positives, even a small false positive rate means many more false alarms than real cases, so precision is low while ROC AUC looks great. I'd show the precision-recall curve and pick a threshold with acceptable precision.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="evaluation metrics" items={["What is a false positive?", "What is F1?", "What does ROC AUC mean?", "Which metric for imbalanced data?"]} />
+
+</Section>
+
+<Summary title="Evaluation metrics in four lines">
+
+- The confusion matrix shows two kinds of right and two kinds of wrong.
+- Precision: of the flagged, how many were real. Recall: of the real, how many were flagged.
+- The threshold trades precision for recall; choose it by the cost of mistakes.
+- For numbers, use MAE, RMSE and R².
+
+</Summary>
+
+<KeyTerms terms={[
+  ["confusion matrix", "A table of predicted vs actual classes."],
+  ["precision", "TP ÷ (TP + FP): flagged ones that were real."],
+  ["recall", "TP ÷ (TP + FN): real ones that were flagged."],
+  ["F1 score", "The harmonic mean of precision and recall."],
+  ["ROC AUC", "The chance a random positive scores above a random negative."],
+]} />

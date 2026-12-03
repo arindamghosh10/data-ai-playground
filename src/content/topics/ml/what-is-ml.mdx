@@ -1,0 +1,163 @@
+---
+title: "What is machine learning? Rules learned from data"
+description: "Learn what machine learning is from zero: features and labels, training and predicting, regression vs classification vs clustering, and when you don't need ML at all. Code runs in your browser."
+minutes: 12
+level: Beginner
+prereqs: ["pandas/dataframes", "stats/distributions"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { IsItML } from "../../../components/islands/MLWidgets.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { whatisSteps } from "../../../data/animations/ml";
+export const t = MLT.whatis;
+
+<Why>machine learning sits behind fraud alerts, product recommendations, demand forecasts and every AI assistant. Knowing what it is (and what it isn't) lets you spot where it helps, talk to data teams, and start building models yourself in the next lessons.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+In normal programming, a person writes the rules: "if a member has been away more than 20 days, send a reminder." In **machine learning**, you give the computer **examples with answers** (360 of Maya's loyalty members, and whether each one stopped coming) and it **learns the rule** itself. The learned rule is called a **model**, and you use it to make **predictions** for new members.
+
+<StepAnimation client:idle steps={whatisSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Collect examples", "Rows of data. Each row has features (the inputs, like visits and days away) and, usually, a label (the answer, like churned or not)."],
+  ["Choose a model", "A family of possible rules: straight lines, trees of yes/no questions, groups of similar points…"],
+  ["Train (fit)", "The algorithm searches that family for the rule that best matches the examples."],
+  ["Check it on new data", "Score the model on examples it never saw. That's the only honest test."],
+  ["Predict", "Use the model on new rows where you don't know the answer yet."],
+]} />
+
+There are three main kinds of problems:
+
+- **Regression** predicts a **number**: cups sold tomorrow, a house price, delivery time.
+- **Classification** predicts a **category**: churn or stay, spam or not, which product type.
+- **Clustering** finds **groups** with no answers given: customer segments.
+
+The first two learn from labeled examples (**supervised learning**). Clustering has no labels (**unsupervised learning**).
+
+**Try it.** Is each task regression, classification, clustering, or no ML at all?
+
+<IsItML client:visible />
+
+<Deeper summary="Go deeper: where does AI fit in?">
+
+**AI** is the broad goal of making computers do things that seem intelligent. **Machine learning** is the main way we do it today: learning from data instead of writing rules. **Deep learning** is machine learning with neural networks, which power image recognition and large language models (later tracks). The basic loop (examples → train → check → predict) is the same for all of them.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+The hand-written rule ("away more than 20 days") gets **{MLF.ruleAcc}** right. A tiny learned tree gets **{MLF.learnedAcc}**, and nobody had to guess the cut-off.
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Try a new member with visits 15 and days_since_visit 2." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: rule vs learned model" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Using ML when a rule will do.">
+If you can write the rule exactly (tax, shipping fees, a loyalty reward), write it. ML is for patterns too messy to write by hand.
+</Mistake>
+
+<Mistake title="2. Judging a model on the data it learned from.">
+A model can memorize its examples. Always score it on rows it hasn't seen (see Train / test split).
+</Mistake>
+
+<Mistake title="3. Forgetting the data decides everything.">
+A model only learns what's in its examples. Biased, old or wrong data gives a biased, outdated or wrong model.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data scientist" title="Forecast demand for each store" code={"model.fit(past_days[features], past_days[\"units\"])\nmodel.predict(next_week[features])"} />
+  <UseCase industry="Banking" role="ML engineer" title="Flag likely fraud in real time" code={"risk = model.predict_proba(payment)[0, 1]\nif risk > 0.9: hold_for_review(payment)"} />
+  <UseCase industry="Streaming" role="Data analyst" title="Find viewer segments for marketing" code={"segments = KMeans(n_clusters=5).fit_predict(viewing_habits)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. In supervised learning, what's the label?" options={[
+  { text: "The answer we want to predict, like churned or not", correct: true, why: "Features are inputs; the label is the target." },
+  { text: "The name of the model", why: "The label is the column we're trying to predict." },
+]} />
+
+<Quiz q="2. Predicting next month's revenue in dollars is…" options={[
+  { text: "Regression", correct: true, why: "The answer is a number." },
+  { text: "Classification", why: "Classification predicts categories, not amounts." },
+]} />
+
+<Quiz q="3. Grouping customers when you have no labels is…" options={[
+  { text: "Clustering (unsupervised)", correct: true, why: "No answers to learn from: the model finds groups." },
+  { text: "Classification", why: "Classification needs labeled examples." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "scikit-learn", lang: "python", code: "model = DecisionTreeClassifier().fit(X, y)\nmodel.predict(X_new)", note: "The standard Python library for classic ML. Used in this track." },
+  { label: "SQL (BigQuery ML)", lang: "sql", code: "CREATE MODEL churn_model\nOPTIONS(model_type = 'logistic_reg') AS\nSELECT visits, days_since_visit, churned AS label FROM members;", note: "Some warehouses train models with SQL." },
+  { label: "Spreadsheet", lang: "text", code: "=FORECAST.LINEAR(A11, B2:B10, A2:A10)", note: "A one-feature linear regression inside Excel or Google Sheets." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain machine learning to a non-technical manager." say="Rules learned from examples; predictions on new cases." check="Plain language.">
+    Instead of programmers writing every rule, we show the computer many past examples with the right answers, and it finds the pattern. Then it applies that pattern to new cases, like spotting which customers are about to leave so we can act first.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Easy" q="What's the difference between supervised and unsupervised learning?" say="Labels or no labels." check="Core vocabulary.">
+    Supervised learning trains on examples with known answers (labels) to predict them: regression for numbers, classification for categories. Unsupervised learning has no labels and finds structure, like clusters of similar customers.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A stakeholder wants ML to calculate employee bonuses. What do you say?" say="Is there an exact rule? Then no ML." check="Judgment, not hype.">
+    If the bonus policy is a defined formula, code the formula: it's exact, explainable and fair. ML fits when the rule is unknown and must be learned from data, and even then I'd ask about fairness and how decisions will be explained.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="machine learning basics" items={["What's a feature?", "What's a label?", "What does fit() do?", "Is ML the same as AI?"]} />
+
+</Section>
+
+<Summary title="Machine learning in four lines">
+
+- ML learns rules from examples instead of having people write them.
+- Features are the inputs; the label is the answer to predict.
+- Regression predicts numbers, classification predicts categories, clustering finds groups.
+- Always check a model on data it hasn't seen.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["model", "The rule learned from data, used to make predictions."],
+  ["feature", "An input column the model uses."],
+  ["label (target)", "The answer the model learns to predict."],
+  ["training (fitting)", "Learning the model's rule from examples."],
+  ["supervised / unsupervised", "With labels / without labels."],
+]} />

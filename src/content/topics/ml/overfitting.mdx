@@ -1,0 +1,154 @@
+---
+title: "Overfitting and underfitting: when models memorize"
+description: "Learn overfitting from zero, shown visually: train vs test error, model complexity, the bias-variance trade-off and regularization with Ridge, using scikit-learn on real data. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["ml/decision-trees"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { OverfitLab } from "../../../components/islands/MLWidgets2.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { overfittingSteps } from "../../../data/animations/ml";
+export const t = MLT.overfitting;
+export const last = MLF.depthRows[MLF.depthRows.length - 1];
+
+<Why>overfitting is the most common way ML projects fail: a model looks brilliant in development and disappoints in real use. Recognizing it, and knowing the fixes, is the core skill of building models that work, and a favorite interview topic.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A model **overfits** when it learns the noise in its training data as if it were a pattern. It scores brilliantly on the data it learned from and worse on new data. An unlimited decision tree scores **{last.train}** on its training members but **{last.test}** on new ones. The opposite problem, **underfitting**, is a model too simple to capture the real pattern.
+
+<StepAnimation client:idle steps={overfittingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to spot and fix it">
+
+<OrderSteps steps={[
+  ["Compare train and test scores", "A big gap (train much better) means overfitting. Both poor means underfitting."],
+  ["Simplify the model", "Smaller max_depth, larger min_samples_leaf, fewer features, lower polynomial degree."],
+  ["Regularize", "Add a penalty for complexity, like Ridge's alpha or logistic regression's C."],
+  ["Get more data", "More examples make noise harder to memorize."],
+  ["Choose with validation", "Pick the complexity that scores best on held-out data, using cross-validation."],
+]} />
+
+**Try it.** Raise the polynomial degree. The curve must fit 12 training days; the grey dots are new days.
+
+<OverfitLab client:visible />
+
+<Deeper summary="Go deeper: bias and variance">
+
+Errors on new data come from two sources. **Bias**: the model is too simple and misses the pattern every time (underfitting). **Variance**: the model is so flexible that it changes a lot with each training sample (overfitting). Simpler models have high bias and low variance; complex ones the reverse. The best model balances the two, which is why test error first falls and then rises as complexity grows.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add depth 12 and 20 to the list. Does test accuracy recover?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: overfitting" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Celebrating a high training score.">
+Training accuracy of 1.000 is a warning sign, not a success. Only the score on unseen data counts.
+</Mistake>
+
+<Mistake title="2. Tuning on the test set.">
+If you try many settings and keep the one with the best test score, you've overfit to the test set. Tune with cross-validation; touch the test set once.
+</Mistake>
+
+<Mistake title="3. Fixing underfitting with regularization.">
+If train and test scores are both low, the model is too simple. Add features or complexity; more regularization makes it worse.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="Data scientist" title="Learning curves: is more data worth collecting?" code={"from sklearn.model_selection import learning_curve\nsizes, train, valid = learning_curve(model, X, y, cv=5)"} />
+  <UseCase industry="Finance" role="Quant analyst" title="Trading models that only worked in the past" code={"# backtest on years the model never saw\nscore(model, data[data.year >= 2024])"} />
+  <UseCase industry="AI" role="ML engineer" title="Early stopping when validation loss rises" code={"if val_loss > best_val_loss: patience -= 1"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Train accuracy 0.99, test accuracy 0.70. What's wrong?" options={[
+  { text: "Overfitting", correct: true, why: "A large gap: the model memorized the training data." },
+  { text: "Underfitting", why: "Underfitting shows low scores on both." },
+]} />
+
+<Quiz q="2. Train accuracy 0.62, test accuracy 0.61. What's wrong?" options={[
+  { text: "Underfitting: the model is too simple", correct: true, why: "No gap, but both are poor." },
+  { text: "Overfitting", why: "There's no gap between train and test." },
+]} />
+
+<Quiz q="3. Which change reduces overfitting in a tree?" options={[
+  { text: "Lower max_depth or raise min_samples_leaf", correct: true, why: "Both limit how specific the rules can get." },
+  { text: "Remove the depth limit", why: "That makes it overfit more." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Ridge / Lasso", lang: "python", code: "from sklearn.linear_model import Ridge, Lasso\nRidge(alpha=10).fit(X, y)\nLasso(alpha=0.1).fit(X, y)  # can set weights to exactly 0", note: "Penalties on large weights for linear models." },
+  { label: "Boosting", lang: "python", code: "HistGradientBoostingClassifier(early_stopping=True, validation_fraction=0.2)", note: "Stops adding trees when validation stops improving." },
+  { label: "PyTorch", lang: "python", code: "torch.nn.Dropout(p=0.3)\ntorch.optim.AdamW(params, weight_decay=0.01)", note: "Dropout and weight decay regularize neural networks." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is overfitting?" say="Memorizing noise; great on training data, worse on new data." check="Clear definition.">
+    The model learns the quirks and noise of its training data as if they were real patterns. It performs very well on that data and noticeably worse on new data. You detect it by the gap between training and validation scores.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="Explain the bias-variance trade-off." say="Too simple: bias. Too flexible: variance. Balance them." check="Understands both sides.">
+    Bias is error from wrong simplifying assumptions; variance is error from sensitivity to the particular training sample. Increasing complexity lowers bias but raises variance. We pick the complexity where validation error is lowest.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Hard" q="Your model did well in testing but poorly after launch. Overfitting or something else?" say="Leakage, drift, different population, overfit validation." check="Thinks beyond the textbook.">
+    Possibly overfitting to a validation set used for heavy tuning, but also data leakage (a feature that won't exist at prediction time), a different population after launch, or drift in behavior over time. I'd compare feature distributions before and after launch and re-check the pipeline for leakage.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="overfitting" items={["What is regularization?", "How do I know if my model overfits?", "Does more data always help?", "What's early stopping?"]} />
+
+</Section>
+
+<Summary title="Overfitting in four lines">
+
+- Overfit: great on training data, worse on new data. Underfit: poor on both.
+- Spot it by comparing train and test (or validation) scores.
+- Fix it: simpler models, regularization, more data, early stopping.
+- Choose complexity on held-out data, never on the training score.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["overfitting", "Learning noise; a large train–test gap."],
+  ["underfitting", "Too simple to capture the pattern; both scores poor."],
+  ["regularization", "A penalty that keeps models simpler."],
+  ["bias", "Error from a model that's too simple."],
+  ["variance", "Error from a model that's too sensitive to its training data."],
+]} />

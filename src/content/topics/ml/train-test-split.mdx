@@ -1,0 +1,153 @@
+---
+title: "Train / test split: an honest score for your model"
+description: "Learn train/test splitting from zero, shown visually: why to hold data back, random_state, stratify, validation sets and time-based splits, with scikit-learn on real data. Code runs in your browser."
+minutes: 11
+level: Beginner
+prereqs: ["ml/what-is-ml"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { SplitLab } from "../../../components/islands/MLWidgets2.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { splitSteps } from "../../../data/animations/ml";
+export const t = MLT.split;
+
+<Why>a model is only useful if it works on data it has never seen. Holding back a test set is the simplest way to measure that, and getting it wrong (testing on training data, or leaking the future into the past) is behind many models that fail after launch.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Before training, set some data aside as a **test set** the model never sees. Train on the rest (the **training set**), then score on the test set: that's your honest estimate for new data. A tree trained on {MLF.trainN} members scores **{MLF.splitTrain}** on them, which means nothing, and **{MLF.splitTest}** on the {MLF.testN} test members, which is the real number.
+
+<StepAnimation client:idle steps={splitSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to split well">
+
+<OrderSteps steps={[
+  ["Shuffle", "So the test set isn't, say, only the newest members. random_state makes the shuffle repeatable."],
+  ["Choose the size", "Commonly 20–30% for testing. Smaller data → each test row matters more."],
+  ["Stratify classes", "stratify=y keeps the same share of each class in both parts, vital for rare classes."],
+  ["Split by time for forecasts", "Train on the past, test on the future (shuffle=False), never the other way round."],
+  ["Use the test set once", "At the very end. Tune settings with a validation set or cross-validation."],
+]} />
+
+**Try it.** Change the test share and reshuffle. Watch the two scores.
+
+<SplitLab client:visible />
+
+<Deeper summary="Go deeper: groups and leakage">
+
+Rows aren't always independent. If one customer has many orders, put all of a customer's orders on the same side (GroupShuffleSplit), or the model will recognize customers instead of learning patterns. More generally, any information from the test set that reaches training (scaling statistics, duplicates, future data) is **leakage** and makes the test score too optimistic.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Remove stratify=y. Do the churn rates still match?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: train/test split" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Scoring on the training data.">
+It measures memory, not learning. Training accuracy {MLF.splitTrain} told us nothing; the test score {MLF.splitTest} did.
+</Mistake>
+
+<Mistake title="2. Shuffling time series.">
+If tomorrow's data is in training, the model can "see the future" and the test score is fake. Split by date.
+</Mistake>
+
+<Mistake title="3. Preparing data before the split.">
+Fitting a scaler or filling missing values on all rows lets test information leak into training. Split first, or use a Pipeline (later in this track).
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="Data scientist" title="The first lines of every modeling notebook" code={"X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)"} />
+  <UseCase industry="Retail" role="Analyst" title="Forecasts tested on the most recent weeks" code={"train, test = sales[sales.date < \"2026-10-01\"], sales[sales.date >= \"2026-10-01\"]"} />
+  <UseCase industry="E-commerce" role="ML engineer" title="Keep each customer on one side" code={"GroupShuffleSplit(test_size=0.2).split(X, y, groups=orders[\"customer_id\"])"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why keep a test set the model never sees?" options={[
+  { text: "To estimate how it will do on new data", correct: true, why: "Scores on training data are too optimistic." },
+  { text: "To make training faster", why: "Speed isn't the reason." },
+]} />
+
+<Quiz q="2. Only 2% of payments are fraud. Which option matters most when splitting?" options={[
+  { text: "stratify=y", correct: true, why: "Otherwise the test set might get very few fraud cases." },
+  { text: "shuffle=False", why: "That's for time order, not class balance." },
+]} />
+
+<Quiz q="3. You forecast next month's sales. How should you split?" options={[
+  { text: "Train on earlier dates, test on the latest ones", correct: true, why: "Mimic real use: predict the future from the past." },
+  { text: "Shuffle all days randomly", why: "That leaks future information into training." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pandas", lang: "python", code: "test = members.sample(frac=0.25, random_state=42)\ntrain = members.drop(test.index)", note: "A quick random split by hand." },
+  { label: "SQL", lang: "sql", code: "SELECT *, MOD(ABS(FARM_FINGERPRINT(CAST(member_id AS STRING))), 10) < 2 AS is_test\nFROM members;", note: "A repeatable split by hashing an ID." },
+  { label: "PySpark", lang: "python", code: "train_df, test_df = df.randomSplit([0.8, 0.2], seed=42)", note: "Splits for data on a cluster." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why do we split data into train and test sets?" say="Honest estimate on unseen data." check="Understands generalization.">
+    A model can memorize its training data, so its score there is too optimistic. Holding back a test set the model never sees gives an honest estimate of how it will do on new data.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="What's the difference between validation and test sets?" say="Validation for choosing; test for the final, single check." check="Avoids test-set tuning.">
+    The validation set (or cross-validation) is used repeatedly to compare models and tune settings. The test set is used once at the end to report the final performance. If you tune on the test set, its score is no longer honest.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your model scores 0.98 on the test set for a hard problem. What do you check?" say="Leakage: duplicates, future data, ID-like features, preprocessing before split." check="Healthy suspicion.">
+    I'd look for leakage: the same customers or duplicates on both sides, features that are only known after the outcome, IDs or timestamps that encode the label, and preprocessing fitted before the split. Then I'd check feature importances for anything suspicious.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="train/test split" items={["What does random_state do?", "What does stratify do?", "How big should the test set be?", "What is data leakage?"]} />
+
+</Section>
+
+<Summary title="Train / test split in four lines">
+
+- Hold back a test set before training; score on it once at the end.
+- Shuffle with a fixed random_state; stratify for classes.
+- For time series, train on the past and test on the future.
+- Do all preparation after the split (or inside a pipeline).
+
+</Summary>
+
+<KeyTerms terms={[
+  ["training set", "The rows the model learns from."],
+  ["test set", "Held-back rows, used once for the final score."],
+  ["validation set", "Held-back rows for choosing models and settings."],
+  ["stratify", "Keep class shares equal in both parts."],
+  ["data leakage", "Test or future information sneaking into training."],
+]} />

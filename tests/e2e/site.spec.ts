@@ -664,3 +664,107 @@ test.describe("Math for ML topics", () => {
     await expect(w.locator(".cp-verdict")).toContainText("16.1%");
   });
 });
+
+test.describe("Machine learning topics", () => {
+  test.setTimeout(120_000);
+  const slugs = ["what-is-ml", "linear-regression", "logistic-regression", "decision-trees", "random-forests-and-boosting", "clustering", "overfitting", "train-test-split", "cross-validation", "evaluation-metrics", "feature-engineering", "scikit-learn-pipelines"];
+  for (const slug of slugs) {
+    test(`ML topic "${slug}" loads, animates and runs (or explains a failed download)`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/ml/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
+      for (const src of await page.locator("#patterns img").evaluateAll((els) => els.map((e) => e.getAttribute("src")!))) {
+        expect((await page.request.get(src)).status(), src).toBe(200);
+      }
+      const widget = page.locator('astro-island[component-url*="MLWidgets"]').first();
+      await widget.scrollIntoViewIfNeeded();
+      await expect(widget).not.toHaveAttribute("ssr", "");
+      await noSideScroll(page);
+      await pyReady(page);
+      await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).click();
+      // scikit-learn comes from the package CDN, which the test sandbox can't reach: either real output or the friendly message.
+      const outcome = page.locator("#code .py-out pre, #code .isl-error:has-text(\"Couldn't download\")");
+      await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
+      await expect(page.locator("#code .py-out", { hasText: "Failed to load" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("widgets respond to input", async ({ page }) => {
+    const open = async (slug: string) => {
+      await page.goto(`/topics/ml/${slug}/`);
+      const w = page.locator('astro-island[component-url*="MLWidgets"]').first();
+      await w.scrollIntoViewIfNeeded();
+      await expect(w).not.toHaveAttribute("ssr", "");
+      return w;
+    };
+    let w = await open("what-is-ml");
+    await w.getByRole("group", { name: "Task 4: choose a type" }).getByRole("button", { name: "No ML needed" }).click();
+    await expect(w.locator(".cp-best")).toContainText("one-line formula");
+    await w.getByRole("group", { name: "Task 1: choose a type" }).getByRole("button", { name: "ML: find groups" }).click();
+    await expect(w.locator(".cp-bad")).toHaveCount(1);
+
+    w = await open("linear-regression");
+    await w.getByRole("button", { name: "Show the least-squares line" }).click();
+    await expect(w.locator(".cp-verdict")).toContainText("Spot on");
+
+    w = await open("logistic-regression");
+    await expect(w.locator(".db-tile").nth(2)).toContainText("Churns");
+    const days = w.getByRole("slider", { name: /Days since last visit/ });
+    await days.focus();
+    for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowLeft");
+    await expect(w.locator(".db-tile").nth(2)).toContainText("Stays");
+
+    w = await open("decision-trees");
+    await w.getByRole("button", { name: "depth 2" }).click();
+    await expect(w.locator(".ml-tree .ml-leaf")).toHaveCount(4);
+
+    w = await open("random-forests-and-boosting");
+    const trees = w.getByRole("slider");
+    await trees.focus();
+    await page.keyboard.press("End");
+    await expect(w.locator(".ml-vote")).toHaveCount(50);
+
+    w = await open("clustering");
+    await w.getByRole("button", { name: "Run to the end" }).click();
+    await expect(w.locator(".isl-status")).toContainText("Done");
+
+    w = await open("overfitting");
+    const deg = w.getByRole("slider");
+    await deg.focus();
+    await page.keyboard.press("End");
+    await expect(w.locator(".cp-verdict")).toContainText("Overfit");
+
+    w = await open("train-test-split");
+    await expect(w.locator(".db-tile").nth(1)).toContainText("1.000");
+
+    w = await open("cross-validation");
+    await w.getByRole("button", { name: "10 folds" }).click();
+    await expect(w.locator(".ml-folds tbody tr")).toHaveCount(10);
+
+    w = await open("evaluation-metrics");
+    const thr = w.getByRole("slider");
+    await thr.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+    await expect(w.locator(".isl-status")).toContainText("Low threshold");
+
+    w = await open("feature-engineering");
+    await w.getByRole("checkbox", { name: "weekday (0–6)" }).uncheck();
+    await w.getByRole("checkbox", { name: "weekend (0/1)" }).check();
+    await w.getByRole("checkbox", { name: "(temperature − 12)²" }).check();
+    await expect(w.locator(".cp-verdict")).toContainText("Excellent");
+
+    w = await open("scikit-learn-pipelines");
+    await w.getByRole("button", { name: "Check the order" }).click();
+    await expect(w.locator(".cp-bad")).toBeVisible();
+  });
+});

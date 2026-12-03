@@ -1,0 +1,153 @@
+---
+title: "Cross-validation: a more reliable score"
+description: "Learn cross-validation from zero, shown visually: k folds, mean and spread of scores, comparing models fairly, tuning with GridSearchCV and time-series folds, with scikit-learn. Code runs in your browser."
+minutes: 12
+level: Intermediate
+prereqs: ["ml/train-test-split"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { KFoldLab } from "../../../components/islands/MLWidgets2.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { cvSteps } from "../../../data/animations/ml";
+export const t = MLT.cv;
+
+<Why>one train/test split gives one score, and with small data that score depends a lot on luck. Cross-validation uses every row for testing once, gives a score with an error bar, and is the standard way to compare models and tune their settings.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Split the data into **k** equal parts (**folds**). Train on k − 1 of them and test on the one left out; repeat k times so each part is the test set once. Report the **mean** and the **spread** of the k scores. For Maya's churn model, the five fold scores range from {MLF.folds[0]} to {MLF.folds[4]}: mean **{MLF.cvMean} ± {MLF.cvStd}**.
+
+<StepAnimation client:idle steps={cvSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to use it">
+
+<OrderSteps steps={[
+  ["Keep a final test set aside", "Cross-validate on the rest."],
+  ["Choose k", "5 or 10 is typical. More folds: more training data per round, more time."],
+  ["Run cross_val_score", "It trains a fresh model in every fold and returns the k scores."],
+  ["Compare with the spread in mind", "If two models differ by less than the spread, the difference may be luck."],
+  ["Tune with GridSearchCV", "Cross-validate every setting and keep the best; then score the test set once."],
+]} />
+
+**Try it.** Change the number of folds and the tree depth. Which depth has the best mean?
+
+<KFoldLab client:visible />
+
+<Deeper summary="Go deeper: stratified, grouped and time-series folds">
+
+For classification, scikit-learn uses **stratified** folds by default, keeping class shares equal in each fold. When rows belong to groups (several orders per customer), use **GroupKFold** so a customer never appears in both training and testing. For time series, **TimeSeriesSplit** trains on the past and tests on the next stretch. For an unbiased score after tuning, **nested cross-validation** wraps the tuning loop inside an outer loop.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Use scoring=&quot;recall&quot; in cross_val_score to measure churners caught." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: cross-validation" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Reporting only the mean.">
+{MLF.cvMean} ± {MLF.cvStd} tells a different story from {MLF.cvMean} alone. Always show the spread.
+</Mistake>
+
+<Mistake title="2. Preparing data outside the folds.">
+Scaling or selecting features on all rows before cross-validation leaks information into every fold. Put those steps in a Pipeline so they're refit inside each fold.
+</Mistake>
+
+<Mistake title="3. Reporting the tuning score as the final result.">
+GridSearchCV's best_score_ is a little optimistic because it was the maximum of many tries. Confirm on the untouched test set.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="Data scientist" title="Choose between candidate models" code={"for name, m in models.items():\n    print(name, cross_val_score(m, X, y, cv=5).mean())"} />
+  <UseCase industry="Healthcare" role="Researcher" title="Small datasets where every patient counts" code={"cross_val_score(model, X, y, cv=StratifiedKFold(10, shuffle=True))"} />
+  <UseCase industry="Retail" role="ML engineer" title="Tune forecasting models on past weeks" code={"GridSearchCV(model, grid, cv=TimeSeriesSplit(n_splits=5))"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. In 5-fold cross-validation, how many times is each row used for testing?" options={[
+  { text: "Exactly once", correct: true, why: "Each fold is the test set once." },
+  { text: "Five times", why: "Each row is in exactly one fold." },
+]} />
+
+<Quiz q="2. Model A: 0.84 ± 0.06. Model B: 0.85 ± 0.06. Is B clearly better?" options={[
+  { text: "No: the difference is much smaller than the spread", correct: true, why: "Prefer the simpler or faster model, or gather more evidence." },
+  { text: "Yes: 0.85 is higher", why: "A 0.01 gap is well within the noise." },
+]} />
+
+<Quiz q="3. What does GridSearchCV do?" options={[
+  { text: "Cross-validates every combination of settings and keeps the best", correct: true, why: "Then it refits the best on all the data given." },
+  { text: "Splits the data once into a grid", why: "It runs full cross-validation for each setting." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Random search", lang: "python", code: "from sklearn.model_selection import RandomizedSearchCV\nRandomizedSearchCV(model, distributions, n_iter=30, cv=5)", note: "Tries random settings: faster with many options." },
+  { label: "cross_validate", lang: "python", code: "cross_validate(model, X, y, cv=5, scoring=[\"accuracy\", \"recall\"], return_train_score=True)", note: "Several metrics, plus train scores to spot overfitting." },
+  { label: "Optuna", lang: "python", code: "study = optuna.create_study(direction=\"maximize\")\nstudy.optimize(objective, n_trials=50)", note: "Smarter tuning that learns which settings look promising." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is k-fold cross-validation?" say="k rounds, each fold tested once, average the scores." check="Correct procedure.">
+    Split the data into k folds. For each fold, train on the other k − 1 and test on that one. You get k scores; their mean is a more reliable estimate than one split, and their spread shows how stable it is.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="When would you not use plain k-fold?" say="Time series, groups, heavy imbalance." check="Knows the variants.">
+    For time series, because shuffling leaks the future: use TimeSeriesSplit. For grouped data, such as several rows per customer: use GroupKFold. For imbalanced classes: stratified folds. And for very large data, a single validation split may be enough.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="You tuned 200 settings with 5-fold CV and the best scored 0.91. Is 0.91 what you'll see in production?" say="Optimistic: selection bias. Check on a test set or nested CV." check="Understands the winner's curse.">
+    Probably a bit lower. Picking the maximum of 200 noisy scores favors settings that got lucky on these folds. I'd confirm on an untouched test set, or use nested cross-validation for an unbiased estimate.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="cross-validation" items={["What is a fold?", "5 or 10 folds?", "What is GridSearchCV?", "What is nested cross-validation?"]} />
+
+</Section>
+
+<Summary title="Cross-validation in four lines">
+
+- Split into k folds; each fold is the test set once.
+- Report the mean and the spread of the k scores.
+- Use it to compare models and tune settings, inside a Pipeline.
+- Keep a final test set for one last, honest check.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["fold", "One of the k equal parts of the data."],
+  ["k-fold cross-validation", "Train on k − 1 folds, test on the last, k times."],
+  ["stratified folds", "Folds that keep class shares equal."],
+  ["GridSearchCV", "Cross-validates every combination of settings."],
+  ["hyperparameter", "A setting chosen before training, like max_depth."],
+]} />

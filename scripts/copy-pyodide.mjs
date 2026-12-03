@@ -20,7 +20,7 @@ for (const f of files) {
 console.log(`Pyodide runtime ready in public/pyodide (${files.length} files)`);
 
 // ---- Optional: self-host the packages lessons import ----
-const WANTED = ["numpy", "pandas", "matplotlib", "scipy", "micropip"];
+const WANTED = ["numpy", "pandas", "matplotlib", "scipy", "scikit-learn", "micropip"];
 const lock = JSON.parse(readFileSync(join(src, "pyodide-lock.json"), "utf8"));
 const version = JSON.parse(readFileSync(join(src, "package.json"), "utf8")).version;
 const cdn = `https://cdn.jsdelivr.net/pyodide/v${version}/full/`;

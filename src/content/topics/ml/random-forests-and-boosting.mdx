@@ -1,0 +1,153 @@
+---
+title: "Random forests and gradient boosting: many trees, better answers"
+description: "Learn ensembles from zero, shown visually: bagging, random forests, gradient boosting, voting and feature importance, compared on real churn data with scikit-learn. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["ml/decision-trees"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ForestVote } from "../../../components/islands/MLWidgets.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { ensemblesSteps } from "../../../data/animations/ml";
+export const t = MLT.ensembles;
+
+<Why>for data in tables (sales, customers, transactions) tree ensembles are usually the most accurate models available. Random forests are a reliable default, and gradient boosting (XGBoost, LightGBM, scikit-learn's HistGradientBoosting) wins most tabular ML competitions and powers many production systems.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+One deep tree is unstable: it memorizes its data. An **ensemble** combines many models so their mistakes cancel out. A **random forest** trains many trees, each on a random resample of rows and random features, and **averages their votes**. **Gradient boosting** builds trees **one after another**, each one fixing the errors of those before it. On Maya's test members: one deep tree **{MLF.oneTree}**, a forest **{MLF.forest}**, boosting **{MLF.boost}**.
+
+<StepAnimation client:idle steps={ensemblesSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How they work">
+
+<OrderSteps steps={[
+  ["Random forest: resample", "Each tree trains on a bootstrap sample: rows drawn at random, with repeats."],
+  ["Random forest: random features", "At each split, a tree may only consider a random few features. This makes the trees different from each other."],
+  ["Random forest: vote", "Average the trees' predictions. Different mistakes cancel out."],
+  ["Boosting: start simple", "Predict with a small tree (or just the average)."],
+  ["Boosting: fix the errors", "Fit the next small tree to what the current model gets wrong, add it with a small weight (learning rate), and repeat hundreds of times."],
+]} />
+
+**Try it.** Add trees to a forest. Watch the votes for one member and the test accuracy.
+
+<ForestVote client:visible />
+
+<Deeper summary="Go deeper: bagging vs boosting">
+
+**Bagging** (bootstrap aggregating, used by random forests) trains strong, deep trees independently and averages them: it mainly reduces **variance** (instability). **Boosting** trains weak, shallow trees in sequence: it mainly reduces **bias** (systematic error). Forests are hard to break with default settings; boosting is often a bit more accurate but needs its learning rate, number of trees and depth tuned, with early stopping to avoid overfitting.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Give the single tree max_depth=3. How close does it get?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: forests and boosting" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Comparing on one small test set.">
+With 90 test members, one member is about 0.011 of accuracy. The forest and boosting tie here; use cross-validation before declaring a winner.
+</Mistake>
+
+<Mistake title="2. Boosting with a big learning rate and many trees.">
+Boosting keeps fitting errors until it fits noise. Use a small learning rate with early stopping, or tune with cross-validation.
+</Mistake>
+
+<Mistake title="3. Forgetting the cost of a big ensemble.">
+Hundreds of deep trees can be slow to predict and large to store. Check speed and size if the model must answer in milliseconds.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Fintech" role="ML engineer" title="Fraud scoring on transaction features" code={"HistGradientBoostingClassifier(max_iter=500, early_stopping=True)"} />
+  <UseCase industry="Retail" role="Data scientist" title="Demand forecasting per product and store" code={"RandomForestRegressor(n_estimators=300, min_samples_leaf=5, n_jobs=-1)"} />
+  <UseCase industry="Marketing" role="Analyst" title="Which features drive conversions?" code={"pd.Series(rf.feature_importances_, index=cols).nlargest(10)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why do random forests use random features at each split?" options={[
+  { text: "To make the trees different, so their errors cancel when averaged", correct: true, why: "Identical trees would make the same mistakes." },
+  { text: "To train faster, nothing else", why: "Speed is a bonus; diversity is the point." },
+]} />
+
+<Quiz q="2. How does gradient boosting build its trees?" options={[
+  { text: "One after another, each fixing the previous errors", correct: true, why: "That's the sequential correction idea." },
+  { text: "All at once, independently", why: "That's bagging (random forests)." },
+]} />
+
+<Quiz q="3. Which is usually more robust with default settings?" options={[
+  { text: "A random forest", correct: true, why: "More trees rarely hurt a forest; boosting needs tuning." },
+  { text: "Gradient boosting", why: "Boosting is often more accurate when tuned, but easier to overfit." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "XGBoost", lang: "python", code: "from xgboost import XGBClassifier\nXGBClassifier(n_estimators=400, learning_rate=0.05, max_depth=4).fit(X, y)", note: "A popular, fast boosting library." },
+  { label: "LightGBM", lang: "python", code: "from lightgbm import LGBMClassifier\nLGBMClassifier(n_estimators=400, learning_rate=0.05).fit(X, y)", note: "Very fast on large tables." },
+  { label: "Spark MLlib", lang: "python", code: "from pyspark.ml.classification import RandomForestClassifier\nRandomForestClassifier(numTrees=100).fit(train_df)", note: "Forests on data spread over a cluster." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why does a random forest beat a single tree?" say="Averaging many different, noisy trees cancels errors." check="Core intuition.">
+    Each tree overfits in its own way because it sees different rows and features. Averaging many such trees keeps the shared signal and cancels the individual noise, so predictions are more accurate and more stable.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="Bagging vs boosting?" say="Parallel and variance vs sequential and bias." check="Correct contrast.">
+    Bagging trains models independently on resampled data and averages them, reducing variance. Boosting trains models sequentially, each correcting the previous ones' errors, reducing bias. Boosting is more sensitive to its settings.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Hard" q="Your boosting model scores 0.99 in training and 0.80 in validation. What do you change?" say="Lower learning rate, shallower trees, early stopping, more regularization." check="Practical tuning.">
+    It's overfitting. I'd lower the learning rate and use early stopping on a validation set, reduce max_depth, raise min_samples_leaf, add subsampling of rows and features, and compare everything with cross-validation.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="random forests and boosting" items={["What is bootstrapping?", "What does n_estimators do?", "What's XGBoost?", "Forest or boosting: which first?"]} />
+
+</Section>
+
+<Summary title="Ensembles in four lines">
+
+- Many models combined beat one model: their mistakes cancel.
+- Random forest: many different trees in parallel, averaged.
+- Gradient boosting: small trees in sequence, each fixing the last.
+- For tables of data, start with a forest; tune boosting for the last bit.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["ensemble", "A model made of many models combined."],
+  ["bootstrap sample", "Rows drawn at random with repeats, the same size as the data."],
+  ["random forest", "Many decorrelated trees, averaged."],
+  ["gradient boosting", "Trees added one at a time to correct the current errors."],
+  ["n_estimators", "The number of trees."],
+]} />

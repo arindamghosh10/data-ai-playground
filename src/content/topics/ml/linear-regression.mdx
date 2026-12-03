@@ -1,0 +1,153 @@
+---
+title: "Linear regression: predict a number"
+description: "Learn linear regression from zero, shown visually: a weighted sum of features, least squares, coefficients, R², MAE and RMSE, by forecasting coffee sales with scikit-learn. Code runs in your browser."
+minutes: 14
+level: Beginner
+prereqs: ["ml/what-is-ml", "math/gradients"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { FitLine } from "../../../components/islands/MLWidgets.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { linregSteps } from "../../../data/animations/ml";
+export const t = MLT.linreg;
+
+<Why>linear regression is the first model every data scientist learns and still one of the most used: it's fast, it explains itself (each coefficient says how much a feature matters), and it's the baseline every fancier model must beat.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Maya wants to forecast cups sold at a store. **Linear regression** predicts a number as a **weighted sum**: a starting value plus a weight for each feature. Fitting finds the weights that make the squared errors as small as possible (**least squares**). Here, a weekend adds about **{MLF.weekend}** cups and a promotion about **{MLF.promo}**.
+
+<StepAnimation client:idle steps={linregSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Write the model", "prediction = b₀ + b₁ × feature₁ + b₂ × feature₂ + …"],
+  ["Measure the error", "For each row, error = actual − predicted. Square them and average: the mean squared error."],
+  ["Find the best weights", "Least squares picks the weights with the smallest mean squared error. For linear regression there's an exact formula; no guessing."],
+  ["Read the coefficients", "Each weight is the change in the prediction for +1 of that feature, with the others held still."],
+  ["Check the fit", "R² is the share of the variation explained; MAE is the average miss in the target's units."],
+]} />
+
+**Try it.** Fit a line by hand to 30 days of iced-drink sales. The thin lines are the errors.
+
+<FitLine client:visible />
+
+<Deeper summary="Go deeper: assumptions and when a line isn't enough">
+
+Linear regression assumes the effect of each feature is a straight line and that effects add up. Cups sold actually rise on both cold and hot days (a U-shape), which a straight line in temperature can't capture: that's why the temperature coefficient is tiny here. The fix is a better feature, like (temperature − 12)², which you'll build in Feature engineering. Coefficients also become unreliable when features are strongly correlated with each other.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Remove rain_mm from the features. Does R² change much?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: linear regression" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Reading a coefficient as cause.">
+"Promotions add {MLF.promo} cups" is what the data shows, not proof. If promotions only ran on busy days, the coefficient mixes both effects. Causal claims need experiments (see A/B tests).
+</Mistake>
+
+<Mistake title="2. Comparing coefficients on different scales.">
+A weight per °C and a weight per weekend aren't comparable. Standardize features first if you want to rank their importance.
+</Mistake>
+
+<Mistake title="3. Forcing a straight line on a curve.">
+Plot the data first. If the relationship bends, transform the feature or use a model that can bend, like a tree.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data analyst" title="Forecast daily sales from weather and promotions" code={"LinearRegression().fit(days[[\"temp\", \"weekend\", \"promo\"]], days[\"sales\"])"} />
+  <UseCase industry="Real estate" role="Data scientist" title="Price homes from size, rooms and location" code={"model.coef_  # $ per extra square meter, per bedroom…"} />
+  <UseCase industry="Marketing" role="Analyst" title="Estimate sales per $1 of ad spend" code={"LinearRegression().fit(spend[[\"tv\", \"search\", \"social\"]], spend[\"revenue\"])"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. The weekend coefficient is +55 cups. What does it mean?" options={[
+  { text: "With the other features equal, weekends sell about 55 more cups", correct: true, why: "Each coefficient is the effect of +1 in that feature, others held still." },
+  { text: "Weekends sell 55 cups in total", why: "It's a difference, added to the rest of the prediction." },
+]} />
+
+<Quiz q="2. What does least squares minimize?" options={[
+  { text: "The sum (or mean) of squared errors", correct: true, why: "Squaring makes all errors positive and punishes big misses more." },
+  { text: "The number of wrong predictions", why: "That's for classification. Regression errors are distances." },
+]} />
+
+<Quiz q="3. R² is 0.72. What does that mean?" options={[
+  { text: "The model explains 72% of the day-to-day variation in sales", correct: true, why: "1 would be perfect; 0 is no better than predicting the average." },
+  { text: "72% of predictions are exactly right", why: "R² isn't a share of correct answers." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "statsmodels", lang: "python", code: "import statsmodels.formula.api as smf\nsmf.ols(\"cups ~ temp_c + weekend + promo\", data=days).fit().summary()", note: "Adds p-values and confidence intervals for each coefficient." },
+  { label: "NumPy", lang: "python", code: "np.linalg.lstsq(np.c_[np.ones(len(X)), X], y, rcond=None)[0]", note: "Least squares by hand: intercept and coefficients." },
+  { label: "Excel / Sheets", lang: "text", code: "=LINEST(D2:D241, A2:C241)", note: "Coefficients for several features at once." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain linear regression in one minute." say="Weighted sum, least squares, coefficients." check="Clear and correct.">
+    It predicts a number as a starting value plus a weight times each feature. Training finds the weights that make the squared errors on the training data as small as possible. Each weight tells you how much the prediction changes when that feature goes up by one.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="What's the difference between R², MAE and RMSE?" say="Share explained vs average miss vs big-miss penalty." check="Metric literacy.">
+    R² is the share of variance explained, unitless. MAE is the average absolute error, in the target's units. RMSE is the square root of mean squared error, also in units, and grows more with large errors. I report MAE to business people and use RMSE when big misses are costly.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Two features are almost identical. What happens to the coefficients?" say="Multicollinearity: unstable, can flip sign." check="Knows the limits.">
+    The model can't tell which one deserves the credit, so the coefficients become unstable: they can be large with opposite signs and change a lot with small data changes. Predictions can still be fine. Fixes: drop one, combine them, or use Ridge regularization.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="linear regression" items={["What's an intercept?", "Why square the errors?", "What does a negative coefficient mean?", "When should I not use linear regression?"]} />
+
+</Section>
+
+<Summary title="Linear regression in four lines">
+
+- Predicts a number as a starting value plus a weighted sum of features.
+- Least squares finds the weights with the smallest squared errors.
+- Each coefficient is the change in the prediction for +1 of that feature.
+- Judge it with R², MAE or RMSE, on data it hasn't seen.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["coefficient (weight)", "How much the prediction changes for +1 of a feature."],
+  ["intercept", "The prediction when every feature is 0."],
+  ["least squares", "Choosing weights that minimize the squared errors."],
+  ["R²", "The share of the target's variation the model explains."],
+  ["MAE / RMSE", "Average miss / root of the average squared miss, in the target's units."],
+]} />

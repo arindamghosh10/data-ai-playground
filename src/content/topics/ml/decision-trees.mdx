@@ -1,0 +1,153 @@
+---
+title: "Decision trees: models made of yes/no questions"
+description: "Learn decision trees from zero, shown visually: splits, Gini impurity, depth, leaves, feature importance and reading the rules, by predicting churn with scikit-learn. Code runs in your browser."
+minutes: 14
+level: Beginner
+prereqs: ["ml/logistic-regression"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { TreeBuilder } from "../../../components/islands/MLWidgets.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { treesSteps } from "../../../data/animations/ml";
+export const t = MLT.trees;
+
+<Why>a decision tree is the easiest model to explain: you can print it and read it like a flowchart. Trees also handle curved patterns and mixed features without scaling, and they're the building blocks of random forests and gradient boosting, the strongest models for tables of data.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **decision tree** predicts by asking yes/no questions, one after another: "away more than {MLF.treeSplit} days?" → "more than 3.5 visits a month?" → prediction. To build it, the algorithm tries every possible question and keeps the one that best separates the classes, then repeats inside each group. The end points are **leaves**; each leaf predicts the most common class among its training members.
+
+<StepAnimation client:idle steps={treesSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How a tree grows">
+
+<OrderSteps steps={[
+  ["Start with everyone", "All training rows sit in one group (the root)."],
+  ["Try every split", "For each feature and each possible cut-off, split the rows in two and measure how mixed each side is (Gini impurity)."],
+  ["Keep the best split", "The question whose two groups are the purest wins."],
+  ["Repeat in each group", "Each side gets its own best question, and so on."],
+  ["Stop", "At the maximum depth, when a group is pure, or when groups get too small (min_samples_leaf)."],
+]} />
+
+**Try it.** Grow the tree deeper. Watch the rules, and compare train and test accuracy.
+
+<TreeBuilder client:visible />
+
+<Deeper summary="Go deeper: Gini impurity">
+
+Gini impurity measures how mixed a group is: 1 − (share of class A)² − (share of class B)². A pure group scores 0; a 50/50 group scores 0.5. A split's score is the size-weighted average of its two sides, and the tree picks the split with the lowest. For regression trees, the same idea uses the squared error around each group's mean instead.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Use max_depth=1: the tree becomes a single question." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: decision tree" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Letting the tree grow without limits.">
+An unlimited tree keeps splitting until every training row is right: train accuracy 1.000, test accuracy {MLF.oneTree}. Set max_depth or min_samples_leaf, and choose them with cross-validation.
+</Mistake>
+
+<Mistake title="2. Trusting a single tree's importances too much.">
+Change a few rows and a tree can pick a different first split. Importances from a random forest are much steadier.
+</Mistake>
+
+<Mistake title="3. Expecting smooth predictions.">
+A tree predicts in steps: every member in the same leaf gets the same answer. For smooth curves, use many trees (boosting) or a linear model.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Insurance" role="Data scientist" title="Explainable rules for claim reviews" code={"print(export_text(tree, feature_names=cols))"} />
+  <UseCase industry="Healthcare" role="Analyst" title="Simple triage rules doctors can check" code={"DecisionTreeClassifier(max_depth=3, min_samples_leaf=50)"} />
+  <UseCase industry="Retail" role="Data analyst" title="Find which customer traits drive churn" code={"pd.Series(tree.feature_importances_, index=cols).sort_values()"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. How does a tree choose its first question?" options={[
+  { text: "It tries every feature and cut-off and keeps the purest split", correct: true, why: "Purity is measured with Gini impurity (or entropy)." },
+  { text: "It uses the first column of the table", why: "Column order doesn't matter; the best split wins." },
+]} />
+
+<Quiz q="2. Do decision trees need feature scaling?" options={[
+  { text: "No: a split only compares a value with a cut-off", correct: true, why: "Multiplying a column by 100 just moves the cut-off." },
+  { text: "Yes, always", why: "That matters for distance- or gradient-based models, not trees." },
+]} />
+
+<Quiz q="3. A tree has train accuracy 1.000 and test accuracy 0.756. What's happening?" options={[
+  { text: "It's overfitting: memorizing the training rows", correct: true, why: "Limit depth or leaf size." },
+  { text: "The test set is broken", why: "This gap is the classic sign of overfitting." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Regression tree", lang: "python", code: "from sklearn.tree import DecisionTreeRegressor\nDecisionTreeRegressor(max_depth=4).fit(X, days[\"cups\"])", note: "Leaves predict the average number instead of a class." },
+  { label: "Draw it", lang: "python", code: "plot_tree(tree, feature_names=cols, filled=True)", note: "A picture of the questions, as in the patterns above." },
+  { label: "SQL", lang: "sql", code: "CASE WHEN days_since_visit > 18.5 THEN 'at risk'\n     ELSE 'ok' END", note: "A small tree can be copied into SQL as CASE rules." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How does a decision tree make a prediction?" say="Walk down yes/no questions to a leaf." check="Clear mental model.">
+    It starts at the top question, goes left or right depending on the answer, and keeps going until it reaches a leaf. The leaf's prediction (the most common class, or the average value) is the answer, and the leaf's class mix is its probability.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="What are the pros and cons of decision trees?" say="Readable, no scaling, nonlinear; unstable, overfit." check="Balanced view.">
+    Pros: easy to explain, handle nonlinear patterns and interactions, need no scaling, work with mixed feature types. Cons: they overfit easily, small data changes can change the whole tree, and predictions are step-shaped. Ensembles fix most of the cons.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why might feature importances from a tree be misleading?" say="Bias toward many-valued features, instability, correlated features." check="Depth of understanding.">
+    Impurity-based importance favors features with many unique values, is computed on training data, and splits credit arbitrarily between correlated features. Permutation importance on a validation set is more trustworthy.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="decision trees" items={["What is a leaf?", "What does max_depth do?", "What is Gini impurity?", "Classification vs regression trees?"]} />
+
+</Section>
+
+<Summary title="Decision trees in four lines">
+
+- A tree asks yes/no questions and predicts at the leaves.
+- Each split is the one that best separates the classes (lowest Gini impurity).
+- Readable, no scaling needed, handles curves and interactions.
+- Limit the depth, or it memorizes the training data.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["split", "A yes/no question on one feature, like days ≤ 18.5."],
+  ["leaf", "An end point of the tree, where the prediction is made."],
+  ["depth", "The number of questions from the top to the deepest leaf."],
+  ["Gini impurity", "How mixed a group is: 0 is pure."],
+  ["feature importance", "How much each feature helped the splits, summing to 1."],
+]} />

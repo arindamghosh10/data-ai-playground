@@ -102,3 +102,11 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
   in a code comment if it isn't common knowledge.
 - Interactive parts must work on a phone, with a keyboard, and with reduced motion.
 - No links out to videos. Everything is taught on the page.
+
+## Machine learning topics
+
+- Examples live in `src/data/ml.ts` (`ML_SOURCES`; outputs via `npm run gen:outputs`). Always pass `random_state`.
+- Data comes from `src/lib/mldata.ts`. Quote numbers through `MLF` (read from the real outputs) and add any other
+  quoted number to `tests/unit/ml-track-facts.test.ts`.
+- Widgets use the exact TypeScript algorithms in `src/lib/mllab.ts` / `src/lib/mlwidgets.ts`; where they mirror a
+  scikit-learn model, the test compares them with it.

@@ -1,0 +1,153 @@
+---
+title: "Feature engineering: better inputs, better models"
+description: "Learn feature engineering from zero, shown visually: flags, squared terms, ratios, date parts, binning and one-hot encoding, and how they lift a model's accuracy, with pandas and scikit-learn. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["ml/linear-regression", "pandas/dates-and-time-series"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { FeatureLab } from "../../../components/islands/MLWidgets2.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { featuresSteps } from "../../../data/animations/ml";
+export const t = MLT.features;
+
+<Why>in real projects, better features usually beat fancier algorithms. Turning raw columns into inputs that reflect how the business actually works is where domain knowledge meets ML, and it's a big part of a data scientist's day.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Feature engineering** means creating new input columns from the raw ones, so the model can see the pattern more easily. Weekday 0–6 becomes a **weekend flag**; temperature becomes **distance from a mild 12 °C, squared**, because cups rise on both cold and hot days. Same linear regression, test R² from **{MLF.rawR2}** to **{MLF.engR2}**.
+
+<StepAnimation client:idle steps={featuresSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to engineer features">
+
+<OrderSteps steps={[
+  ["Look at the data", "Plot the target against each feature. Look for curves, thresholds and groups."],
+  ["Encode what matters", "Flags (weekend, holiday), date parts (month, hour), ratios (spend per visit)."],
+  ["Bend for curves", "Squares, logs or bins, when the effect isn't a straight line."],
+  ["Turn categories into numbers", "One-hot encoding: one 0/1 column per category."],
+  ["Check it helped", "Compare the validation score with and without the new feature."],
+]} />
+
+**Try it.** Swap and add features for a linear regression, and watch the test R².
+
+<FeatureLab client:visible />
+
+<Deeper summary="Go deeper: which models need it most?">
+
+Linear models need the most help: they only see straight-line effects, so curves and interactions must be built as features. Trees and forests find thresholds and interactions themselves (on the raw columns, a random forest reaches a test R² of {MLF.forestR2}, far above the raw linear model's {MLF.rawR2}), but still benefit from meaningful features like ratios and date parts. Deep learning learns features from raw data such as images and text, which is a big reason it took over those areas.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Try (days[&quot;temp_c&quot;] - 15) ** 2 instead. Is 12 the best center?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: feature engineering" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Features that use the answer.">
+"Total spend next month" can't be a feature for predicting churn next month: you won't know it at prediction time. This leakage makes test scores look amazing and production fail.
+</Mistake>
+
+<Mistake title="2. Treating codes as quantities.">
+Weekday 6 isn't "six times" weekday 1, and city codes 1, 2, 3 aren't ordered. Use flags or one-hot encoding.
+</Mistake>
+
+<Mistake title="3. Computing features with all the data.">
+Averages or bins computed on all rows leak test information into training. Fit them on the training set (a Pipeline does this for you).
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data scientist" title="Recency, frequency and monetary value (RFM)" code={"rfm = orders.groupby(\"customer\").agg(recency=(\"date\", lambda d: (today - d.max()).days), frequency=(\"id\", \"count\"), monetary=(\"amount\", \"sum\"))"} />
+  <UseCase industry="Ride-hailing" role="ML engineer" title="Time features for demand" code={"df[\"hour\"] = df.ts.dt.hour\ndf[\"is_rush\"] = df.hour.isin([8, 9, 17, 18])"} />
+  <UseCase industry="Banking" role="Risk analyst" title="Ratios for credit risk" code={"df[\"debt_to_income\"] = df.debt / df.income"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Sales rise on both very cold and very hot days. Which feature helps a linear model?" options={[
+  { text: "(temperature − mild value)²", correct: true, why: "It's large at both ends, turning the U-shape into a straight-line effect." },
+  { text: "Temperature × 2", why: "Still a straight line in temperature." },
+]} />
+
+<Quiz q="2. How should a city column go into most models?" options={[
+  { text: "One-hot encoded: one 0/1 column per city", correct: true, why: "Cities have no order or size." },
+  { text: "As numbers 1, 2, 3", why: "That invents an order and distances that don't exist." },
+]} />
+
+<Quiz q="3. Which feature leaks the answer when predicting churn next month?" options={[
+  { text: "Whether they canceled their subscription next month", correct: true, why: "That's the outcome itself, known only later." },
+  { text: "Days since their last visit", why: "That's known today: fine." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "scikit-learn", lang: "python", code: "from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, KBinsDiscretizer\nPolynomialFeatures(2).fit_transform(X)", note: "Transformers you can put in a Pipeline." },
+  { label: "SQL", lang: "sql", code: "SELECT *,\n  CASE WHEN EXTRACT(DAYOFWEEK FROM date) IN (1, 7) THEN 1 ELSE 0 END AS weekend,\n  POW(temp_c - 12, 2) AS temp_from_12\nFROM store_days;", note: "Build features where the data lives." },
+  { label: "Spreadsheet", lang: "text", code: "=IF(WEEKDAY(A2, 2) >= 6, 1, 0)\n=(B2 - 12) ^ 2", note: "The same features as formulas." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is feature engineering?" say="Creating better inputs from raw data using domain knowledge." check="Concrete example.">
+    It's turning raw data into inputs that capture what really drives the outcome, like a weekend flag instead of a weekday number, or spend per visit instead of two separate columns. It often improves a model more than changing the algorithm.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="One-hot encoding vs label encoding: when to use which?" say="One-hot for unordered categories; ordinal codes for ordered ones or trees." check="Avoids fake order.">
+    One-hot for categories without order, especially in linear and distance-based models. Ordinal codes when there's a natural order (small, medium, large). Tree models can often handle ordinal codes well; for very many categories, consider target encoding (done carefully inside cross-validation).
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="A new feature boosts validation AUC from 0.75 to 0.97. What do you do?" say="Suspect leakage; check when the feature becomes known." check="Healthy skepticism.">
+    Celebrate later. A jump that large usually means leakage. I'd check exactly when the feature's value is known relative to the prediction time, how it was computed, and whether it was built using the full dataset.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="feature engineering" items={["What is one-hot encoding?", "How do I use dates as features?", "What are interaction features?", "What is target leakage?"]} />
+
+</Section>
+
+<Summary title="Feature engineering in four lines">
+
+- New inputs from raw columns: flags, ratios, date parts, squares, bins.
+- Encode categories with one-hot, not made-up numbers.
+- Never use information you won't have at prediction time.
+- Keep a feature only if the validation score improves.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["feature engineering", "Creating better model inputs from raw data."],
+  ["one-hot encoding", "One 0/1 column per category."],
+  ["interaction", "A feature combining two others, like visits × spend."],
+  ["binning", "Cutting a number into ranges (bands)."],
+  ["target leakage", "A feature that contains information about the answer."],
+]} />

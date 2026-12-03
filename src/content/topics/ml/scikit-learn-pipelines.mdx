@@ -1,0 +1,153 @@
+---
+title: "scikit-learn pipelines: from raw data to a model you can ship"
+description: "Learn scikit-learn pipelines from zero, shown visually: ColumnTransformer, scaling, one-hot encoding, imputation, cross-validating and tuning a whole pipeline, and saving it. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["ml/cross-validation", "ml/feature-engineering"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PipelineOrder } from "../../../components/islands/MLWidgets2.tsx";
+import { MLT, MLF } from "../../../data/ml";
+import { pipelinesSteps } from "../../../data/animations/ml";
+export const t = MLT.pipelines;
+
+<Why>real models need several preparation steps before the algorithm. Doing them by hand invites leakage and mismatches between training and production. A pipeline bundles every step into one object you can cross-validate, tune, save and deploy: it's how professional scikit-learn code is written.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **Pipeline** chains steps: prepare the data, then model. A **ColumnTransformer** sends each column to the right preparation: numbers to a scaler, text categories to a one-hot encoder. The whole thing behaves like one model with fit and predict, and accepts raw data. Cross-validated, Maya's churn pipeline scores **{MLF.pipeMean} ± {MLF.pipeStd}**, and a new member arrives as a raw row and gets P(churn) = **{MLF.pipeP}**.
+
+<StepAnimation client:idle steps={pipelinesSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How to build one">
+
+<OrderSteps steps={[
+  ["List the column types", "Which are numbers, which are categories, which pass through unchanged?"],
+  ["Build the preparation", "ColumnTransformer([(name, transformer, columns), …])."],
+  ["Chain the model", "Pipeline([(\"prep\", prep), (\"model\", model)])."],
+  ["Evaluate the whole pipeline", "cross_val_score(pipe, X, y): preparation is refit inside every fold, so nothing leaks."],
+  ["Fit, save, predict", "Fit on all training data, save with joblib, and call predict on raw new rows."],
+]} />
+
+**Try it.** Put the steps of a leak-free workflow in the right order.
+
+<PipelineOrder client:visible />
+
+<Deeper summary="Go deeper: why pipelines prevent leakage">
+
+A scaler learns a mean and standard deviation; an imputer learns medians; an encoder learns the list of categories. If they learn from all rows before splitting, the test rows have influenced training. Inside a pipeline, cross_val_score and GridSearchCV call fit only on each training fold, then transform the test fold with what was learned. The same object then runs in production, so preparation can't drift between training and serving.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change the new member's city to &quot;Paris&quot;. handle_unknown=&quot;ignore&quot; keeps it working." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: scikit-learn pipeline" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Scaling before splitting.">
+StandardScaler().fit_transform(X) on all rows, then train_test_split, leaks test statistics into training. Put the scaler in the pipeline.
+</Mistake>
+
+<Mistake title="2. Forgetting unseen categories.">
+A city that wasn't in training breaks a default OneHotEncoder at prediction time. Use handle_unknown="ignore".
+</Mistake>
+
+<Mistake title="3. Saving only the model.">
+If you save the model but not the scaler and encoder, production must re-create the preparation exactly, and often gets it slightly wrong. Save the whole fitted pipeline.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="ML engineer" title="Serve a model behind an API" code={"pipe = joblib.load(\"churn.joblib\")\n@app.post(\"/score\")\ndef score(m: Member): return pipe.predict_proba(pd.DataFrame([m.dict()]))[0, 1]"} />
+  <UseCase industry="Insurance" role="Data scientist" title="Mixed data: numbers, categories and gaps" code={"ColumnTransformer([(\"num\", make_pipeline(SimpleImputer(), StandardScaler()), nums), (\"cat\", OneHotEncoder(handle_unknown=\"ignore\"), cats)])"} />
+  <UseCase industry="Retail" role="Data scientist" title="Tune preparation and model together" code={"GridSearchCV(pipe, {\"prep__num__strategy\": [\"mean\", \"median\"], \"model__C\": [0.1, 1]})"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why cross-validate the whole pipeline instead of the model alone?" options={[
+  { text: "So preparation is refit inside each fold and nothing leaks", correct: true, why: "Each test fold stays truly unseen." },
+  { text: "Because models can't be cross-validated alone", why: "They can, but preparation would then leak." },
+]} />
+
+<Quiz q="2. How do you tune the model's C inside a pipeline step named &quot;model&quot;?" options={[
+  { text: "{\"model__C\": [0.1, 1, 10]}", correct: true, why: "Step name, two underscores, parameter name." },
+  { text: "{\"C\": [0.1, 1, 10]}", why: "GridSearchCV needs to know which step the setting belongs to." },
+]} />
+
+<Quiz q="3. What should you save for production?" options={[
+  { text: "The whole fitted pipeline", correct: true, why: "Preparation and model travel together." },
+  { text: "Only the model's coefficients", why: "Then production must rebuild the preparation exactly." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "make_pipeline", lang: "python", code: "from sklearn.pipeline import make_pipeline\nmake_pipeline(StandardScaler(), LogisticRegression())", note: "Names the steps for you." },
+  { label: "Spark ML", lang: "python", code: "from pyspark.ml import Pipeline\nPipeline(stages=[indexer, assembler, scaler, lr]).fit(train_df)", note: "The same idea for big data." },
+  { label: "MLflow", lang: "python", code: "import mlflow.sklearn\nmlflow.sklearn.log_model(pipe, \"churn_model\")", note: "Track, version and deploy fitted pipelines (MLOps track)." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is a scikit-learn Pipeline and why use one?" say="Chained steps as one estimator; no leakage; easy deployment." check="Practical benefits.">
+    It chains preparation steps and a model into one estimator with fit and predict. It prevents leakage during cross-validation, lets you tune any step's settings, and gives a single object to save and deploy, so training and production prepare data identically.
+  </InterviewQ>
+  <InterviewQ type="Concept" level="Medium" q="What does ColumnTransformer do?" say="Different preparation for different columns." check="Correct usage.">
+    It applies different transformers to different columns (scale the numbers, one-hot encode the categories, pass others through) and joins the results side by side, ready for the model.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Hard" q="Your model scored well offline but production predictions look off. Where do you look first?" say="Training-serving skew: preparation differs; check the pipeline and input columns." check="Production thinking.">
+    I'd check for training-serving skew: is production applying exactly the same preparation (same scaler statistics, same category lists, same column order)? Saving and loading the whole pipeline removes most of these issues. Then I'd compare input distributions for drift.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="scikit-learn pipelines" items={["What is ColumnTransformer?", "How do I tune a pipeline?", "How do I save a model?", "What is training-serving skew?"]} />
+
+</Section>
+
+<Summary title="Pipelines in four lines">
+
+- A Pipeline chains preparation and model into one estimator.
+- ColumnTransformer prepares each kind of column its own way.
+- Cross-validate and tune the whole pipeline: no leakage.
+- Save the fitted pipeline and predict on raw data in production.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["Pipeline", "Steps chained into one estimator."],
+  ["ColumnTransformer", "Different transformers for different columns."],
+  ["transformer", "A step with fit and transform, like a scaler."],
+  ["joblib", "A library to save and load fitted Python objects."],
+  ["training-serving skew", "Data prepared differently in training and production."],
+]} />

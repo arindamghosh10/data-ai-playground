@@ -1,5 +1,6 @@
 /** Small files available to Python lessons at /data/… (written into Python's virtual disk). */
 import { COFFEE_ORDERS, LONDON_DAYS } from "../lib/statdata";
+import { MEMBERS, STORE_DAYS } from "../lib/mldata";
 import { cities, customers, orders, sales, SALES_COLUMNS, CUSTOMER_COLUMNS } from "./datasets";
 
 export const ORDERS_CSV = ["order_id,city,product,amount", ...orders.map((o) => `${o.order_id},${o.city},${o.product},${o.amount}`)].join("\n") + "\n";
@@ -38,6 +39,10 @@ export const MESSY_CSV = [
 export const COFFEE_ORDERS_CSV = csv(["order_id", "city", "amount", "wait_min"], COFFEE_ORDERS as unknown as Record<string, number | string>[]);
 export const LONDON_DAYS_CSV = csv(["day", "temp_c", "hot_drinks", "iced_drinks", "park_visitors"], LONDON_DAYS as unknown as Record<string, number>[]);
 
+/** Machine learning track: 360 loyalty-app members and 240 store days. */
+export const MEMBERS_CSV = csv(["member_id", "city", "visits", "avg_spend", "days_since_visit", "app_user", "tenure_months", "churned"], MEMBERS as unknown as Record<string, number | string>[]);
+export const STORE_DAYS_CSV = csv(["day", "weekday", "temp_c", "rain_mm", "promo", "cups"], STORE_DAYS as unknown as Record<string, number>[]);
+
 export const FILES: Record<string, string> = {
   "/data/orders.csv": ORDERS_CSV,
   "/data/cities.json": JSON.stringify(cities, null, 2),
@@ -47,4 +52,6 @@ export const FILES: Record<string, string> = {
   "/data/messy_orders.csv": MESSY_CSV,
   "/data/coffee_orders.csv": COFFEE_ORDERS_CSV,
   "/data/london_days.csv": LONDON_DAYS_CSV,
+  "/data/members.csv": MEMBERS_CSV,
+  "/data/store_days.csv": STORE_DAYS_CSV,
 };
