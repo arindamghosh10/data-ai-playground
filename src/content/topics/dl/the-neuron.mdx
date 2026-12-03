@@ -1,0 +1,155 @@
+---
+title: "The neuron: the building block of neural networks"
+description: "Learn what an artificial neuron is, shown visually: inputs, weights, a bias and an activation, trained with NumPy to predict iced-drink orders. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["ml/logistic-regression", "math/vectors"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { NeuronLab } from "../../../components/islands/DLWidgets.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { neuronSteps } from "../../../data/animations/dl";
+export const t = DLT.neuron;
+
+<Why>every neural network, from a phone's face unlock to ChatGPT, is built from one simple part repeated millions of times. Understand the neuron and the rest of deep learning is "more of them, wired together".</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **neuron** takes a few numbers in, multiplies each by a **weight**, adds them up with a **bias**, and passes the total through an **activation function**. With a sigmoid activation the output is a probability. Maya wants to know which customers will order an iced drink, from the temperature and the hours of sun. One neuron gets it right **{DLF.neuronAcc}** of the time.
+
+<StepAnimation client:idle steps={neuronSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Weigh", "Multiply each input by its weight. A big positive weight means \"this input pushes the answer up\"."],
+  ["Add", "Add the weighted inputs and the bias: z = w₁x₁ + w₂x₂ + b."],
+  ["Activate", "Pass z through an activation. Sigmoid turns it into a probability between 0 and 1."],
+  ["Learn", "Compare with the right answers and nudge the weights and bias to be less wrong (gradient descent). Repeat."],
+]} />
+
+**Try it.** Set the two weights and the bias yourself. The dashed line is where the neuron says exactly 50%.
+
+<NeuronLab client:visible />
+
+<Deeper summary="Go deeper: a neuron is logistic regression">
+
+A single neuron with a sigmoid activation and log loss is exactly logistic regression. The "neural" part only starts to matter when you connect many neurons in layers (next lesson). The name comes from a loose analogy with brain cells, which add up incoming signals and "fire" above a level. Modern networks have little to do with biology.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+The neuron learned weights {DLF.neuronW[0]} for temperature and {DLF.neuronW[1]} for sun, and a bias of {DLF.neuronB}: warmth matters most.
+
+**Now try it yourself.** The first run downloads NumPy and pandas, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change range(200) to range(20). How good is the neuron after only 20 steps?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: one neuron" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Feeding inputs on very different scales.">
+Temperature in °C and income in dollars differ by thousands. The big input dominates and training crawls. Standardize first (subtract the mean, divide by the standard deviation).
+</Mistake>
+
+<Mistake title="2. Expecting one neuron to learn any shape.">
+One neuron can only draw a straight line. On the sweet-spot data it scores {DLF.ringNeuron}, the same as always saying "no" ({DLF.ringNo}). Curved shapes need hidden layers.
+</Mistake>
+
+<Mistake title="3. Forgetting the bias.">
+Without a bias, the 50% line must pass through zero. The bias lets the neuron shift its line anywhere.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data scientist" title="A quick, explainable yes/no score" code={"p = sigmoid(X @ w + b)"} />
+  <UseCase industry="Any" role="ML engineer" title="The last layer of a classifier network" code={"nn.Linear(128, 1)  # one output neuron"} />
+  <UseCase industry="Ads" role="Ranking engineer" title="Click-through prediction on many features" code={"score = features @ weights + bias"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Inputs (2, 1), weights (0.5, −1), bias 0.3. What is z?" options={[
+  { text: "0.3", correct: true, why: "0.5×2 − 1×1 + 0.3 = 1 − 1 + 0.3 = 0.3." },
+  { text: "1.3", why: "Don't forget the −1 × 1." },
+  { text: "−0.7", why: "Add the bias, don't subtract it." },
+]} />
+
+<Quiz q="2. What does the sigmoid activation give you?" options={[
+  { text: "A number between 0 and 1, usable as a probability", correct: true, why: "sigmoid(z) = 1 ÷ (1 + e^(−z))." },
+  { text: "Always 0 or 1", why: "That's a step function. Sigmoid is smooth, which is what makes learning possible." },
+]} />
+
+<Quiz q="3. Which shape can one neuron separate?" options={[
+  { text: "Two groups on either side of a straight line", correct: true, why: "Its decision boundary is where the weighted sum is 0: a line (or a flat plane with more inputs)." },
+  { text: "A group inside a circle", why: "That needs a curved boundary, so hidden layers." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "neuron = torch.nn.Sequential(torch.nn.Linear(2, 1), torch.nn.Sigmoid())", note: "One linear unit with a sigmoid. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "Keras", lang: "python", code: "model = keras.Sequential([keras.layers.Dense(1, activation=\"sigmoid\")])", note: "Dense(1) is one neuron." },
+  { label: "scikit-learn", lang: "python", code: "LogisticRegression().fit(X, y)", note: "The same model, ready-made." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What does a single artificial neuron compute?" say="A weighted sum plus a bias, passed through an activation." check="Knows the formula.">
+    output = activation(w · x + b). The weights say how much each input matters and in which direction, the bias shifts the result, and the activation shapes the output, for example a sigmoid for a probability.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your one-neuron model is stuck at the accuracy of always predicting the majority class. Why?" say="The classes aren't linearly separable, or inputs aren't scaled." check="Knows the limits.">
+    One neuron can only draw a straight boundary. If the positive class sits in a region (like a sweet spot), no line separates it, so the best it can do is guess the majority. I'd plot the data, check scaling, then add a hidden layer or engineered features.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why can't you initialize a neuron's weights at 0 in a big network, when it worked here?" say="Symmetry: identical neurons learn identical things." check="Understands initialization.">
+    With one neuron, zeros are fine. In a layer, if every neuron starts with the same weights, they all get the same gradient and stay identical forever. Random starting weights break the symmetry so neurons can learn different features.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="the artificial neuron" items={["What's a bias?", "What's an activation?", "Neuron vs logistic regression?", "Why standardize inputs?"]} />
+
+</Section>
+
+<Summary title="The neuron in four lines">
+
+- Weighted sum of inputs + bias → activation → output.
+- With a sigmoid, the output is a probability; this is logistic regression.
+- Its decision boundary is a straight line.
+- Networks are many neurons in layers, learning their weights together.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["neuron", "A unit that computes activation(weights · inputs + bias)."],
+  ["weight", "How much one input pushes the output up or down."],
+  ["bias", "A constant added to the sum, so the boundary can move."],
+  ["activation function", "The function applied to the weighted sum, like sigmoid or ReLU."],
+  ["decision boundary", "Where the prediction flips from one class to the other."],
+]} />

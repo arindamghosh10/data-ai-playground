@@ -57,7 +57,7 @@ npm run dev        # http://localhost:4321
 
 After the first deploy, on a phone, press Run on /topics/pandas/dataframes/ (pandas output should appear),
 /topics/charts/matplotlib/ and /topics/charts/seaborn/ (a chart should appear under the code), and
-/topics/stats/distributions/. SciPy loads the same way when a learner runs a SciPy example; scikit-learn on /topics/ml/what-is-ml/ (it's the biggest download). This couldn't be tested in the development sandbox.
+/topics/stats/distributions/. SciPy loads the same way when a learner runs a SciPy example; scikit-learn on /topics/ml/what-is-ml/ (it's the biggest download), and its bundled digits dataset on /topics/dl/cnns/. This couldn't be tested in the development sandbox.
 
 
 Connect the repository in Cloudflare Pages with:

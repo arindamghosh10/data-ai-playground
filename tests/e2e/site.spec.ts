@@ -768,3 +768,106 @@ test.describe("Machine learning topics", () => {
     await expect(w.locator(".cp-bad")).toBeVisible();
   });
 });
+
+test.describe("Deep learning topics", () => {
+  test.setTimeout(120_000);
+  const slugs = ["the-neuron", "layers", "activation-functions", "gradient-descent", "backpropagation", "training-loop", "embeddings", "cnns", "transformers"];
+  for (const slug of slugs) {
+    test(`DL topic "${slug}" loads, animates and runs (or explains a failed download)`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/dl/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
+      for (const src of await page.locator("#patterns img").evaluateAll((els) => els.map((e) => e.getAttribute("src")!))) {
+        expect((await page.request.get(src)).status(), src).toBe(200);
+      }
+      const widget = page.locator('astro-island[component-url*="DLWidgets"]').first();
+      await widget.scrollIntoViewIfNeeded();
+      await expect(widget).not.toHaveAttribute("ssr", "");
+      await noSideScroll(page);
+      await pyReady(page);
+      await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).first().click();
+      // Packages come from the package CDN, which the test sandbox can't reach: either real output or the friendly message.
+      const outcome = page.locator("#code .py-out pre, #code .isl-error:has-text(\"Couldn't download\")");
+      await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
+      await expect(page.locator("#code .py-out", { hasText: "Failed to load" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("training loop page shows the PyTorch loop read-only", async ({ page }) => {
+    await page.goto("/topics/dl/training-loop/");
+    await expect(page.locator("#code")).toContainText("loss.backward()");
+    await expect(page.locator("#code")).toContainText(/PyTorch can.t run in browser Python/);
+  });
+
+  test("widgets respond to input", async ({ page }) => {
+    const open = async (slug: string) => {
+      await page.goto(`/topics/dl/${slug}/`);
+      const w = page.locator('astro-island[component-url*="DLWidgets"]').first();
+      await w.scrollIntoViewIfNeeded();
+      await expect(w).not.toHaveAttribute("ssr", "");
+      return w;
+    };
+    let w = await open("the-neuron");
+    await w.getByRole("button", { name: "Use the trained weights" }).click();
+    await expect(w.locator(".db-tile").first()).toContainText("91%");
+    await expect(w.locator(".isl-status")).toContainText("weights training found");
+
+    w = await open("layers");
+    await w.getByRole("button", { name: "8 hidden" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("33");
+    await expect(w.locator(".isl-status")).toContainText("close around the sweet spot", { timeout: 15_000 });
+
+    w = await open("activation-functions");
+    await w.getByRole("button", { name: "ReLU" }).click();
+    const z = w.getByRole("slider", { name: /Input z/ });
+    await z.focus();
+    for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
+    await expect(w.locator(".db-tile").nth(1)).toContainText("1");
+    await expect(w.locator(".isl-status")).toContainText("survives many layers");
+
+    w = await open("gradient-descent");
+    await w.getByRole("button", { name: "Adam" }).click();
+    await expect(w.locator(".isl-status")).toContainText("Adam adapts");
+
+    w = await open("backpropagation");
+    await w.getByRole("button", { name: "1. Forward pass" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("0.903");
+    await w.getByRole("button", { name: "2. Backward pass" }).click();
+    await expect(w.locator("table")).toContainText("−0.2825");
+    await w.getByRole("button", { name: "3. Update weights" }).click();
+    await w.getByRole("button", { name: "1. Forward pass" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("0.68");
+
+    w = await open("training-loop");
+    await w.getByRole("checkbox", { name: /Early stopping/ }).check();
+    await expect(w.locator(".db-tile").first()).toContainText("stopped early");
+
+    w = await open("embeddings");
+    await w.getByRole("combobox").selectOption("matcha");
+    await expect(w.locator(".dl-near")).toContainText("green tea");
+
+    w = await open("cnns");
+    await w.getByRole("button", { name: "Clear" }).click();
+    await expect(w.getByRole("button", { name: "row 2, column 2", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await w.getByRole("button", { name: "row 2, column 2", exact: true }).click();
+    await expect(w.getByRole("button", { name: "row 2, column 2", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await w.getByRole("button", { name: "Draw a 7" }).click();
+    await w.getByRole("button", { name: "blur (average)" }).click();
+    await expect(w.locator(".isl-status")).toContainText("Blur averages");
+
+    w = await open("transformers");
+    await w.getByRole("checkbox", { name: /Causal mask/ }).check();
+    await w.getByRole("button", { name: "ordered", exact: true }).click();
+    await expect(w.locator(".dl-bars")).toContainText("hidden");
+  });
+});

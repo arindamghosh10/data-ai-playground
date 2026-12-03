@@ -1,0 +1,152 @@
+---
+title: "Embeddings: turning things into meaningful numbers"
+description: "Learn what embeddings are, shown visually: one-hot vectors, learning item vectors from shopping baskets, cosine similarity and nearest neighbors, with NumPy and pandas. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["dl/layers", "math/vectors"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { EmbeddingMap } from "../../../components/islands/DLWidgets2.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { embeddingsSteps } from "../../../data/animations/dl";
+export const t = DLT.embeddings;
+
+<Why>networks only understand numbers, but the world is full of words, products, users and songs. Embeddings turn each of them into a short list of numbers where similar things end up close together. They power recommendations, search and every language model.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+An **embedding** is a short list of numbers (a vector) that stands for one thing, like a menu item. The numbers are **learned** from how things are used, so items used in similar ways get similar vectors. From 400 of Maya's shopping baskets, the items most similar to espresso turn out to be (with their similarity, where 1 = same direction) **{DLF.espresso.replaceAll("'", "")}**. Nobody told the model which items belong together.
+
+<StepAnimation client:idle steps={embeddingsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Give every item an id", "espresso = 0, flat white = 1, … (one-hot: a 1 in that spot, 0 elsewhere)."],
+  ["Learn from context", "Here: which items share a basket. In language: which words appear near each other."],
+  ["Compress", "Squeeze each item's pattern into a few numbers. Here SVD; in a network, an embedding layer learned by gradient descent."],
+  ["Compare", "Cosine similarity: 1 = same direction, 0 = unrelated. Nearest neighbors are the most similar items."],
+]} />
+
+**Try it.** Pick an item and see its nearest neighbors on the map.
+
+<EmbeddingMap client:visible />
+
+<Deeper summary="Go deeper: embedding layers in networks">
+
+In a neural network, an **embedding layer** is a table with one row per item (here 14 rows × 2 columns). Looking up an item's row is the same as multiplying its one-hot vector by the table, just much faster. The rows start random and are trained with the rest of the network, so the numbers end up capturing whatever helps the task. Word2vec, recommendation models and LLMs all start with such a table.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy and pandas, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Print emb.round(2) to see every item's two numbers." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: item embeddings" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Reading meaning into single dimensions.">
+"d1" and "d2" aren't "coffee-ness" and "sweetness". Training can rotate or flip them. Only distances and similarities between items mean something.
+</Mistake>
+
+<Mistake title="2. Comparing with plain distance when length doesn't matter.">
+Popular items can get longer vectors. Cosine similarity compares direction only, which is usually what you want.
+</Mistake>
+
+<Mistake title="3. Using item ids as plain numbers.">
+Feeding "espresso = 0, latte = 7" straight into a model says latte is 7 times something. Use one-hot or an embedding instead.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="ML engineer" title="&quot;Customers also bought&quot; from product embeddings" code={"neighbors = index.search(product_vec, k=10)"} />
+  <UseCase industry="Media" role="Data scientist" title="Similar songs or shows from listening histories" code={"nn.Embedding(num_songs, 64)"} />
+  <UseCase industry="Search" role="ML engineer" title="Search by meaning with text embeddings" code={"scores = doc_vecs @ query_vec"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Two one-hot vectors for different items. Their cosine similarity is…" options={[
+  { text: "0", correct: true, why: "Their 1s are in different spots, so the dot product is 0: one-hot can't express similarity." },
+  { text: "1", why: "That would mean they point the same way." },
+]} />
+
+<Quiz q="2. Where do embedding values come from?" options={[
+  { text: "They're learned from data, such as which items appear together", correct: true, why: "Here from baskets; in networks, by gradient descent." },
+  { text: "Someone types them in by hand", why: "Nobody labeled the groups here." },
+]} />
+
+<Quiz q="3. An embedding layer with 10,000 words and 300 numbers each has how many weights?" options={[
+  { text: "3,000,000", correct: true, why: "One row of 300 per word: 10,000 × 300." },
+  { text: "10,300", why: "It's a table: rows × columns." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "emb = nn.Embedding(14, 2)\nvectors = emb(torch.tensor([0, 5]))", note: "A trainable lookup table. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "gensim (word2vec)", lang: "python", code: "model = Word2Vec(baskets_as_lists, vector_size=16, window=5)\nmodel.wv.most_similar(\"espresso\")", note: "Treat each basket like a sentence." },
+  { label: "SQL (pgvector)", lang: "sql", code: "SELECT item FROM items\nORDER BY embedding <=> (SELECT embedding FROM items WHERE item = 'espresso')\nLIMIT 3;", note: "Nearest neighbors inside Postgres." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's an embedding and why not use one-hot encoding?" say="A short learned vector where similar things are close; one-hot is long and says nothing about similarity." check="Core understanding.">
+    One-hot gives each item its own dimension, so vectors are huge and every pair is equally different. An embedding is a short dense vector learned from data, so it's compact and similar items end up near each other, which helps the model generalize.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A new product has no purchase history. How do you get its embedding?" say="The cold-start problem: use content features." check="Practical thinking.">
+    Learn a mapping from content (name, description, category, price) to the embedding space, or use a text or image embedding of its description, then update it as purchases arrive.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="How do you search millions of embeddings fast?" say="Approximate nearest neighbor indexes." check="Knows the tooling.">
+    Exact search compares the query with every vector. Approximate methods like HNSW graphs or IVF clustering (FAISS, pgvector, vector databases) find near-best neighbors in milliseconds, trading a little recall for speed.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="embeddings" items={["What's cosine similarity?", "What's word2vec?", "One-hot vs embedding?", "What's a vector database?"]} />
+
+</Section>
+
+<Summary title="Embeddings in four lines">
+
+- A short list of numbers standing for one thing.
+- Learned from how things are used, so similar things end up close.
+- Compare with cosine similarity; find nearest neighbors.
+- In networks: a trainable lookup table, the first layer of every LLM.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["embedding", "A learned short vector that represents an item, word or user."],
+  ["one-hot", "A vector of 0s with a single 1 marking the item."],
+  ["cosine similarity", "How closely two vectors point the same way (1 = same)."],
+  ["nearest neighbors", "The items whose vectors are most similar."],
+  ["embedding layer", "A trainable table with one vector per item."],
+]} />

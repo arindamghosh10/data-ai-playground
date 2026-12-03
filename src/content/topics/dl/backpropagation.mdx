@@ -1,0 +1,152 @@
+---
+title: "Backpropagation: how a network finds its gradients"
+description: "Learn backpropagation step by step, shown visually: a forward pass, the chain rule backward through each layer, and a weight update, worked through on a tiny network in NumPy. Code runs in your browser."
+minutes: 15
+level: Intermediate
+prereqs: ["dl/gradient-descent", "math/slopes-and-derivatives"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { BackpropLab } from "../../../components/islands/DLWidgets.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { backpropSteps } from "../../../data/animations/dl";
+export const t = DLT.backprop;
+
+<Why>gradient descent needs the gradient of the loss for every single weight, and big networks have billions of them. Backpropagation gets all of them in one backward sweep, at about the cost of one forward pass. It's the algorithm that makes deep learning possible.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Backpropagation** works out how much each weight contributed to the error. First a **forward pass** computes the output and the loss. Then a **backward pass** starts from the loss and moves back layer by layer, using the **chain rule**: the slope along a path is the product of the slopes of each step. In our tiny network the output is {DLF.bpP} when the answer should be 1, a loss of **{DLF.bpLoss}**. One backward pass and one update bring it down to **{DLF.bpAfter}**.
+
+<StepAnimation client:idle steps={backpropSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Forward", "Compute every layer's output, keeping the in-between values: the backward pass needs them."],
+  ["Output error", "For sigmoid + log loss, the error at the output is simply p − y."],
+  ["Backward", "Each weight's gradient = the error arriving at its neuron × the input it multiplied. Pass the error back through the weights and the activation's slope to the layer before."],
+  ["Update", "weight −= learning rate × gradient, for every weight."],
+]} />
+
+**Try it.** Step the network through forward, backward and update. Then do it again and watch the loss fall.
+
+<BackpropLab client:visible />
+
+<Deeper summary="Go deeper: automatic differentiation">
+
+You'll almost never write backprop by hand. PyTorch, TensorFlow and JAX record every operation in the forward pass, then apply the chain rule automatically: `loss.backward()`. This is called **automatic differentiation**. It's exact (not an approximation), and it works for any code made of differentiable operations, not just layers.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Set y = 0 instead of 1. Which way do the gradients point now?" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: backpropagation by hand" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Trusting hand-written gradients without checking.">
+Nudge a weight up and down by a tiny amount and compare the change in loss with your gradient. Here both give {DLF.bpNumeric}. If they disagree, the backward pass has a bug.
+</Mistake>
+
+<Mistake title="2. Forgetting to reset gradients (PyTorch).">
+PyTorch adds new gradients to old ones. Call optimizer.zero_grad() every step, or the updates grow wrong.
+</Mistake>
+
+<Mistake title="3. Updating weights before the backward pass is done.">
+All gradients must use the same (old) weights. Compute every gradient first, then update.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="ML engineer" title="Every training step of every network" code={"loss.backward()\noptimizer.step()"} />
+  <UseCase industry="Research" role="Research engineer" title="Checking a custom layer's gradients" code={"torch.autograd.gradcheck(my_layer, inputs)"} />
+  <UseCase industry="Finance" role="Quant" title="Sensitivities of a pricing model with autodiff" code={"grads = jax.grad(price)(params)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why does backprop go from the output back to the input?" options={[
+  { text: "Each layer's gradient needs the error from the layer after it (the chain rule)", correct: true, why: "Going backward reuses every step's result, so all gradients cost about one pass." },
+  { text: "It's a convention; forward would work just as well", why: "Going forward you'd redo work for every weight." },
+]} />
+
+<Quiz q="2. A weight's gradient is negative. What does the update do?" options={[
+  { text: "Increases the weight", correct: true, why: "w −= lr × (negative) adds to w, which lowers the loss." },
+  { text: "Decreases the weight", why: "Subtracting a negative number increases it." },
+]} />
+
+<Quiz q="3. Why must the forward pass keep its in-between values?" options={[
+  { text: "The backward pass multiplies by them (inputs and activation slopes)", correct: true, why: "That's also why training uses more memory than prediction." },
+  { text: "To print them for debugging", why: "They're needed for the math itself." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "loss = loss_fn(model(x), y)\nloss.backward()        # backprop\nprint(model[0].weight.grad)", note: "Automatic differentiation. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "JAX", lang: "python", code: "grads = jax.grad(loss_fn)(params, x, y)", note: "grad turns a function into its gradient function." },
+  { label: "TensorFlow", lang: "python", code: "with tf.GradientTape() as tape:\n    loss = loss_fn(y, model(x))\ngrads = tape.gradient(loss, model.trainable_variables)", note: "Records the forward pass, then differentiates." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Explain backpropagation in two sentences." say="Forward to get the loss, backward with the chain rule to get every gradient." check="Clear summary.">
+    A forward pass computes the output and loss, keeping in-between values. A backward pass applies the chain rule from the loss back through each layer, giving the gradient of the loss for every weight, which gradient descent then uses.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your custom layer trains but the loss won't go down. How do you check the gradients?" say="Gradient checking with finite differences." check="Debugging method.">
+    Compare the analytic gradient with (loss(w + ε) − loss(w − ε)) ÷ 2ε for a few weights, in double precision. A mismatch points to the backward code; a match means look elsewhere (learning rate, data, initialization).
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why does training need much more memory than inference?" say="Activations are stored for the backward pass, plus gradients and optimizer state." check="Systems understanding.">
+    Backprop needs every layer's activations from the forward pass, and each weight also gets a gradient and (with Adam) two running averages. Tricks like gradient checkpointing recompute activations to save memory.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="backpropagation" items={["What's the chain rule?", "What's autograd?", "What's gradient checking?", "Why do gradients vanish?"]} />
+
+</Section>
+
+<Summary title="Backpropagation in four lines">
+
+- Forward pass: output and loss, keeping in-between values.
+- Backward pass: the chain rule from the loss back to every weight.
+- All gradients for about the cost of one more pass.
+- Libraries do it for you (autograd); check custom code with tiny nudges.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["backpropagation", "Computing all gradients by applying the chain rule backward from the loss."],
+  ["chain rule", "The slope of a chain of steps is the product of each step's slope."],
+  ["forward pass", "Computing the output and loss from the inputs."],
+  ["automatic differentiation", "Software that records operations and computes exact gradients."],
+  ["gradient checking", "Comparing gradients with small numeric nudges to catch bugs."],
+]} />

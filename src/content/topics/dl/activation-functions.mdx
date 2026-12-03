@@ -1,0 +1,156 @@
+---
+title: "Activation functions: ReLU, sigmoid, tanh and softmax"
+description: "Learn what activation functions do and why networks need them, shown visually: ReLU, sigmoid, tanh, softmax and vanishing gradients, with NumPy and scikit-learn. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["dl/layers", "math/slopes-and-derivatives"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ActivationLab } from "../../../components/islands/DLWidgets.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { activationsSteps } from "../../../data/animations/dl";
+export const t = DLT.activations;
+export const acc = Object.fromEntries(DLF.actRows.map((r) => [r.act, r.acc]));
+
+<Why>without activation functions, a hundred-layer network is no smarter than one neuron. Picking the right one is also the difference between a deep network that trains and one that doesn't learn at all.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+After each neuron adds up its weighted inputs, an **activation function** bends the result. That bend is what lets layers build curved shapes. **ReLU** (keep positives, zero out negatives) is the default for hidden layers; **sigmoid** gives a probability for a yes/no output; **softmax** gives probabilities for several classes. On Maya's taste data, the same network scores **{acc.relu}** with ReLU but only **{acc.identity}** with no activation at all.
+
+<StepAnimation client:idle steps={activationsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["ReLU", "max(0, z). Slope 1 for positives, 0 for negatives. Fast and keeps the learning signal strong."],
+  ["Sigmoid", "1 ÷ (1 + e^(−z)), between 0 and 1. Use it on the output for yes/no."],
+  ["Tanh", "Like sigmoid but between −1 and 1, centered on 0. Common in small networks and older recurrent networks."],
+  ["Softmax", "For several classes: e^z for each class, divided by the total. The outputs add up to 1."],
+]} />
+
+**Try it.** Pick a function, move z, and see how strong the learning signal is after many layers.
+
+<ActivationLab client:visible />
+
+<Deeper summary="Go deeper: dead ReLUs and modern variants">
+
+A ReLU neuron whose input is negative for every example outputs 0 and has slope 0, so it never learns again: a "dead" neuron. **Leaky ReLU** keeps a small slope (like 0.1) for negatives. Large language models often use smooth versions such as **GELU** or **SiLU**, which behave like ReLU but curve gently around 0.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+The last two lines print the same number ({DLF.collapse}): two layers with no activation are just one layer.
+
+**Now try it yourself.** The first run downloads NumPy, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Try z = np.array([-10.0, 10.0]) and look at what sigmoid does to big numbers." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: activation functions" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Leaving out the activation.">
+Stacked linear layers collapse into one. On the taste data that drops accuracy from {acc.relu} (ReLU) to {acc.identity}.
+</Mistake>
+
+<Mistake title="2. Sigmoid in every hidden layer of a deep network.">
+Its slope is at most 0.25, so after 10 layers the learning signal is {DLF.sig10} of what it was. Use ReLU (or a variant) in hidden layers.
+</Mistake>
+
+<Mistake title="3. Softmax for labels that aren't exclusive.">
+Softmax makes classes compete (they add up to 1). For tags that can all be true at once ("vegan" and "gluten-free"), use a sigmoid per tag.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="ML engineer" title="Hidden layers of almost every network" code={"nn.Linear(256, 256), nn.ReLU()"} />
+  <UseCase industry="E-commerce" role="Data scientist" title="Product category from a description (many classes)" code={"probs = torch.softmax(logits, dim=1)"} />
+  <UseCase industry="Media" role="ML engineer" title="Multi-label tags on photos" code={"probs = torch.sigmoid(logits)  # one per tag"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. ReLU(−3) = ?" options={[
+  { text: "0", correct: true, why: "ReLU keeps positives and turns negatives into 0." },
+  { text: "−3", why: "That's the identity (no activation)." },
+  { text: "3", why: "ReLU doesn't flip the sign." },
+]} />
+
+<Quiz q="2. Which activation for the output of a 5-class classifier?" options={[
+  { text: "Softmax", correct: true, why: "Five probabilities that add up to 1." },
+  { text: "ReLU", why: "ReLU outputs aren't probabilities." },
+]} />
+
+<Quiz q="3. Why do deep networks prefer ReLU in hidden layers?" options={[
+  { text: "Its slope is 1 for positive inputs, so gradients don't vanish through many layers", correct: true, why: "Sigmoid's slope is at most 0.25 and multiplies down layer by layer." },
+  { text: "It always outputs a probability", why: "It doesn't; outputs can be any positive number." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "nn.ReLU()  nn.Sigmoid()  nn.Tanh()  nn.Softmax(dim=1)  nn.GELU()", note: "Activations are layers too. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "Keras", lang: "python", code: "keras.layers.Dense(64, activation=\"relu\")", note: "Pass the activation by name." },
+  { label: "scikit-learn", lang: "python", code: "MLPClassifier(activation=\"relu\")  # or \"tanh\", \"logistic\", \"identity\"", note: "One activation for all hidden layers." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why do neural networks need nonlinear activation functions?" say="Without them, any stack of layers equals one linear layer." check="The core reason.">
+    A linear layer times a linear layer is another linear layer, so depth would add nothing. Nonlinear activations let each layer bend the space, which is what lets networks represent curved boundaries and complex functions.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Training a deep network, the first layers' weights barely change. What's happening?" say="Vanishing gradients." check="Diagnosis and fixes.">
+    The gradient shrinks as it's multiplied back through many layers, typically with sigmoid or tanh. Fixes: ReLU-type activations, good initialization (He), batch or layer normalization, and residual connections.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="What's a dead ReLU and how do you prevent it?" say="A neuron stuck at 0 output and 0 gradient." check="Knows a failure mode.">
+    If a neuron's input is negative for every example, ReLU outputs 0 with slope 0, so it never updates. A too-high learning rate often causes it. Use a smaller learning rate, Leaky ReLU or GELU, and good initialization.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="activation functions" items={["ReLU vs sigmoid?", "What's softmax?", "What's a vanishing gradient?", "What's GELU?"]} />
+
+</Section>
+
+<Summary title="Activation functions in four lines">
+
+- They bend each neuron's output; without them layers collapse into one.
+- ReLU in hidden layers: fast, and the learning signal survives depth.
+- Sigmoid for a yes/no output; softmax for one-of-many classes.
+- Sigmoid or tanh in deep stacks cause vanishing gradients.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["ReLU", "max(0, z): the default hidden-layer activation."],
+  ["sigmoid", "Squeezes z into 0…1."],
+  ["tanh", "Squeezes z into −1…1."],
+  ["softmax", "Turns a list of scores into probabilities that add up to 1."],
+  ["vanishing gradient", "The learning signal shrinking toward 0 through many layers."],
+]} />

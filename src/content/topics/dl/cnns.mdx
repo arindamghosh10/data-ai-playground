@@ -1,0 +1,153 @@
+---
+title: "Images with CNNs: convolutions, kernels and pooling"
+description: "Learn how convolutional neural networks see images, shown visually: pixels as numbers, kernels sliding over an image, feature maps and max pooling, coded in NumPy on handwritten digits. Code runs in your browser."
+minutes: 15
+level: Intermediate
+prereqs: ["dl/layers", "math/matrices"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ConvLab } from "../../../components/islands/DLWidgets2.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { cnnSteps } from "../../../data/animations/dl";
+export const t = DLT.cnn;
+
+<Why>photos are the biggest kind of data there is, and convolutional networks made computers good at them: reading checks, spotting tumors on scans, sorting parcels, unlocking phones. The trick is one small idea: reuse the same tiny filter everywhere in the image.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+An image is a grid of numbers. A **convolution** slides a tiny grid of weights, the **kernel**, over the image; at each position it multiplies and adds, producing a **feature map** that lights up where the pattern (an edge, a corner) appears. **Pooling** then shrinks the map, keeping the strongest responses. Because the same few weights are reused everywhere, a layer of 64 small kernels needs **{DLF.convWeights}** weights where a dense layer would need **{DLF.denseWeights}**.
+
+<StepAnimation client:idle steps={cnnSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Convolve", "Slide each kernel over the image; multiply and add at every position. An 8 × 8 image and a 3 × 3 kernel give a 6 × 6 map."],
+  ["Activate", "Apply ReLU, so only positive matches pass."],
+  ["Pool", "Keep the max of each 2 × 2 block: half the size, and small shifts no longer matter."],
+  ["Repeat, then classify", "Later layers combine edges into shapes and shapes into objects. A final dense layer picks the class."],
+]} />
+
+**Try it.** Draw on the grid, pick a kernel, and tap a cell of the feature map to see the patch behind it.
+
+<ConvLab client:visible />
+
+<Deeper summary="Go deeper: what the network learns">
+
+In a real CNN, nobody picks the kernels: they're weights, learned by backpropagation like any other. The first layer usually ends up with edge and color detectors much like the ones here; deeper layers learn textures, parts (eyes, wheels) and whole objects. Images also have 3 color channels, so each kernel is really 3 × 3 × 3. Today vision transformers compete with CNNs, but convolutions are still everywhere, especially on phones.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Pick a different digit: change digits.target == 7 to == 1." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a convolution by hand" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Flattening images into a dense network for big pictures.">
+It works on tiny 8 × 8 digits ({DLF.digitAcc} test accuracy on {DLF.digitN} digits), but a dense layer on a 224 × 224 photo needs {DLF.denseWeights} weights for just 64 neurons. Use convolutions.
+</Mistake>
+
+<Mistake title="2. Losing track of the output size.">
+Each 3 × 3 convolution without padding trims 2 from the height and width; each 2 × 2 pool halves them. Write the shapes down layer by layer, or use padding=1 to keep the size.
+</Mistake>
+
+<Mistake title="3. Training from scratch on a few hundred photos.">
+Start from a network pre-trained on millions of images and fine-tune it (transfer learning). It needs far less data.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Healthcare" role="ML engineer" title="Flagging scans for a radiologist to review" code={"model = torchvision.models.resnet50(weights=\"DEFAULT\")"} />
+  <UseCase industry="Manufacturing" role="Computer vision engineer" title="Spotting defects on a production line" code={"nn.Conv2d(3, 32, kernel_size=3, padding=1)"} />
+  <UseCase industry="Logistics" role="Data scientist" title="Reading labels and handwritten addresses" code={"logits = cnn(images)  # one score per character"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A 10 × 10 image, a 3 × 3 kernel, no padding. Output size?" options={[
+  { text: "8 × 8", correct: true, why: "10 − 3 + 1 = 8 positions in each direction." },
+  { text: "10 × 10", why: "Only with padding." },
+  { text: "7 × 7", why: "It's size − kernel + 1." },
+]} />
+
+<Quiz q="2. Why do CNNs need far fewer weights than dense networks on images?" options={[
+  { text: "The same small kernel is reused at every position", correct: true, why: "Weight sharing: a 3 × 3 kernel has 9 weights, wherever it is." },
+  { text: "They ignore most of the pixels", why: "Every pixel is used; the weights are shared." },
+]} />
+
+<Quiz q="3. What does 2 × 2 max pooling do to a 6 × 6 feature map?" options={[
+  { text: "Makes it 3 × 3, keeping the biggest value of each block", correct: true, why: "Half the width and height." },
+  { text: "Averages all 36 values into one", why: "That's global average pooling." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "model = nn.Sequential(\n    nn.Conv2d(1, 16, 3), nn.ReLU(), nn.MaxPool2d(2),\n    nn.Flatten(), nn.Linear(16 * 3 * 3, 10),\n)", note: "A tiny CNN for 8 × 8 digits. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "Keras", lang: "python", code: "keras.Sequential([\n    keras.layers.Conv2D(16, 3, activation=\"relu\"),\n    keras.layers.MaxPooling2D(2),\n    keras.layers.Flatten(), keras.layers.Dense(10, activation=\"softmax\"),\n])", note: "The same stack." },
+  { label: "SciPy", lang: "python", code: "from scipy.signal import correlate2d\ncorrelate2d(img, kernel, mode=\"valid\")", note: "One convolution, no learning." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What does a convolutional layer do?" say="Slides learned kernels over the input to make feature maps." check="Core idea.">
+    Each kernel is a small grid of learned weights. Sliding it over the image and computing a weighted sum at every position gives a feature map showing where that pattern appears. A layer has many kernels, so many feature maps.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="You have 500 labeled photos of damaged parcels. How do you build a classifier?" say="Transfer learning from a pre-trained CNN, with augmentation." check="Practical approach.">
+    Start from a network pre-trained on a large image dataset, replace the last layer, and fine-tune with data augmentation (flips, crops, brightness). Keep a validation set, and freeze early layers at first if data is very limited.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why is a CNN roughly translation invariant, and where does that break?" say="Shared kernels plus pooling; breaks with large shifts, rotations, scale." check="Knows the limits.">
+    The same kernel detects a pattern wherever it is, and pooling ignores small shifts. But big shifts, rotations or size changes aren't handled automatically; augmentation and architecture choices help.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="convolutional neural networks" items={["What's a kernel?", "What's padding?", "What's stride?", "What's transfer learning?"]} />
+
+</Section>
+
+<Summary title="CNNs in four lines">
+
+- An image is a grid of numbers; a kernel is a tiny grid of weights.
+- Sliding the kernel gives a feature map of where its pattern appears.
+- Pooling shrinks maps and ignores small shifts.
+- Shared weights make CNNs small and good at images.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["convolution", "Sliding a kernel over an input, multiplying and adding at each position."],
+  ["kernel (filter)", "A small grid of learned weights."],
+  ["feature map", "The output of one kernel over the whole image."],
+  ["max pooling", "Keeping the largest value in each small block."],
+  ["weight sharing", "Using the same kernel weights at every position."],
+]} />

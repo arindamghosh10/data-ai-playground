@@ -1,0 +1,154 @@
+---
+title: "Transformers: attention, the idea behind modern AI"
+description: "Learn how transformers work, shown visually: queries, keys and values, attention weights, softmax, scaling and the causal mask, coded in NumPy. Code runs in your browser."
+minutes: 16
+level: Advanced
+prereqs: ["dl/embeddings", "dl/activation-functions"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { AttentionLab } from "../../../components/islands/DLWidgets2.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { transformersSteps } from "../../../data/animations/dl";
+export const t = DLT.transformers;
+
+<Why>ChatGPT, Claude, translation, code assistants and image generators are all built on transformers. Their core is one mechanism, attention, that lets every word look at every other word to decide what it means. Understand attention and you understand the heart of modern AI.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+In "Maya ordered a latte but it was cold", what is "it"? A **transformer** answers with **attention**: every word computes a score with every other word, **softmax** turns the scores into weights that add up to 1, and the word's new meaning is a weighted mix of the others. Here "it" gives **{DLF.itLatte}** of its attention to "latte".
+
+<StepAnimation client:idle steps={transformersSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Embed", "Turn each word (token) into a vector, plus information about its position."],
+  ["Query, key, value", "Three learned matrices turn each vector into a query (what I'm looking for), a key (what I offer) and a value (what I pass on)."],
+  ["Attend", "Score = query · key ÷ √d for every pair; softmax over each row gives the weights; output = weights × values."],
+  ["Stack", "Add a small feed-forward network after attention, wrap both with residual connections and normalization, and repeat for dozens of layers."],
+]} />
+
+**Try it.** Pick a word and see where it looks. Turn on the causal mask to see what a text-writing model may see.
+
+<AttentionLab client:visible />
+
+<Deeper summary="Go deeper: many heads, many layers">
+
+Real transformers run several attention **heads** side by side, each with its own query, key and value matrices, so one head can track "what does it refer to" while another tracks grammar. Models like GPT stack dozens of such layers with a **causal mask** and are trained to predict the next token. Attention compares every pair of tokens, so its cost grows with the square of the text length: the main reason long contexts are expensive.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+The query and key numbers here are chosen by hand, to keep the example small and readable. In a real model they come from learned matrices.
+
+**Now try it yourself.** The first run downloads NumPy, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Remove the / np.sqrt(3) and compare the weights." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: attention" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Thinking attention weights explain the model.">
+Weights show where one head looked in one layer, not why the model answered as it did. Treat attention maps as hints, not explanations.
+</Mistake>
+
+<Mistake title="2. Forgetting the causal mask when generating text.">
+Without it, during training each word can see the answer (the next word) and the model learns nothing useful.
+</Mistake>
+
+<Mistake title="3. Skipping the √d scaling.">
+With long vectors, raw dot products get large and softmax gives almost all the weight to one word, which makes learning hard.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="AI engineer" title="Chat assistants and text generation" code={"model.generate(input_ids, max_new_tokens=200)"} />
+  <UseCase industry="Support" role="Data scientist" title="Classifying tickets with a pre-trained encoder" code={"pipeline(\"text-classification\", model=\"distilbert-base-uncased\")"} />
+  <UseCase industry="Search" role="ML engineer" title="Text embeddings for search by meaning" code={"vecs = encoder.encode(documents)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. After softmax, one word's attention weights over the sentence add up to…" options={[
+  { text: "1", correct: true, why: "Softmax always gives weights that sum to 1." },
+  { text: "The number of words", why: "They're shares of one whole." },
+]} />
+
+<Quiz q="2. What does the causal mask do?" options={[
+  { text: "Stops each word from attending to words after it", correct: true, why: "So a model that writes text can't peek at the future." },
+  { text: "Hides random words during training", why: "That's masked language modeling (BERT), a different idea." },
+]} />
+
+<Quiz q="3. Why divide the scores by √d?" options={[
+  { text: "To keep large dot products from making softmax put all weight on one word", correct: true, why: "Softer weights give useful gradients." },
+  { text: "To make the weights add up to 1", why: "Softmax already does that." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "out = torch.nn.functional.scaled_dot_product_attention(Q, K, V, is_causal=True)", note: "Fast fused attention. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "Hugging Face", lang: "python", code: "from transformers import AutoModel\nmodel = AutoModel.from_pretrained(\"bert-base-uncased\", output_attentions=True)", note: "Pre-trained transformers, with attention weights you can inspect." },
+  { label: "Keras", lang: "python", code: "keras.layers.MultiHeadAttention(num_heads=8, key_dim=64)(x, x, use_causal_mask=True)", note: "Multi-head attention as one layer." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What are queries, keys and values?" say="Three learned projections of each token: what it seeks, what it offers, what it passes on." check="Core vocabulary.">
+    Each token's vector is multiplied by three learned matrices. A query is compared with every key to get attention weights; the output is the weighted sum of the values. That way a token can pull in information from the tokens most relevant to it.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Doubling the context length made your model four times slower. Why?" say="Attention compares every pair of tokens: cost grows with length squared." check="Knows the scaling.">
+    With n tokens, attention computes n × n scores per head and layer, so doubling n quadruples that work and memory. Fixes include efficient kernels (FlashAttention), shorter prompts, caching, or architectures with sparse or linear attention.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Attention treats the input as a set. How does a transformer know word order?" say="Positional encodings or embeddings." check="Spots the subtlety.">
+    Attention itself ignores order: shuffle the words and each gets the same weights. Transformers add position information to the embeddings (fixed sinusoids, learned positions, or rotary embeddings in most modern LLMs).
+  </InterviewQ>
+</Interview>
+
+<Variants topic="transformers and attention" items={["What's self-attention?", "What's multi-head attention?", "Encoder vs decoder?", "What's a positional encoding?"]} />
+
+</Section>
+
+<Summary title="Transformers in four lines">
+
+- Every token scores every other token: query · key ÷ √d.
+- Softmax turns scores into weights; the output mixes the values.
+- A causal mask stops text models from peeking ahead.
+- Stack attention and feed-forward layers, many times: that's an LLM.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["attention", "Mixing information from other tokens, weighted by relevance."],
+  ["query, key, value", "Learned vectors for what a token seeks, offers and passes on."],
+  ["softmax", "Turns scores into weights that add up to 1."],
+  ["causal mask", "Blocks attention to later tokens."],
+  ["transformer", "A network built from stacked attention and feed-forward layers."],
+]} />

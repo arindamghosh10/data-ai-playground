@@ -1,0 +1,156 @@
+---
+title: "Gradient descent: how networks learn"
+description: "Learn gradient descent for neural networks, shown visually: loss, learning rate, batches, epochs, SGD, momentum and Adam, coded in NumPy. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["dl/the-neuron", "math/gradients"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { OptimizerLab } from "../../../components/islands/DLWidgets.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { gdSteps } from "../../../data/animations/dl";
+export const t = DLT.gd;
+export const b = Object.fromEntries(DLF.batches.map((r) => [r.batch, r]));
+export const o = Object.fromEntries(DLF.optim.map((r) => [r.name, r.loss]));
+export const lr = Object.fromEntries(DLF.lrs.map((r) => [r.lr, r.loss]));
+
+<Why>every network, from a two-neuron toy to a model with billions of weights, learns the same way: measure how wrong it is, then take a small step downhill. The batch size, learning rate and optimizer you pick decide whether training takes minutes or never works.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+The **loss** measures how wrong the network is. The **gradient** says, for every weight, which direction makes the loss go up, so we step the other way: weight −= **learning rate** × gradient. In practice we compute the gradient on a small **mini-batch** of examples, not all of them, so we get many more steps per pass over the data (an **epoch**). In 10 epochs on Maya's iced-drink data, batches of 32 make {b["32"].updates} updates and reach a loss of **{b["32"].loss}**, against **{b["200"].loss}** with the full batch.
+
+<StepAnimation client:idle steps={gdSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Shuffle", "Mix the training examples at the start of each epoch."],
+  ["Take a mini-batch", "For example 32 examples."],
+  ["Gradient", "Forward pass, loss, then the gradient of the loss for every weight (backpropagation)."],
+  ["Step", "weight −= learning rate × gradient. Repeat for every batch, then start the next epoch."],
+]} />
+
+**Try it.** Train the same taste network with three optimizers and four learning rates.
+
+<OptimizerLab client:visible />
+
+<Deeper summary="Go deeper: momentum and Adam">
+
+**Momentum** keeps a running average of past gradients, like a ball rolling downhill: it speeds up on long slopes and smooths out zigzags. **Adam** adds a second running average (of squared gradients) to give every weight its own step size. Adam with a learning rate around 0.001 is the usual default for deep networks; plain SGD with momentum is still popular for images.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy and pandas, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change the learning rate 0.1 to 1.0 in both update lines." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: gradient descent with mini-batches" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. A learning rate that's far too big.">
+On the taste network, a learning rate of 10 ends with a loss of {lr["10.0"]}, worse than guessing. If the loss jumps around or grows, divide the learning rate by 10.
+</Mistake>
+
+<Mistake title="2. A learning rate that's far too small.">
+With 0.0001 the loss is still {lr["0.0001"]} after 50 epochs: nothing learned. Try a few values a factor of 10 apart (0.001, 0.01, 0.1) before anything else.
+</Mistake>
+
+<Mistake title="3. Not shuffling.">
+If the data is sorted (all "yes" first), each batch pulls the weights one way, then the other. Shuffle every epoch.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="ML engineer" title="Training any neural network" code={"optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)"} />
+  <UseCase industry="Vision" role="Research engineer" title="Image models with SGD + momentum and a schedule" code={"torch.optim.SGD(params, lr=0.1, momentum=0.9)"} />
+  <UseCase industry="LLMs" role="ML engineer" title="Large models with warm-up, then a decaying learning rate" code={"get_cosine_schedule_with_warmup(optimizer, 1000, 100_000)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. 1,000 examples, batch size 50. How many updates in one epoch?" options={[
+  { text: "20", correct: true, why: "1,000 ÷ 50 = 20 batches, one update each." },
+  { text: "50", why: "50 is the batch size, not the number of batches." },
+  { text: "1", why: "That's full-batch gradient descent." },
+]} />
+
+<Quiz q="2. The loss shoots up and becomes nan after a few steps. First thing to try?" options={[
+  { text: "Lower the learning rate", correct: true, why: "Steps that are too big overshoot the minimum and blow up." },
+  { text: "Train for more epochs", why: "More bad steps won't help." },
+]} />
+
+<Quiz q="3. What does Adam add over plain SGD?" options={[
+  { text: "Momentum plus a separate, adaptive step size for each weight", correct: true, why: "That's why it works well with little tuning." },
+  { text: "It uses the whole dataset for each step", why: "Adam works with mini-batches like SGD." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)\nloss.backward()\noptimizer.step()\noptimizer.zero_grad()", note: "Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "Keras", lang: "python", code: "model.compile(optimizer=keras.optimizers.Adam(1e-3), loss=\"binary_crossentropy\")\nmodel.fit(X, y, batch_size=32, epochs=10)", note: "Batch size and epochs are fit() arguments." },
+  { label: "scikit-learn", lang: "python", code: "MLPClassifier(solver=\"adam\", learning_rate_init=0.001, batch_size=32)", note: "Also has solver=\"sgd\" with momentum." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is an epoch, a batch and an iteration?" say="Epoch: one pass over the data. Batch: the examples for one update. Iteration: one update." check="Vocabulary.">
+    With 10,000 examples and batches of 100, one epoch is 100 iterations. Training usually runs many epochs.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your GPU can fit batch size 1,024. Should you use it?" say="Maybe, but adjust the learning rate and watch generalization." check="Trade-offs.">
+    Bigger batches give smoother gradients and use hardware well, but fewer updates per epoch, and very large batches can generalize slightly worse. Raise the learning rate roughly with the batch size, use warm-up, and compare validation results.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why does stochastic (mini-batch) noise sometimes help?" say="It can bounce out of sharp minima and saddle points." check="Deeper intuition.">
+    The noise from small batches keeps the weights moving, which helps escape flat saddle regions and tends to settle in wider minima that generalize better. Too much noise (tiny batches, big steps) makes training unstable.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="gradient descent for neural networks" items={["What's a learning rate schedule?", "SGD vs Adam?", "What's a mini-batch?", "Why shuffle the data?"]} />
+
+</Section>
+
+<Summary title="Gradient descent in four lines">
+
+- Loss = how wrong; gradient = which way is uphill; step the other way.
+- Mini-batches give many cheap updates per epoch.
+- The learning rate matters most: try values a factor of 10 apart.
+- Adam is the safe default; momentum helps plain SGD.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["loss", "A number measuring how wrong the predictions are."],
+  ["learning rate", "The size of each step."],
+  ["mini-batch", "The small group of examples used for one update."],
+  ["epoch", "One full pass over the training data."],
+  ["Adam", "An optimizer with momentum and a per-weight step size."],
+]} />

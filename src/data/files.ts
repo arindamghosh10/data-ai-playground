@@ -1,6 +1,7 @@
 /** Small files available to Python lessons at /data/… (written into Python's virtual disk). */
 import { COFFEE_ORDERS, LONDON_DAYS } from "../lib/statdata";
 import { MEMBERS, STORE_DAYS } from "../lib/mldata";
+import { BASKETS, ICED, TASTE } from "../lib/dldata";
 import { cities, customers, orders, sales, SALES_COLUMNS, CUSTOMER_COLUMNS } from "./datasets";
 
 export const ORDERS_CSV = ["order_id,city,product,amount", ...orders.map((o) => `${o.order_id},${o.city},${o.product},${o.amount}`)].join("\n") + "\n";
@@ -43,6 +44,10 @@ export const LONDON_DAYS_CSV = csv(["day", "temp_c", "hot_drinks", "iced_drinks"
 export const MEMBERS_CSV = csv(["member_id", "city", "visits", "avg_spend", "days_since_visit", "app_user", "tenure_months", "churned"], MEMBERS as unknown as Record<string, number | string>[]);
 export const STORE_DAYS_CSV = csv(["day", "weekday", "temp_c", "rain_mm", "promo", "cups"], STORE_DAYS as unknown as Record<string, number>[]);
 
+export const ICED_CSV = csv(["customer", "temp_c", "sun_hours", "iced"], ICED as unknown as Record<string, number>[]);
+export const TASTE_CSV = csv(["tasting", "strength", "sweetness", "liked"], TASTE as unknown as Record<string, number>[]);
+export const BASKETS_CSV = csv(["basket", "item"], BASKETS as unknown as Record<string, number | string>[]);
+
 export const FILES: Record<string, string> = {
   "/data/orders.csv": ORDERS_CSV,
   "/data/cities.json": JSON.stringify(cities, null, 2),
@@ -54,4 +59,7 @@ export const FILES: Record<string, string> = {
   "/data/london_days.csv": LONDON_DAYS_CSV,
   "/data/members.csv": MEMBERS_CSV,
   "/data/store_days.csv": STORE_DAYS_CSV,
+  "/data/iced.csv": ICED_CSV,
+  "/data/taste.csv": TASTE_CSV,
+  "/data/baskets.csv": BASKETS_CSV,
 };

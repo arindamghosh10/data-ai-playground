@@ -1,0 +1,159 @@
+---
+title: "The training loop: train, validate, stop at the right time"
+description: "Learn the training loop every deep learning project uses, shown visually: epochs, mini-batches, validation loss, early stopping and the PyTorch version line by line, with a NumPy loop you can run in your browser."
+minutes: 15
+level: Intermediate
+prereqs: ["dl/backpropagation", "ml/overfitting"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { TrainingLoopLab } from "../../../components/islands/DLWidgets2.tsx";
+import { DLT, DLF, TORCH_LOOP } from "../../../data/dl";
+import { loopSteps } from "../../../data/animations/dl";
+export const t = DLT.loop;
+export const first = DLF.epochs[0], last = DLF.epochs[DLF.epochs.length - 1];
+
+<Why>whether it's a two-layer network or a large language model, training is the same loop: forward, loss, backward, update, check on validation data. Once you can read this loop, you can read almost any deep learning code.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+The **training loop** repeats one **epoch** (a pass over the training data in mini-batches) many times. After each epoch it measures the loss on **validation** data the network never trains on. Training loss always falls; validation loss tells you whether the network is learning things that generalize. Training Maya's taste network for {last.epoch} epochs, validation loss falls from {first.val} (epoch {first.epoch}) to **{DLF.bestVal}** at its best, at epoch {DLF.bestEpoch}.
+
+<StepAnimation client:idle steps={loopSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Set up", "Split data into training and validation. Create the model, the loss function and the optimizer."],
+  ["Train one epoch", "For each mini-batch: forward pass, loss, backward pass, update."],
+  ["Validate", "Compute the loss (and accuracy) on validation data, without updating anything."],
+  ["Keep the best, stop early", "Save the weights when validation improves; stop when it hasn't improved for a while (the patience)."],
+]} />
+
+**Try it.** Scrub through the epochs. With a bigger learning rate, watch validation loss turn back up while training loss keeps falling.
+
+<TrainingLoopLab client:visible />
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+This loop is written in plain NumPy, so it runs in your browser and you can see every step:
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads NumPy and pandas, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Use 16 hidden neurons: change the 8 in both weight lines." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a training loop" />
+
+**The same loop in PyTorch.** This is how you'd write it at work. PyTorch can't run in browser Python, so it's shown read-only, with no output:
+
+<CodeExplain client:idle lang="python" lines={TORCH_LOOP.code.split("\n").map((code, i) => ({ code, why: TORCH_LOOP.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+<Deeper summary="Go deeper: what PyTorch does for you">
+
+Line by line, the PyTorch loop matches the NumPy one, but `loss.backward()` replaces the hand-written gradient lines (automatic differentiation) and `optimizer.step()` replaces the update lines. A `DataLoader` handles shuffling and batching. Swapping SGD for Adam, or running on a GPU (`model.to("cuda")`), is one line each.
+
+</Deeper>
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Judging the model by training loss.">
+Training loss keeps going down even when the network starts memorizing. Watch validation loss and keep the best epoch's weights.
+</Mistake>
+
+<Mistake title="2. Tuning on the test set.">
+Choosing the epoch, learning rate or size by looking at test results makes the test score too optimistic. Use validation data for choices; touch the test set once at the end.
+</Mistake>
+
+<Mistake title="3. Forgetting train and eval modes (PyTorch).">
+Layers like dropout and batch normalization behave differently while training. Call model.train() before training and model.eval() before validating.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="ML engineer" title="Training any model with checkpoints" code={"if val_loss < best:\n    torch.save(model.state_dict(), \"best.pt\")"} />
+  <UseCase industry="Tech" role="MLOps engineer" title="Logging curves to compare experiments" code={"logger.log({\"train_loss\": tl, \"val_loss\": vl, \"epoch\": e})"} />
+  <UseCase industry="Healthcare" role="Data scientist" title="Early stopping so models don't memorize small datasets" code={"MLPClassifier(early_stopping=True, n_iter_no_change=20)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Training loss keeps falling; validation loss has risen for 30 epochs. What's happening?" options={[
+  { text: "Overfitting: go back to the best validation epoch's weights", correct: true, why: "The network is memorizing the training data." },
+  { text: "The learning rate is too small", why: "Training loss is still falling fine." },
+]} />
+
+<Quiz q="2. In which order do these happen for each mini-batch?" options={[
+  { text: "Forward pass → loss → backward pass → update", correct: true, why: "The update needs gradients, which need the loss." },
+  { text: "Update → forward pass → loss → backward pass", why: "There's nothing to update with before the gradients exist." },
+]} />
+
+<Quiz q="3. What does a patience of 20 mean in early stopping?" options={[
+  { text: "Stop if validation hasn't improved for 20 epochs in a row", correct: true, why: "A little patience avoids stopping on a random bump." },
+  { text: "Train for exactly 20 epochs", why: "It's a waiting period, not a total." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Keras", lang: "python", code: "model.fit(X, y, validation_split=0.25, epochs=500,\n          callbacks=[keras.callbacks.EarlyStopping(patience=20, restore_best_weights=True)])", note: "The whole loop in one call." },
+  { label: "PyTorch Lightning", lang: "python", code: "trainer = L.Trainer(max_epochs=500, callbacks=[EarlyStopping(\"val_loss\", patience=20)])\ntrainer.fit(model, train_loader, val_loader)", note: "Writes the loop for you." },
+  { label: "scikit-learn", lang: "python", code: "MLPClassifier(early_stopping=True, validation_fraction=0.1, n_iter_no_change=20)", note: "Built-in validation split and early stopping." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Walk me through a PyTorch training loop." say="zero_grad, forward, loss, backward, step; then validate." check="Knows the steps.">
+    For each epoch and each batch: optimizer.zero_grad(), predictions = model(x), loss = loss_fn(predictions, y), loss.backward(), optimizer.step(). After the epoch, switch to eval mode, compute validation metrics under torch.no_grad(), and save a checkpoint if they improved.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Validation loss is noisy and jumps around between epochs. What do you do?" say="More validation data, patience, a smaller learning rate." check="Practical judgment.">
+    A small validation set gives noisy numbers, so enlarge it if possible. Use patience in early stopping, consider lowering the learning rate or using a schedule, and compare runs with a few random seeds before concluding anything.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why might validation loss rise while validation accuracy still improves?" say="The model is becoming overconfident on its mistakes." check="Understands loss vs metric.">
+    Log loss punishes confident wrong answers heavily. A model can get more examples right while becoming very sure about the few it gets wrong, so loss rises. Decide which matters for the business, and consider calibration.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="the deep learning training loop" items={["What's early stopping?", "What's a checkpoint?", "model.train() vs model.eval()?", "What's a DataLoader?"]} />
+
+</Section>
+
+<Summary title="The training loop in four lines">
+
+- For each epoch: mini-batches of forward, loss, backward, update.
+- After each epoch, check validation loss without updating.
+- Keep the best weights; stop when validation stops improving.
+- PyTorch's loss.backward() and optimizer.step() do the math for you.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["epoch", "One full pass over the training data."],
+  ["validation set", "Data held out from training, used to make choices."],
+  ["early stopping", "Stopping when validation stops improving."],
+  ["checkpoint", "Saved weights, usually from the best epoch."],
+  ["patience", "How many epochs without improvement before stopping."],
+]} />

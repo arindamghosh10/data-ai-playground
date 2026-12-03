@@ -1,0 +1,153 @@
+---
+title: "Layers: stacking neurons into a network"
+description: "Learn how hidden layers let a neural network draw curved shapes, shown visually: weight matrices, forward passes and choosing the number of neurons, with scikit-learn's MLP. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["dl/the-neuron", "math/matrices"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { LayersLab } from "../../../components/islands/DLWidgets.tsx";
+import { DLT, DLF } from "../../../data/dl";
+import { layersSteps } from "../../../data/animations/dl";
+export const t = DLT.layers;
+export const w = Object.fromEntries(DLF.widths.map((r) => [r.n, r]));
+
+<Why>one neuron can only draw a straight line, and real problems are rarely that simple. Put neurons in layers and the network can learn curves, regions and, with enough layers, faces, speech and language.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **layer** is a group of neurons that all read the same inputs. A **hidden layer** sits between the inputs and the output: its neurons each learn a simple feature, and the output neuron combines them. Maya tests new drink recipes. People like a "sweet spot" of strength and sweetness: a round region, not one side of a line. One neuron scores **{DLF.oneNeuron}**; a network with 8 hidden neurons scores **{DLF.hidden8}**.
+
+<StepAnimation client:idle steps={layersSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Input layer", "The raw numbers: here strength and sweetness (scaled)."],
+  ["Hidden layer", "h = activation(W₁ · x + b₁). W₁ has one row per hidden neuron, so the whole layer is one matrix multiply."],
+  ["Output layer", "p = sigmoid(W₂ · h + b₂): combine the hidden features into one probability."],
+  ["Train all weights together", "Gradient descent adjusts every weight in every layer at once (backpropagation, two lessons ahead)."],
+]} />
+
+**Try it.** Train a network with 1, 2, 4 or 8 hidden neurons, right in your browser, and see the region it learns.
+
+<LayersLab client:visible />
+
+<Deeper summary="Go deeper: why depth helps">
+
+With enough hidden neurons, even one hidden layer can approximate almost any smooth shape (the universal approximation theorem). But "enough" can be enormous. Stacking several layers lets later layers reuse features from earlier ones (edges → shapes → faces), so deep networks need far fewer neurons for the same job. That's what the "deep" in deep learning means.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas and scikit-learn (a bigger download, so give it a moment), once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Try activation=&quot;relu&quot; instead of &quot;tanh&quot;." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a network with a hidden layer" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Thinking more neurons is always better.">
+On the test tastings, 4 hidden neurons score {w["4"].acc} but 32 score {w["32"].acc}: {w["32"].weights} weights to learn from 225 examples, so the network starts memorizing noise. Size the network to the data.
+</Mistake>
+
+<Mistake title="2. Mixing up the shapes.">
+A layer from 2 inputs to 8 neurons has a 2 × 8 weight matrix (scikit-learn) or 8 × 2 (PyTorch stores it the other way). Print the shapes when something won't multiply.
+</Mistake>
+
+<Mistake title="3. Forgetting to scale the inputs.">
+Networks train badly on raw numbers of very different sizes. Here the 0–10 scores are shifted and divided so they sit near −1.7…1.7.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Finance" role="Data scientist" title="Fraud scores from dozens of transaction features" code={"MLPClassifier(hidden_layer_sizes=(64, 32))"} />
+  <UseCase industry="Retail" role="ML engineer" title="Tabular demand models with a few hidden layers" code={"nn.Sequential(nn.Linear(40, 64), nn.ReLU(), nn.Linear(64, 1))"} />
+  <UseCase industry="Any" role="Analyst" title="A quick nonlinear baseline next to a random forest" code={"cross_val_score(MLPClassifier(max_iter=1000), X, y)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. A layer takes 3 inputs and has 5 neurons. How many weights (not counting biases)?" options={[
+  { text: "15", correct: true, why: "Each of the 5 neurons has one weight per input: 5 × 3." },
+  { text: "8", why: "That's 5 + 3. Every neuron connects to every input." },
+]} />
+
+<Quiz q="2. Why did one neuron fail on the sweet-spot data?" options={[
+  { text: "Liked drinks form a closed region; one neuron can only draw a straight line", correct: true, why: "A hidden layer combines several lines into a closed shape." },
+  { text: "It wasn't trained for long enough", why: "No amount of training turns a line into a circle." },
+]} />
+
+<Quiz q="3. What is a hidden layer?" options={[
+  { text: "A layer between the inputs and the output, whose values you don't see in the data", correct: true, why: "Its neurons learn useful in-between features." },
+  { text: "A layer that's switched off during training", why: "That's closer to dropout, a different idea." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "model = nn.Sequential(\n    nn.Linear(2, 8), nn.Tanh(),\n    nn.Linear(8, 1), nn.Sigmoid(),\n)", note: "The same 2 → 8 → 1 network. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "Keras", lang: "python", code: "model = keras.Sequential([\n    keras.layers.Dense(8, activation=\"tanh\"),\n    keras.layers.Dense(1, activation=\"sigmoid\"),\n])", note: "Dense = fully connected layer." },
+  { label: "NumPy", lang: "python", code: "h = np.tanh(X @ W1 + b1)\np = 1 / (1 + np.exp(-(h @ W2 + b2)))", note: "A forward pass is two matrix multiplies." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What does a hidden layer add that a single neuron can't do?" say="Nonlinear decision boundaries, by combining simple features." check="Understands representation.">
+    Each hidden neuron draws its own boundary and the output combines them, so the network can carve out curved or closed regions. That only works with a nonlinear activation in between.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="How do you choose the number of hidden neurons for a tabular problem?" say="Start small, compare on validation data, watch for overfitting." check="Practical tuning.">
+    Try a few sizes (say 8, 32, 128) with cross-validation or a validation set, pick the smallest that performs near the best, and add regularization or early stopping if the gap between training and validation grows.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="How many parameters does a 2 → 8 → 1 network have?" say="33: 16 + 8 biases + 8 + 1 bias." check="Counts weights and biases.">
+    The hidden layer has 2 × 8 = 16 weights and 8 biases; the output has 8 weights and 1 bias. 16 + 8 + 8 + 1 = 33.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="layers in a neural network" items={["What's a dense layer?", "Wide vs deep networks?", "What's a forward pass?", "How to count parameters?"]} />
+
+</Section>
+
+<Summary title="Layers in four lines">
+
+- A layer is many neurons reading the same inputs: one matrix multiply.
+- Hidden layers combine simple boundaries into curved shapes.
+- More neurons can fit more, but can also memorize noise.
+- Deep = many layers, each building on the one before.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["layer", "A group of neurons that read the same inputs."],
+  ["hidden layer", "A layer between the inputs and the output."],
+  ["dense (fully connected)", "Every neuron reads every input of the layer."],
+  ["forward pass", "Computing the output from the inputs, layer by layer."],
+  ["MLP", "Multi-layer perceptron: a network of dense layers."],
+]} />

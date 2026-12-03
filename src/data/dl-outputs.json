@@ -1,0 +1,212 @@
+{
+  "neuron.main": {
+    "text": "weights: [3.9  1.47] bias: -0.43\naccuracy: 0.905",
+    "images": []
+  },
+  "neuron.p0": {
+    "text": "weighted sum: 3.6 → probability: 0.973",
+    "images": []
+  },
+  "neuron.p1": {
+    "text": "weights: [3.4  1.27] accuracy: 0.905",
+    "images": []
+  },
+  "neuron.p2": {
+    "text": "",
+    "images": [
+      "/lesson-charts/neuron.p2.png"
+    ]
+  },
+  "neuron.p3": {
+    "text": "one neuron:       0.75\nalways \"no\":      0.75",
+    "images": []
+  },
+  "neuron.challenge": {
+    "text": "accuracy: 0.91",
+    "images": []
+  },
+  "layers.main": {
+    "text": "one neuron:       0.747\n8 hidden neurons: 0.893\nweight shapes: [(2, 8), (8, 1)]",
+    "images": []
+  },
+  "layers.p0": {
+    "text": "by hand: 0.556 · predict_proba: 0.556",
+    "images": []
+  },
+  "layers.p1": {
+    "text": " 1 hidden neurons:   5 weights, test accuracy 0.747\n 2 hidden neurons:   9 weights, test accuracy 0.773\n 4 hidden neurons:  17 weights, test accuracy 0.920\n 8 hidden neurons:  33 weights, test accuracy 0.893\n32 hidden neurons: 129 weights, test accuracy 0.853",
+    "images": []
+  },
+  "layers.p2": {
+    "text": "",
+    "images": [
+      "/lesson-charts/layers.p2.png"
+    ]
+  },
+  "layers.challenge": {
+    "text": "4 hidden neurons: 0.92",
+    "images": []
+  },
+  "activations.main": {
+    "text": "ReLU:    [0.  0.  0.  0.5 2. ]\nsigmoid: [0.119 0.378 0.5   0.622 0.881]\ntanh:    [-0.964 -0.462  0.     0.462  0.964]\ntwo linear layers:  [-0.963]\none combined layer: [-0.963]",
+    "images": []
+  },
+  "activations.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/activations.p0.png"
+    ]
+  },
+  "activations.p1": {
+    "text": " 1 layer : sigmoid 0.2500000   ReLU 1.0\n 5 layers: sigmoid 0.0009766   ReLU 1.0\n10 layers: sigmoid 0.0000010   ReLU 1.0",
+    "images": []
+  },
+  "activations.p2": {
+    "text": "identity  test accuracy 0.720\nrelu      test accuracy 0.933\ntanh      test accuracy 0.893",
+    "images": []
+  },
+  "activations.p3": {
+    "text": "[0.659 0.242 0.099] total: 1.0",
+    "images": []
+  },
+  "activations.challenge": {
+    "text": "Leaky ReLU: [-0.2  -0.05  0.    0.5   2.  ]",
+    "images": []
+  },
+  "gd.main": {
+    "text": "batch 200:   10 updates in 10 epochs, loss 0.573\nbatch  32:   70 updates in 10 epochs, loss 0.349\nbatch   1: 2000 updates in 10 epochs, loss 0.217",
+    "images": []
+  },
+  "gd.p0": {
+    "text": "plain SGD       loss after 50 epochs: 0.618\nSGD + momentum  loss after 50 epochs: 0.522\nAdam            loss after 50 epochs: 0.501",
+    "images": []
+  },
+  "gd.p1": {
+    "text": "learning rate 0.0001 loss after 50 epochs: 0.823\nlearning rate 0.01   loss after 50 epochs: 0.522\nlearning rate 0.5    loss after 50 epochs: 0.270\nlearning rate 10.0   loss after 50 epochs: 8.200",
+    "images": []
+  },
+  "gd.p2": {
+    "text": "",
+    "images": [
+      "/lesson-charts/gd.p2.png"
+    ]
+  },
+  "gd.challenge": {
+    "text": "batch   8:  250 updates in 10 epochs, loss 0.255",
+    "images": []
+  },
+  "backprop.main": {
+    "text": "hidden: [0.475 0.858] output: 0.405 loss: 0.903\ngrad W2: [-0.282 -0.51 ]\ngrad W1: [[-0.148, -0.297], [0.072, 0.145]]\nloss after one step: 0.68",
+    "images": []
+  },
+  "backprop.p0": {
+    "text": "numeric gradient for W1[0,0]: -0.1483",
+    "images": []
+  },
+  "backprop.p1": {
+    "text": "-0.5946 × 0.2494 × 1.0 = -0.1483",
+    "images": []
+  },
+  "backprop.p2": {
+    "text": "step  1: loss 0.680\nstep  5: loss 0.265\nstep 10: loss 0.136\nstep 20: loss 0.065",
+    "images": []
+  },
+  "backprop.challenge": {
+    "text": "loss after one step: 0.495",
+    "images": []
+  },
+  "loop.main": {
+    "text": "epoch 100: train loss 0.400, validation loss 0.325\nepoch 200: train loss 0.330, validation loss 0.240\nepoch 300: train loss 0.304, validation loss 0.228\nepoch 400: train loss 0.301, validation loss 0.206\nepoch 500: train loss 0.295, validation loss 0.199\nbest validation loss 0.185 at epoch 490",
+    "images": []
+  },
+  "loop.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/loop.p0.png"
+    ]
+  },
+  "loop.p1": {
+    "text": "stopped after 66 epochs · best validation accuracy: 0.933",
+    "images": []
+  },
+  "loop.p2": {
+    "text": "train accuracy 0.924 · validation accuracy 0.947",
+    "images": []
+  },
+  "loop.challenge": {
+    "text": "best validation loss 0.166 at epoch 382",
+    "images": []
+  },
+  "embeddings.main": {
+    "text": "espresso: {'cappuccino': 1.0, 'flat white': 1.0, 'croissant': 0.98}\nmuffin:   {'cookie': 1.0, 'latte': 0.87, 'hot chocolate': 0.87}",
+    "images": []
+  },
+  "embeddings.p0": {
+    "text": "one-hot length: 14 → embedding: [-1.219  0.114]\nrow lookup:       [-1.219  0.114]",
+    "images": []
+  },
+  "embeddings.p1": {
+    "text": "",
+    "images": [
+      "/lesson-charts/embeddings.p1.png"
+    ]
+  },
+  "embeddings.p2": {
+    "text": "one-hot: length 14 · similarity latte–hot chocolate: 0.0\nembedding: length 2 · similarity latte–hot chocolate: 1.0",
+    "images": []
+  },
+  "embeddings.challenge": {
+    "text": "matcha: {'green tea': 1.0, 'fruit cup': 1.0, 'porridge': 1.0}",
+    "images": []
+  },
+  "cnn.main": {
+    "text": "[[ 0  0  7  8 13 16 15  1]\n [ 0  0  7  7  4 11 12  0]\n [ 0  0  0  0  8 13  1  0]\n [ 0  4  8  8 15 15  6  0]\n [ 0  2 11 15 15  4  0  0]\n [ 0  0  0 16  5  0  0  0]\n [ 0  0  9 15  1  0  0  0]\n [ 0  0 13  5  0  0  0  0]]\n[[-14 -15 -11 -25  -3  39]\n [-15 -11 -12 -24   8  39]\n [-19 -17 -19  -9  31  32]\n [-19 -33 -16  20  29  19]\n [-20 -44  -1  42  21   4]\n [-22 -36  16  36   6   0]]\n[[-11 -11  39]\n [-17  20  32]\n [-20  42  21]]",
+    "images": []
+  },
+  "cnn.p0": {
+    "text": "",
+    "images": [
+      "/lesson-charts/cnn.p0.png"
+    ]
+  },
+  "cnn.p1": {
+    "text": "test accuracy on 450 digits: 0.973",
+    "images": []
+  },
+  "cnn.p2": {
+    "text": "dense layer, 64 neurons:   9,633,792 weights\nconv layer, 64 3×3 kernels: 1,728 weights",
+    "images": []
+  },
+  "cnn.p3": {
+    "text": "[-14 -15 -11 -25  -3  39]",
+    "images": []
+  },
+  "cnn.challenge": {
+    "text": "[[  7  15  20  16  22  18]\n [ -5  -6 -13 -16  -9   2]\n [-13 -28 -33 -13   3  10]\n [ 12   4  10  17  31  21]\n [  4   4  16  18  18   4]\n [-13  -2   3  16   5   0]]",
+    "images": []
+  },
+  "transformers.main": {
+    "text": "Maya     0.12 █████\nordered  0.07 ███\na        0.05 ██\nlatte    0.51 █████████████████████\nbut      0.05 ██\nit       0.09 ████\nwas      0.05 ██\ncold     0.05 ██",
+    "images": []
+  },
+  "transformers.p0": {
+    "text": "Maya     looks most at latte    (0.27)\nordered  looks most at latte    (0.45)\na        looks most at latte    (0.27)\nlatte    looks most at cold     (0.20)\nbut      looks most at Maya     (0.12)\nit       looks most at latte    (0.51)\nwas      looks most at latte    (0.18)\ncold     looks most at latte    (0.38)",
+    "images": []
+  },
+  "transformers.p1": {
+    "text": "new vector for \"it\": [0.12 0.07 0.05 0.51 0.05 0.09 0.05 0.05]",
+    "images": []
+  },
+  "transformers.p2": {
+    "text": "\"it\" can see: {'Maya': 0.14, 'ordered': 0.08, 'a': 0.06, 'latte': 0.57, 'but': 0.06, 'it': 0.1}",
+    "images": []
+  },
+  "transformers.p3": {
+    "text": "without scaling [0. 0. 0. 0. 1.]\ndivided by √64  [0.074 0.104 0.192 0.098 0.531]",
+    "images": []
+  },
+  "transformers.challenge": {
+    "text": "Maya     0.16 ██████\nordered  0.09 ████\na        0.07 ███\nlatte    0.38 ███████████████\nbut      0.07 ███\nit       0.09 ████\nwas      0.07 ███\ncold     0.07 ███",
+    "images": []
+  }
+}

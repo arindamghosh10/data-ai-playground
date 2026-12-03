@@ -110,3 +110,13 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
   quoted number to `tests/unit/ml-track-facts.test.ts`.
 - Widgets use the exact TypeScript algorithms in `src/lib/mllab.ts` / `src/lib/mlwidgets.ts`; where they mirror a
   scikit-learn model, the test compares them with it.
+
+## Deep learning topics
+
+- Examples live in `src/data/dl.ts` (`DL_SOURCES`). Runnable code uses NumPy or scikit-learn only: both work in
+  browser Python. PyTorch doesn't, so PyTorch code is shown read-only (`TORCH_LOOP` via `CodeExplain`, or `ToolTabs`
+  with a "Read-only here" note) and never claims an output.
+- Data comes from `src/lib/dldata.ts`. Quote numbers through `DLF` and add any other quoted number to
+  `tests/unit/dl-track-facts.test.ts`.
+- Widgets train real (small) networks in TypeScript with `src/lib/dllab.ts`; train only on demand and cache the
+  result (`memo` in `src/lib/dlwidgets.ts`) so pages stay fast on phones.
