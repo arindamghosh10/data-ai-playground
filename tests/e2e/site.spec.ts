@@ -874,7 +874,7 @@ test.describe("Deep learning topics", () => {
 
 test.describe("LLM topics", () => {
   test.setTimeout(120_000);
-  const slugs = ["tokens", "attention", "how-llms-are-trained", "prompting", "calling-an-llm-api", "structured-outputs"];
+  const slugs = ["tokens", "attention", "how-llms-are-trained", "prompting", "calling-an-llm-api", "structured-outputs", "embeddings-and-vector-search", "rag", "fine-tuning-vs-rag", "evaluating-llms", "cost-and-speed", "safety-and-guardrails"];
   for (const slug of slugs) {
     test(`LLM topic "${slug}" loads, animates and runs (or explains a failed download)`, async ({ page }) => {
       const errors: string[] = [];
@@ -967,5 +967,58 @@ test.describe("LLM topics", () => {
     await expect(w.locator(".llm-verdict")).toContainText("ok");
     await w.getByRole("button", { name: "Answer 6" }).click();
     await expect(w.locator(".llm-verdict")).toContainText("rating should be int");
+  });
+
+  test("part 2 widgets respond to input", async ({ page }) => {
+    const open = async (slug: string) => {
+      await page.goto(`/topics/llm/${slug}/`);
+      const w = page.locator('astro-island[component-url*="LLMWidgets2"]').first();
+      await w.scrollIntoViewIfNeeded();
+      await expect(w).not.toHaveAttribute("ssr", "");
+      return w;
+    };
+    let w = await open("embeddings-and-vector-search");
+    await expect(w.locator(".llm-hits li").first()).toContainText("A drink arrived cold or wrong");
+    await expect(w.locator(".llm-hits li").first()).toContainText("0.62");
+    await w.getByRole("button", { name: "I want my money back" }).click();
+    await expect(w.locator(".isl-status")).toContainText("every score is 0");
+    await w.getByRole("searchbox", { name: /Search the help center/ }).fill("can I bring my dog");
+    await expect(w.locator(".llm-hits li").first()).toContainText("Dogs and pets");
+
+    w = await open("rag");
+    await expect(w.locator(".llm-pre")).toContainText('<doc id="cold-drink">');
+    await w.getByRole("combobox", { name: /Question/ }).selectOption("Do you sell bicycles?");
+    await expect(w.locator(".llm-verdict")).toContainText("I don't know");
+    await expect(w.locator(".llm-pre")).toHaveCount(0);
+
+    w = await open("fine-tuning-vs-rag");
+    await expect(w.locator(".llm-verdict")).toContainText("prompting");
+    const ex = w.getByRole("slider", { name: /Good examples/ });
+    await ex.focus();
+    await page.keyboard.press("End");
+    await expect(w.locator(".llm-verdict")).toContainText("Start with: fine-tuning");
+    await w.getByRole("checkbox", { name: /facts change often/ }).check();
+    await expect(w.locator(".llm-verdict")).toContainText("Start with: RAG");
+
+    w = await open("evaluating-llms");
+    await expect(w.locator(".db-tile").nth(2)).toContainText("2");
+    await w.getByRole("checkbox", { name: /Only questions where/ }).check();
+    await expect(w.locator("tbody tr")).toHaveCount(5);
+    await w.getByRole("button", { name: "LLM judge (4+)" }).click();
+    await expect(w.locator(".isl-status")).toContainText("matcha");
+
+    w = await open("cost-and-speed");
+    await expect(w.locator(".db-tile").nth(1)).toContainText("$1,650");
+    await w.getByRole("checkbox", { name: /Batch/ }).check();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("$825");
+    await w.getByRole("button", { name: "Small model" }).click();
+    await expect(w.locator(".isl-status")).toContainText("small model $1 in");
+
+    w = await open("safety-and-guardrails");
+    await expect(w.locator(".llm-gen")).toContainText("[EMAIL]");
+    await w.getByRole("button", { name: "Ticket 3" }).click();
+    await expect(w.locator(".db-tile").nth(1)).toContainText("flagged");
+    await w.getByRole("textbox", { name: /customer's message/ }).fill("Card 4111 1111 1111 1111, call +1 212 555 0147");
+    await expect(w.locator(".llm-gen")).toHaveText("Card [CARD], call [PHONE]");
   });
 });

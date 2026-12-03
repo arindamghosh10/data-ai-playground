@@ -1,0 +1,154 @@
+---
+title: "Embeddings & vector search"
+description: "Learn how search by meaning works: turn text into vectors, compare them with cosine similarity, measure hit rate, and see where embedding models and vector databases fit, with scikit-learn and NumPy. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["dl/embeddings", "llm/tokens"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { SearchLab } from "../../../components/islands/LLMWidgets2.tsx";
+import { LLMT, LLMF } from "../../../data/llm";
+import { searchSteps } from "../../../data/animations/llm";
+export const t = LLMT.search;
+
+<Why>an LLM only knows what's in its prompt. To answer from your documents, you first have to find the right ones, fast, among thousands. Vector search is how: it's the "retrieval" in RAG, and it powers search boxes, recommendations and duplicate detection.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Turn every document into a **vector** (a list of numbers), turn the question into a vector the same way, and return the documents whose vectors point in the most similar direction (**cosine similarity**). Our first version uses word-weight vectors (**TF-IDF**): asked "My delivery drink arrived cold", it ranks the article about cold drinks first with a score of **{LLMF.searchTop}**. **Embedding models** make better vectors that capture meaning, not just shared words.
+
+<StepAnimation client:idle steps={searchSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Chunk", "Split documents into short pieces (a paragraph or a few hundred tokens), so each result is focused."],
+  ["Embed", "Turn each chunk into a vector with an embedding model (or TF-IDF, as here). Store the vectors: that's the index."],
+  ["Query", "Turn the question into a vector with the same model, and score it against the index with cosine similarity."],
+  ["Return the top k", "Keep the best few, ideally above a minimum score, and measure how often the right one is among them."],
+]} />
+
+**Try it.** Search Maya's help center. Notice which words are shared, and what happens with "money back".
+
+<SearchLab client:visible />
+
+<Deeper summary="Go deeper: embedding models and vector databases">
+
+An embedding model is a neural network trained so that texts with similar meaning get nearby vectors, usually with hundreds or thousands of numbers. That's why it finds "refund" for "money back", across wording and even languages. Vector databases (or a vector column in Postgres) store millions of vectors and use approximate nearest-neighbor indexes to answer in milliseconds. Many teams combine both kinds of search (**hybrid search**): keywords catch exact names and codes, embeddings catch meaning.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads scikit-learn, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Search for &#x27;can I bring my dog&#x27; instead." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: searching articles" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+On seven test questions, the right article is first for {LLMF.hitAt1} of {LLMF.hitOf} and in the top 3 for {LLMF.hitAt3}. The misses are wording problems ("deliver" vs "delivery", "money back" vs "refund"): exactly what embeddings improve.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Never measuring the search.">
+If retrieval returns the wrong article, the best model can't answer well. Keep a set of questions with known right answers and track the hit rate.
+</Mistake>
+
+<Mistake title="2. Embedding whole documents.">
+One vector for a 50-page PDF blurs everything together. Chunk it, and keep the title or section with each chunk.
+</Mistake>
+
+<Mistake title="3. Mixing embedding models.">
+Vectors from different models (or versions) aren't comparable. Re-embed everything when you change the model.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Support" role="AI engineer" title="Finding help articles for a chatbot (RAG)" code={"hits = index.search(embed(question), k=5)"} />
+  <UseCase industry="Retail" role="Data scientist" title="&quot;Similar products&quot; on a product page" code={"similar = np.argsort(-(item_vecs @ item_vecs[i]))[1:6]"} />
+  <UseCase industry="Legal" role="ML engineer" title="Spotting near-duplicate contracts" code={"dupes = pairs[cosine > 0.95]"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Cosine similarity of 1 means the two vectors…" options={[
+  { text: "Point in the same direction", correct: true, why: "Maximum similarity." },
+  { text: "Have nothing in common", why: "That's 0 (for these positive vectors)." },
+]} />
+
+<Quiz q="2. Why does TF-IDF miss &quot;money back&quot; → &quot;refund&quot;?" options={[
+  { text: "It only matches shared words, and they share none", correct: true, why: "Embedding models are trained to match meaning." },
+  { text: "The question is too short", why: "Length isn't the issue; vocabulary is." },
+]} />
+
+<Quiz q="3. What's hit rate at 3?" options={[
+  { text: "How often the right document is among the top 3 results", correct: true, why: "A simple, useful retrieval metric." },
+  { text: "The share of documents with a score above 3", why: "Cosine scores are at most 1." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "sentence-transformers", lang: "python", code: "from sentence_transformers import SentenceTransformer\nmodel = SentenceTransformer(\"all-MiniLM-L6-v2\")\nvecs = model.encode(docs, normalize_embeddings=True)\nscores = vecs @ model.encode(query, normalize_embeddings=True)", note: "Open embedding models that run on your own machine. Read-only here: too heavy for browser Python." },
+  { label: "pgvector", lang: "sql", code: "SELECT id, title\nFROM articles\nORDER BY embedding <=> :query_embedding\nLIMIT 3;", note: "Vector search inside Postgres; <=> is cosine distance." },
+  { label: "FAISS", lang: "python", code: "import faiss\nindex = faiss.IndexFlatIP(vecs.shape[1])\nindex.add(vecs)\nscores, ids = index.search(query_vecs, 3)", note: "A fast library for searching millions of vectors." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's an embedding, and how is it used for search?" say="A vector of meaning; similar texts get nearby vectors; search = nearest neighbors." check="Connects vectors to search.">
+    An embedding model maps text to a fixed-length vector so that similar meanings are close together. Embed all documents once, embed each query, and return the documents with the highest cosine similarity.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Users search for product codes like 'XR-220' and vector search misses them. Why, and what do you do?" say="Embeddings blur exact tokens; add keyword search (hybrid)." check="Knows hybrid search.">
+    Embeddings capture meaning, not exact strings, so rare codes and names can get lost. Combine keyword search (BM25) with vector search and merge the rankings, and evaluate both on real queries.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="How do you pick chunk size?" say="Measure retrieval and answer quality on real questions for a few sizes." check="Treats it as an experiment.">
+    Small chunks are precise but can lose context; big ones carry context but dilute the match and cost more tokens. Try a few sizes (with some overlap), measure hit rate and final answer quality on a labeled question set, and keep titles or headings with each chunk.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="embeddings and vector search" items={["What's cosine similarity?", "What's a vector database?", "What's hybrid search?", "How do you evaluate retrieval?"]} />
+
+</Section>
+
+<Summary title="Vector search in four lines">
+
+- Documents and questions become vectors; similar ones point the same way.
+- Cosine similarity ranks documents; keep the top k.
+- Word vectors match words; embedding models match meaning.
+- Measure hit rate on real questions before trusting a search.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["embedding", "A vector that represents the meaning of a text."],
+  ["cosine similarity", "How closely two vectors point the same way, up to 1."],
+  ["TF-IDF", "Word-weight vectors: frequent in this text, rare elsewhere."],
+  ["vector database", "Stores vectors and finds the nearest ones quickly."],
+  ["hit rate at k", "How often the right result is in the top k."],
+]} />

@@ -7,6 +7,8 @@
  */
 import OUT from "./llm-outputs.json";
 import { buildTopics, type Outputs, type SnippetSource } from "./snippets";
+import { LLM2_SOURCES } from "./llm2-sources";
+export { RAG_CALL } from "./llm2-sources";
 
 const BPE = `import re
 from collections import Counter
@@ -439,6 +441,8 @@ print(review.city, review.sentiment, review.rating)`,
   ],
 };
 
+Object.assign(LLM_SOURCES, LLM2_SOURCES);
+
 export const LLMT = buildTopics(LLM_SOURCES, OUT as Outputs);
 
 const O = OUT as Outputs;
@@ -471,5 +475,37 @@ export const LLMF = {
   /** The 6×6 causal attention weights printed by the attention example, one row per token. */
   attWeights: (O["attention.main"]?.text ?? "").split("\n").slice(0, 6).map((l) => (l.match(/\d+(?:\.\d*)?/g) ?? []).map(Number)),
   storyLen: grab("training.main", /^(i .*)$/m).split(" ").length,
+  // ---------- part 2 ----------
+  vocab: grab("search.main", /\(16, (\d+)\)/),
+  searchTop: grab("search.main", /^([\d.]+) +A drink arrived cold/m),
+  hitAt1: grab("search.p2", /hit rate at 1: (\d+) of/),
+  hitAt3: grab("search.p2", /hit rate at 3: (\d+) of/),
+  hitOf: grab("search.p2", /hit rate at 1: \d+ of (\d+)/),
+  ragK: [1, 2, 3].map((k) => grab("rag.p0", new RegExp(`k=${k}: right article found for (\\d+) of`))),
+  nTrain: grab("finetune.main", /^(\d+) training and/m),
+  nValid: grab("finetune.main", /training and (\d+) validation/),
+  ftTokens: grab("finetune.main", /about (\d+) tokens per pass/),
+  ftCost: grab("finetune.p2", /about \$([\d.]+)/),
+  passV1: grab("evals.main", /pass_v1 +([\d.]+)/),
+  passV2: grab("evals.main", /pass_v2 +([\d.]+)/),
+  regressions: [...(O["evals.main"]?.text ?? "").matchAll(/^ +(\d+) /gm)].map((m) => m[1]),
+  judgeV1: grab("evals.p0", /v1: mean score ([\d.]+)/),
+  judgeV2: grab("evals.p0", /v2: mean score ([\d.]+)/),
+  agreeV2: grab("evals.p0", /v2:.*\n.*agrees with the keyword grade on (\d+)%/),
+  evalDiff: grab("evals.p2", /v2 − v1: ([+-][\d.]+)/),
+  ciLow: grab("evals.p2", /interval ([+-][\d.]+) to/),
+  ciHigh: grab("evals.p2", /to ([+-][\d.]+)\)/),
+  dayCost: grab("cost.main", /one day: \$([\d.]+)/),
+  monthCost: grab("cost.main", /about \$(\d+) a month/),
+  summariesCost: grab("cost.main", /^summaries +\d+ +([\d.]+)/m),
+  supportNoCache: grab("cost.p0", /without caching: \$([\d.]+)/),
+  supportCache: grab("cost.p0", /with caching: +\$([\d.]+)/),
+  batched: grab("cost.p1", /batched: \$([\d.]+)/),
+  tagLarge: grab("cost.p2", /large model: \$([\d.]+)/),
+  tagSmall: grab("cost.p2", /small model: \$([\d.]+)/),
+  supportP95: grab("cost.main", /^support +\d+ +[\d.]+ +[\d.]+ +([\d.]+)/m),
+  redactions: grab("safety.main", /^(\{'EMAIL'.*\})$/m),
+  redactTotal: String([...grab("safety.main", /^(\{'EMAIL'.*\})$/m).matchAll(/: (\d+)/g)].reduce((a, m) => a + Number(m[1]), 0)),
+  flagged: String((O["safety.p0"]?.text.match(/^flagged:/gm) ?? []).length),
   usableAfterClean: String((O["structured.p0"]?.text.match(/ ok$/gm) ?? []).length),
 };

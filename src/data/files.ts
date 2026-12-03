@@ -1,6 +1,6 @@
 /** Small files available to Python lessons at /data/… (written into Python's virtual disk). */
 import { COFFEE_ORDERS, LONDON_DAYS } from "../lib/statdata";
-import { CORPUS_TEXT, RAW_OUTPUTS, SAVED_RESPONSE } from "../lib/llmdata";
+import { CORPUS_TEXT, EVAL_ROWS, FAQ, RAW_OUTPUTS, SAVED_RESPONSE, SUPPORT_REPLIES, TICKETS, USAGE_LOG } from "../lib/llmdata";
 import { MEMBERS, STORE_DAYS } from "../lib/mldata";
 import { BASKETS, ICED, TASTE } from "../lib/dldata";
 import { cities, customers, orders, sales, SALES_COLUMNS, CUSTOMER_COLUMNS } from "./datasets";
@@ -21,6 +21,12 @@ export const WEATHER_JSON = JSON.stringify({
 const csv = (cols: string[], rows: Record<string, string | number | null>[]) =>
   [cols.join(","), ...rows.map((r) => cols.map((c) => (r[c] === null ? "" : String(r[c]))).join(","))].join("\n") + "\n";
 
+/** CSV with standard quoting, for text that contains commas or quotes. */
+const quotedCsv = (rows: Record<string, string | number>[]) => {
+  const q = (v: string | number) => (typeof v === "string" && /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : String(v));
+  const cols = Object.keys(rows[0]);
+  return [cols.join(","), ...rows.map((r) => cols.map((c) => q(r[c])).join(","))].join("\n") + "\n";
+};
 export const SALES_CSV = csv(SALES_COLUMNS, sales as unknown as Record<string, string | number | null>[]);
 export const CUSTOMERS_CSV = csv(CUSTOMER_COLUMNS, customers as unknown as Record<string, string | number | null>[]);
 
@@ -66,4 +72,9 @@ export const FILES: Record<string, string> = {
   "/data/cafe_text.txt": CORPUS_TEXT,
   "/data/api_response.json": JSON.stringify(SAVED_RESPONSE, null, 2),
   "/data/raw_outputs.json": JSON.stringify(RAW_OUTPUTS, null, 2),
+  "/data/faq.json": JSON.stringify(FAQ, null, 2),
+  "/data/support_replies.csv": quotedCsv(SUPPORT_REPLIES),
+  "/data/eval_answers.csv": quotedCsv(EVAL_ROWS),
+  "/data/usage_log.csv": quotedCsv(USAGE_LOG),
+  "/data/tickets.json": JSON.stringify(TICKETS, null, 2),
 };

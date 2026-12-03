@@ -1,0 +1,154 @@
+---
+title: "Cost & speed of LLM apps"
+description: "Learn to measure and cut the cost and latency of LLM features: cost per call from a usage log, p50 and p95 latency, prompt caching, batching and smaller models, with pandas. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["llm/calling-an-llm-api", "pandas/groupby"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { CostCalc } from "../../../components/islands/LLMWidgets2.tsx";
+import { LLMT, LLMF } from "../../../data/llm";
+import { costSteps } from "../../../data/animations/llm";
+export const t = LLMT.cost;
+
+<Why>a feature that costs a fraction of a cent per call can cost thousands a month at scale, and an answer that takes eight seconds feels broken. Measuring cost and speed per feature, and knowing the levers that cut them, is everyday work for anyone running LLMs in production.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Cost = input tokens × input price + output tokens × output price, added up over every call. Speed = time to the first token + output tokens ÷ tokens per second. Log both for every call. Maya's app spends **${LLMF.dayCost} a day** (about ${LLMF.monthCost} a month at example prices), and most of it goes to a few long summaries.
+
+<StepAnimation client:idle steps={costSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Log every call", "Feature, model, input, cached and output tokens, time to first token, total time, and errors."],
+  ["Find the big spenders", "Group by feature: which cost the most, which are slowest at p95?"],
+  ["Pull the free levers", "Cache shared prompt prefixes, batch non-urgent work, cap output length, trim unneeded context."],
+  ["Right-size the model", "Use smaller models for simple tasks, checked with an eval; keep the large one where quality needs it."],
+]} />
+
+**Try it.** Price a feature per month. Try caching, batching and the smaller model.
+
+<CostCalc client:visible />
+
+<Deeper summary="Go deeper: what makes answers slow">
+
+Reading the prompt is fast because it happens in parallel; writing the answer happens one token at a time. So output length dominates total time, and time to first token grows with prompt length. Streaming doesn't make the answer finish sooner, but people see text right away, which feels much faster. For the slow tail (p95, p99), set timeouts, retry carefully, and watch for very long inputs. Thinking models spend extra output tokens reasoning before they answer: better quality on hard tasks, at a cost in time and money.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add a column for cost per call in cents and print the most expensive call." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a usage log" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+Caching cuts support from ${LLMF.supportNoCache} to ${LLMF.supportCache} a day; batching halves summaries to ${LLMF.batched}; a smaller model would cut tagging from ${LLMF.tagLarge} to ${LLMF.tagSmall}, if an eval shows it's good enough.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Only watching the average latency.">
+The average hides the slow calls people complain about. Track p95 (1 call in 20 is slower) per feature.
+</Mistake>
+
+<Mistake title="2. Breaking the cache by accident.">
+Caching needs an identical beginning. A date, user name or shuffled examples at the top of the prompt make every call a miss. Put changing parts last.
+</Mistake>
+
+<Mistake title="3. Switching to a cheaper model without an eval.">
+Savings mean nothing if answers get worse. Measure quality on the same test set first.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="Platform engineer" title="A dashboard of cost and p95 latency per feature" code={"log.groupby(\"feature\").agg(cost=(\"cost\", \"sum\"), p95=(\"total_ms\", lambda s: s.quantile(.95)))"} />
+  <UseCase industry="Finance" role="Data engineer" title="Nightly report summaries through the Batches API" code={"client.messages.batches.create(requests=jobs)"} />
+  <UseCase industry="Retail" role="AI engineer" title="Routing simple questions to a smaller model" code={"model = SMALL if is_simple(q) else LARGE"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What usually dominates how long an answer takes?" options={[
+  { text: "How many output tokens it writes", correct: true, why: "They're generated one at a time." },
+  { text: "How many words are in the question", why: "Input is processed in parallel, much faster per token." },
+]} />
+
+<Quiz q="2. Every call starts with the same 3,000-token policy. What helps most?" options={[
+  { text: "Prompt caching for that shared beginning", correct: true, why: "Cached input is read at a fraction of the price." },
+  { text: "Raising max_tokens", why: "That only allows longer outputs." },
+]} />
+
+<Quiz q="3. What does p95 latency of 4 seconds mean?" options={[
+  { text: "95% of calls finish within 4 seconds; 1 in 20 takes longer", correct: true, why: "It describes the slow tail." },
+  { text: "The average call takes 4 seconds", why: "That's the mean, a different number." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Prompt caching", lang: "python", code: "client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=500,\n    system=[{\"type\": \"text\", \"text\": POLICY,\n             \"cache_control\": {\"type\": \"ephemeral\"}}],\n    messages=[{\"role\": \"user\", \"content\": question}],\n)", note: "Mark the shared prefix as cacheable; usage then reports cached tokens. Read-only here." },
+  { label: "Batches", lang: "python", code: "client.messages.batches.create(requests=[\n    {\"custom_id\": f\"report-{i}\", \"params\": {\n        \"model\": \"claude-opus-5-5\", \"max_tokens\": 800,\n        \"messages\": [{\"role\": \"user\", \"content\": r}]}}\n    for i, r in enumerate(reports)\n])", note: "Send many requests at once at a discount; collect results later. Read-only here." },
+  { label: "Streaming", lang: "python", code: "with client.messages.stream(model=\"claude-opus-5-5\", max_tokens=500,\n                            messages=messages) as stream:\n    for text in stream.text_stream:\n        send_to_browser(text)", note: "Show text as it's written. Read-only here." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How is the cost of an LLM call calculated?" say="Input tokens × input price + output tokens × output price; cached input is cheaper." check="Knows the formula.">
+    Providers charge per million tokens, with output tokens priced higher than input. Cached input is billed at a fraction of the normal price, and batch requests at a discount. Multiply by calls per day to get the bill.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your LLM bill doubled this month. How do you investigate?" say="Break cost down by feature, tokens and model; look for changes." check="Systematic, data-driven.">
+    Group the usage log by feature and day: did call volume grow, or tokens per call? Check recent prompt changes (longer context, more examples), cache hit rates, retries, and whether a feature switched models. Then pull the levers: caching, output caps, batching, smaller models.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="How can you make a chat feel faster without a faster model?" say="Stream, shorten outputs, cache prefixes, parallelize steps." check="Separates perceived and real latency.">
+    Stream tokens so text appears immediately; ask for shorter answers; cache the shared prompt prefix to cut time to first token; run independent steps (like retrieval and a moderation check) in parallel; and show progress for long operations.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="LLM cost and latency" items={["What's prompt caching?", "What's time to first token?", "When should you use batch processing?", "How do you choose a model size?"]} />
+
+</Section>
+
+<Summary title="Cost & speed in four lines">
+
+- Cost is tokens × prices; log tokens for every call.
+- Speed is time to first token plus output ÷ tokens per second.
+- Cache shared prefixes, batch what can wait, cap outputs.
+- Use smaller models where an eval says they're good enough.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["prompt caching", "Reusing a processed prompt prefix at a lower price."],
+  ["batch API", "Many requests answered later, at a discount."],
+  ["time to first token", "How long until the answer starts appearing."],
+  ["p95 latency", "The time 95% of calls finish within."],
+  ["model routing", "Sending each request to the cheapest model that handles it well."],
+]} />

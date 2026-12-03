@@ -4,8 +4,8 @@
  */
 type AnimRow = AnimStep["tables"][number]["rows"][number];
 import type { AnimStep } from "../../components/animations/StepAnimation";
-import { CORPUS_TEXT, RAW_OUTPUTS, SAVED_RESPONSE } from "../../lib/llmdata";
-import { checkOutput, cleanOutput, costOf, estimateTokens, MERGES, nextWords, PROMPT_PARTS, splitWords, tokensOf } from "../../lib/llmlab";
+import { CORPUS_TEXT, EVAL_ROWS, FAQ, RAW_OUTPUTS, SAVED_RESPONSE, SUPPORT_REPLIES, TICKETS, USAGE_LOG } from "../../lib/llmdata";
+import { checkOutput, cleanOutput, costOf, estimateTokens, FAQ_INDEX, keywordPass, looksLikeInjection, MERGES, nextWords, PROMPT_PARTS, recommend, redact, searchFaq, splitWords, tokensOf } from "../../lib/llmlab";
 import { LLMF } from "../llm";
 
 const r = (v: number, d = 2) => String(Math.round(v * 10 ** d) / 10 ** d);
@@ -92,4 +92,68 @@ export const structuredSteps: AnimStep[] = [
   { caption: "Checks 2 to 4: every field present, with the right type, and only labels we allow.", tables: [{ title: "full check", columns: ["#", "verdict"], rows: RAW_OUTPUTS.map((t, i) => ({ id: i, cells: [i + 1, checkOutput(t)], state: checkOutput(t) === "ok" ? ("hit" as const) : ("out" as const) })) }] },
   { caption: "Cleaning up the wrapping (fences, extra text) rescues some answers. Wrong values still fail, as they should.", tables: [{ title: "after cleanup", columns: ["#", "verdict"], rows: RAW_OUTPUTS.map((t, i) => ({ id: i, cells: [i + 1, checkOutput(cleanOutput(t))], state: checkOutput(cleanOutput(t)) === "ok" ? ("hit" as const) : ("out" as const) })) }] },
   { caption: `Raw: ${LLMF.usable} of 8 usable. Cleaned: ${LLMF.usableAfterClean} of 8. With structured outputs, the API makes the model follow a schema, so every answer parses.`, tables: [{ title: "usable answers", columns: ["approach", "usable"], rows: [{ id: "a", cells: ["raw text", `${LLMF.usable} of 8`], state: "out" }, { id: "b", cells: ["cleaned", `${LLMF.usableAfterClean} of 8`] }, { id: "c", cells: ["structured outputs", "matches the schema"], state: "hit" }] }] },
+];
+
+// ---------- Embeddings & vector search ----------
+const SEARCH_Q = "My delivery drink arrived cold";
+const coldVec = [...FAQ_INDEX.vectors[FAQ.findIndex((f) => f.id === "cold-drink")]].sort((a, b) => b[1] - a[1]).slice(0, 4);
+const qVec = [...FAQ_INDEX.transform(SEARCH_Q)].sort((a, b) => b[1] - a[1]);
+export const searchSteps: AnimStep[] = [
+  { caption: `Every article becomes a vector: one weight per word in the vocabulary (${LLMF.vocab} words here). Words that are rare across articles but frequent in this one weigh most.`, tables: [{ title: "“A drink arrived cold or wrong”", columns: ["word", "weight"], hotCols: [1], rows: coldVec.map(([w, x]) => ({ id: w, cells: [w, r(x)] })) }] },
+  { caption: "The question is turned into a vector the same way. Common words like “my” are dropped.", tables: [{ title: `“${SEARCH_Q}”`, columns: ["word", "weight"], hotCols: [1], rows: qVec.map(([w, x]) => ({ id: w, cells: [w, r(x)], state: "new" as const })) }] },
+  { caption: "Cosine similarity scores the question against every article: 1 = same direction, 0 = nothing in common. The best scores win.", tables: [{ title: "top articles", columns: ["article", "score"], hotCols: [1], rows: searchFaq(SEARCH_Q).slice(0, 4).map((h, i) => ({ id: h.id, cells: [h.title, r(h.score)], state: i === 0 ? ("hit" as const) : undefined })) }] },
+  { caption: "But word vectors only match shared words. “I want my money back” shares none with the refunds article, so it scores 0.", tables: [{ title: "“I want my money back”", columns: ["article", "score"], rows: [{ id: "r", cells: ["Refunds", r(searchFaq("I want my money back").find((h) => h.id === "refunds")!.score)], state: "out" }] }] },
+  { caption: "Embedding models fix that: a neural network turns text into a vector of meaning, so “money back” lands near “refund”. A vector database stores millions of them and finds the nearest fast.", tables: [{ title: "real search", columns: ["step", "tool"], rows: [["embed every chunk", "embedding model"], ["store vectors", "vector database"], ["embed the question", "same model"], ["find nearest", "cosine similarity"]].map(([a, b], i) => ({ id: i, cells: [a, b], state: "new" as const })) }] },
+];
+
+// ---------- RAG ----------
+const RAG_Q = "My delivery came cold, what can you do?";
+const ragHits = searchFaq(RAG_Q).slice(0, 2);
+export const ragSteps: AnimStep[] = [
+  { caption: "A customer asks a question the model can't know the answer to: it depends on Maya's own policies.", tables: [{ title: "the question", columns: ["from", "text"], rows: [{ id: "q", cells: ["customer", RAG_Q] }] }] },
+  { caption: "Retrieve: search the help center and keep the best matches above a minimum score.", tables: [{ title: "retrieved", columns: ["article", "score"], hotCols: [1], rows: ragHits.map((h) => ({ id: h.id, cells: [h.id, r(h.score)], state: "hit" as const })) }] },
+  { caption: "Augment: put the articles into the prompt, each tagged with its id, with rules to use only them and to cite them.", tables: [{ title: "the prompt", columns: ["part", "contains"], rows: [["rules", "only these documents; cite ids"], ["documents", ragHits.map((h) => h.id).join(", ")], ["question", "at the end"]].map(([a, b]) => ({ id: a, cells: [a, b], state: "new" as const })) }] },
+  { caption: "Generate: the model answers from the articles and cites them. Your code checks that every cited id was one you sent.", tables: [{ title: "a grounded answer", columns: ["answer", "cites"], rows: [{ id: "a", cells: ["We've added a free drink to your loyalty account.", "cold-drink ✓"], state: "hit" }] }] },
+  { caption: "When nothing matches well, don't call the model at all. A clear “I don't know” beats a confident made-up answer.", tables: [{ title: "“Do you sell bicycles?”", columns: ["best score", "action"], rows: [{ id: "b", cells: [r(searchFaq("Do you sell bicycles?")[0].score), "say “I don't know”"], state: "out" }] }] },
+];
+
+// ---------- Fine-tuning vs RAG ----------
+export const finetuneSteps: AnimStep[] = [
+  { caption: "Three ways to change what a model does. They solve different problems, and they combine.", tables: [{ title: "options", columns: ["approach", "changes"], rows: [["prompting", "instructions per call"], ["RAG", "the knowledge it sees"], ["fine-tuning", "its habits: style, format"]].map(([a, b]) => ({ id: a, cells: [a, b] })) }] },
+  { caption: `Fine-tuning learns from examples. Maya has 12 support conversations: ${LLMF.nTrain} for training, ${LLMF.nValid} held back to check the result.`, tables: [{ title: "the data", columns: ["set", "examples"], rows: [{ id: "t", cells: ["training", LLMF.nTrain], state: "new" }, { id: "v", cells: ["validation", LLMF.nValid], state: "new" }] }] },
+  { caption: "Each example is a short conversation ending with the ideal answer, written as one JSON line.", tables: [{ title: "one example", columns: ["role", "content"], rows: [["system", "friendly support assistant…"], ["user", SUPPORT_REPLIES[0].question], ["assistant", SUPPORT_REPLIES[0].reply.slice(0, 30) + "…"]].map(([a, b]) => ({ id: a, cells: [a, b] })) }] },
+  { caption: `Training is billed per token per pass. 2,000 examples × 300 tokens × 3 passes is about $${LLMF.ftCost} at an example price. Collecting good examples is the real cost.`, tables: [{ title: "a realistic job", columns: ["item", "value"], rows: [["examples", "2,000"], ["passes (epochs)", "3"], ["cost", `$${LLMF.ftCost}`]].map(([a, b], i) => ({ id: a, cells: [a, b], state: i === 2 ? ("hit" as const) : undefined })) }] },
+  { caption: "The rule of thumb: facts that change or need sources → RAG. A fixed style with many examples → fine-tuning. Otherwise, a good prompt.", tables: [{ title: "which one?", columns: ["task", "approach"], rows: ([["latest menu", { factsChange: true, needsSources: false, fixedStyle: false, examples: 0, highVolume: false }], ["house style", { factsChange: false, needsSources: false, fixedStyle: true, examples: 2000, highVolume: false }], ["a few emails", { factsChange: false, needsSources: false, fixedStyle: false, examples: 0, highVolume: false }]] as const).map(([a, t]) => ({ id: a, cells: [a, recommend(t)], state: "new" as const })) }] },
+];
+
+// ---------- Evaluating LLMs ----------
+const evalRows = EVAL_ROWS.map((e) => ({ ...e, p1: keywordPass(e.keyword, e.v1), p2: keywordPass(e.keyword, e.v2) }));
+const mark = (b: boolean) => (b ? "✓" : "✗");
+export const evalsSteps: AnimStep[] = [
+  { caption: "An eval is a fixed set of test questions with a way to grade the answers. Here: 12 questions, and the keyword a correct answer must contain.", tables: [{ title: "test set (first 4)", columns: ["#", "must mention"], rows: evalRows.slice(0, 4).map((e) => ({ id: e.id, cells: [e.id, e.keyword] })) }] },
+  { caption: `Run prompt v1 on every question and grade it: ${Math.round(Number(LLMF.passV1) * 100)}% pass.`, tables: [{ title: "v1", columns: ["#", "v1"], rows: evalRows.map((e) => ({ id: e.id, cells: [e.id, mark(e.p1)], state: e.p1 ? undefined : ("out" as const) })) }] },
+  { caption: `Run v2, the new prompt, on the same questions: ${Math.round(Number(LLMF.passV2) * 100)}% pass. Better on average…`, tables: [{ title: "v1 vs v2", columns: ["#", "v1", "v2"], rows: evalRows.map((e) => ({ id: e.id, cells: [e.id, mark(e.p1), mark(e.p2)], state: e.p2 && !e.p1 ? ("hit" as const) : undefined })) }] },
+  { caption: "…but two questions that used to pass now fail. These regressions are what users notice first. Fix them before shipping.", tables: [{ title: "regressions", columns: ["#", "v2 answer"], rows: evalRows.filter((e) => e.p1 && !e.p2).map((e) => ({ id: e.id, cells: [e.id, e.v2], state: "out" as const })) }] },
+  { caption: `With only 12 questions the gain is uncertain: the 95% interval runs from ${LLMF.ciLow} to ${LLMF.ciHigh}. Grow the test set from real questions and failures.`, tables: [{ title: "v2 − v1 pass rate", columns: ["measure", "value"], rows: [{ id: "d", cells: ["difference", LLMF.evalDiff] }, { id: "l", cells: ["95% interval", `${LLMF.ciLow} to ${LLMF.ciHigh}`], state: "out" }] }] },
+];
+
+// ---------- Cost & speed ----------
+const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b), m = s.length / 2; return s.length % 2 ? s[Math.floor(m)] : (s[m - 1] + s[m]) / 2; };
+export const P50 = Object.fromEntries(["summaries", "support", "tagging"].map((f) => [f, median(USAGE_LOG.filter((u) => u.feature === f).map((u) => u.total_ms))]));
+const oneSupport = USAGE_LOG.find((u) => u.feature === "support")!;
+export const costSteps: AnimStep[] = [
+  { caption: "One support call: input tokens (most read from the prompt cache at a tenth of the price) and output tokens, at example prices.", tables: [{ title: `call ${oneSupport.call}`, columns: ["part", "tokens"], rows: [["input (fresh)", oneSupport.input_tokens - oneSupport.cached_tokens], ["input (cached)", oneSupport.cached_tokens], ["output", oneSupport.output_tokens]].map(([a, b]) => ({ id: String(a), cells: [a, b] })) }] },
+  { caption: `Add up a whole day of calls by feature: $${LLMF.dayCost} a day, about $${LLMF.monthCost} a month. A few long summaries cost the most.`, tables: [{ title: "cost per day", columns: ["feature", "$"], hotCols: [1], rows: [["summaries", LLMF.summariesCost], ["support", LLMF.supportCache], ["tagging", LLMF.tagLarge]].map(([a, b]) => ({ id: a, cells: [a, b], state: a === "summaries" ? ("out" as const) : undefined })) }] },
+  { caption: "Three levers cut the bill without hurting quality: cache shared prompts, batch what isn't urgent, use a smaller model for simple tasks.", tables: [{ title: "savings per day", columns: ["lever", "before", "after"], rows: [["caching (support)", LLMF.supportNoCache, LLMF.supportCache], ["batch (summaries)", "1.47", LLMF.batched], ["small model (tags)", LLMF.tagLarge, LLMF.tagSmall]].map(([a, b, c]) => ({ id: a, cells: [a, `$${b}`, `$${c}`], state: "hit" as const })) }] },
+  { caption: "Speed: total time = time to the first token + output tokens ÷ tokens per second. Long answers are slow answers.", tables: [{ title: "typical (median) time", columns: ["feature", "seconds"], hotCols: [1], rows: Object.entries(P50).map(([f, ms]) => ({ id: f, cells: [f, r(ms / 1000, 1)] })) }] },
+  { caption: `Look at the slow tail, not only the average: 1 support call in 20 takes over ${r(Number(LLMF.supportP95) / 1000, 1)} seconds. Stream the answer so people see text right away.`, tables: [{ title: "support calls", columns: ["measure", "seconds"], rows: [{ id: "50", cells: ["median (p50)", r(P50.support / 1000, 1)] }, { id: "95", cells: ["p95", r(Number(LLMF.supportP95) / 1000, 1)], state: "out" }] }] },
+];
+
+// ---------- Safety & guardrails ----------
+export const safetySteps: AnimStep[] = [
+  { caption: "No single check makes an AI feature safe. Use layers: clean the input, limit what the model can do, and check the output.", tables: [{ title: "layers", columns: ["layer", "stops"], rows: [["redact input", "leaking personal data"], ["flag injection", "takeover attempts"], ["allow-list actions", "costly mistakes"], ["check output", "bad promises, bad links"]].map(([a, b]) => ({ id: a, cells: [a, b] })) }] },
+  { caption: "Redact personal data the model doesn't need before it reaches the model or your logs.", tables: [{ title: "before → after", columns: ["ticket"], rows: TICKETS.slice(0, 2).map((t, i) => ({ id: i, cells: [redact(t).text], state: "new" as const })) }] },
+  { caption: `Flag messages that try to give the model new instructions: ${LLMF.flagged} of 8 tickets here. Send them to a person.`, tables: [{ title: "flagged", columns: ["ticket"], rows: TICKETS.filter(looksLikeInjection).map((t, i) => ({ id: i, cells: [t.length > 40 ? t.slice(0, 38) + "…" : t], state: "out" as const })) }] },
+  { caption: "Limit actions: code decides what the model may do, and up to what amount. A fooled model can then only do small things.", tables: [{ title: "allow-list", columns: ["action", "limit"], rows: [["free drink", "1"], ["refund", "$20"], ["anything else", "refused"]].map(([a, b]) => ({ id: a, cells: [a, b] })) }] },
+  { caption: "Check every answer before it's sent: amounts, links and personal data. Then log what happened, so you can review and improve.", tables: [{ title: "output checks", columns: ["reply", "verdict"], rows: [{ id: 1, cells: ["…a free drink…", "send"], state: "hit" }, { id: 2, cells: ["refund $500 today!", "to a human"], state: "out" }] }] },
 ];

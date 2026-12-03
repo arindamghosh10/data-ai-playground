@@ -1,0 +1,154 @@
+---
+title: "Fine-tuning vs RAG"
+description: "Learn when to use prompting, RAG or fine-tuning: build a fine-tuning dataset in JSONL, check it, estimate its cost, and apply a simple decision rule, in Python. Code runs in your browser."
+minutes: 13
+level: Advanced
+prereqs: ["llm/rag", "llm/how-llms-are-trained"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { DecisionLab } from "../../../components/islands/LLMWidgets2.tsx";
+import { LLMT, LLMF } from "../../../data/llm";
+import { finetuneSteps } from "../../../data/animations/llm";
+export const t = LLMT.finetune;
+
+<Why>"Should we fine-tune?" is one of the most common questions on AI teams, and the answer is usually "not yet". Knowing what fine-tuning can and can't do saves weeks of work and points you to the fix that actually helps.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Prompting** changes what you ask. **RAG** changes what the model *knows* at question time. **Fine-tuning** trains the model further on your examples, changing how it *behaves*: its style, format and habits. Use RAG for facts (especially facts that change), fine-tuning for a consistent behavior you can show many examples of, and a good prompt for everything else. Maya's 12 past replies become {LLMF.nTrain} training and {LLMF.nValid} validation examples.
+
+<StepAnimation client:idle steps={finetuneSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Try prompting first", "Write a strong prompt with examples and measure it with an eval. Often that's enough."],
+  ["Add RAG for knowledge", "If answers need your documents, retrieve them. Don't fine-tune facts in."],
+  ["Collect examples", "For a fixed behavior, gather hundreds to thousands of high-quality input → ideal output pairs. Hold some back."],
+  ["Fine-tune and compare", "Train, then run the same eval on the tuned model and the prompted one. Keep the winner."],
+]} />
+
+**Try it.** Describe a task and see which approach to start with.
+
+<DecisionLab client:visible />
+
+<Deeper summary="Go deeper: what fine-tuning is good at">
+
+Fine-tuning shines when a behavior is hard to describe but easy to show: a house writing style, a strict output format, a narrow classification task. It can let a small, cheap model match a large one on that one task, and makes prompts shorter. It's poor at adding knowledge: facts learned in training can't be cited, go stale, and get mixed up. Parameter-efficient methods (LoRA) train small add-on weights instead of the whole model, which is why fine-tuning open models is affordable. Many hosted models can't be fine-tuned at all, so check what your provider offers.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Hold back every third example instead of every fourth." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a fine-tuning dataset" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+The training bill is rarely the problem: 2,000 examples over 3 passes cost about ${LLMF.ftCost} at the example price. Collecting and checking good examples is the real work.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Fine-tuning to add facts.">
+The model learns to sound like your documents, not to recall them reliably, and every policy change means retraining. Use RAG.
+</Mistake>
+
+<Mistake title="2. Skipping the baseline.">
+Without an eval of the prompted model first, you can't tell if fine-tuning helped. Measure before and after on the same questions.
+</Mistake>
+
+<Mistake title="3. Training on messy examples.">
+The model copies everything: typos, wrong answers, personal data. A few hundred clean examples beat thousands of messy ones.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="ML engineer" title="A small model tuned to tag millions of reviews cheaply" code={"tags = small_tuned_model(review)"} />
+  <UseCase industry="Media" role="AI engineer" title="Headlines in a publication's house style" code={"examples = [{\"messages\": [...]} for a in archive]"} />
+  <UseCase industry="Healthcare" role="Data scientist" title="RAG over clinical guidelines that update monthly" code={"chunks = retrieve(question)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. The menu and prices change every week. Best approach?" options={[
+  { text: "RAG: retrieve the current menu at question time", correct: true, why: "Always current, no retraining." },
+  { text: "Fine-tune every week", why: "Slow, costly, and facts don't stick reliably." },
+]} />
+
+<Quiz q="2. What does fine-tuning mainly change?" options={[
+  { text: "Behavior: style, format, habits", correct: true, why: "Learned from many examples." },
+  { text: "The model's knowledge of your private documents", why: "That's what RAG is for." },
+]} />
+
+<Quiz q="3. Why hold back validation examples?" options={[
+  { text: "To check the tuned model on examples it never trained on", correct: true, why: "Otherwise you can't spot overfitting." },
+  { text: "To make training faster", why: "It's about honest measurement." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Hugging Face PEFT", lang: "python", code: "from peft import LoraConfig, get_peft_model\nmodel = get_peft_model(base_model, LoraConfig(r=8, target_modules=[\"q_proj\", \"v_proj\"]))\ntrainer.train()", note: "LoRA fine-tuning of open models. Read-only here: needs a GPU." },
+  { label: "JSONL check", lang: "python", code: "import json\nfor n, line in enumerate(open(\"train.jsonl\"), 1):\n    msgs = json.loads(line)[\"messages\"]\n    assert msgs[-1][\"role\"] == \"assistant\", n", note: "Validate the file before you upload it to any provider." },
+  { label: "Provider consoles", lang: "text", code: "Upload train.jsonl and valid.jsonl, pick a base model,\nset epochs, start the job, then compare with your eval.", note: "Hosted fine-tuning, where the provider offers it. Formats differ slightly: read their docs." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="When would you use RAG instead of fine-tuning?" say="RAG for knowledge, especially changing facts; fine-tuning for behavior." check="Knows the core split.">
+    RAG when answers depend on documents or facts that change, or need citations. Fine-tuning when you need a consistent style or format, or want a smaller model to do a narrow task well, and you have many good examples. They combine: a fine-tuned model can still use RAG.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A stakeholder wants to fine-tune on the company wiki so the bot 'knows everything'. What do you advise?" say="Use RAG over the wiki; fine-tuning won't make facts reliable or current." check="Pushes back with reasons.">
+    Fine-tuning on the wiki teaches tone, not reliable recall; answers can't be cited and go stale on every edit. Index the wiki for RAG, measure answer quality, and consider fine-tuning later only if a behavior issue remains.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your fine-tuned model scores better on training examples but worse on new questions. What happened?" say="Overfitting; check validation loss, use fewer epochs, more varied data." check="Applies ML basics.">
+    It memorized the training set. Watch validation loss during training, use fewer epochs or a lower learning rate, add more varied examples, and compare against the prompted baseline on a held-out eval.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="fine-tuning vs RAG" items={["What's fine-tuning?", "What's LoRA?", "When is prompting enough?", "Can you combine RAG and fine-tuning?"]} />
+
+</Section>
+
+<Summary title="Fine-tuning vs RAG in four lines">
+
+- Prompting first; measure it.
+- RAG for knowledge, especially knowledge that changes.
+- Fine-tuning for behavior you can show in many clean examples.
+- Compare every option on the same eval.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["fine-tuning", "Training a model further on your own examples."],
+  ["JSONL", "A file with one JSON object per line."],
+  ["epoch", "One pass over the training examples."],
+  ["validation set", "Examples held back to test the tuned model."],
+  ["LoRA", "Fine-tuning small add-on weights instead of the whole model."],
+]} />

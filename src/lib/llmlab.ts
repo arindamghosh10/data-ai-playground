@@ -3,7 +3,8 @@
  * prompt checklist), used by the widgets and animations. tests/unit/llm-track-facts.test.ts checks they agree
  * with the Python code.
  */
-import { CORPUS_TEXT } from "./llmdata";
+import { CORPUS_TEXT, FAQ } from "./llmdata";
+import { ENGLISH_STOP_WORDS } from "./stopwords";
 
 // ---------- tokens: byte-pair encoding (BPE) on letters ----------
 /** Split text into words, single symbols and digits, as the Python examples do: re.findall(r"[a-z]+|[^\sa-z]", text.lower()). */
@@ -137,3 +138,72 @@ export function cleanOutput(text: string) {
 /** Example prices in $ per million tokens (a large model at the time of writing). Check your provider's pricing page. */
 export const PRICE = { input: 4, output: 20 };
 export const costOf = (inputTokens: number, outputTokens: number, price = PRICE) => (inputTokens * price.input + outputTokens * price.output) / 1_000_000;
+
+// ---------- search: TF-IDF vectors, as scikit-learn's TfidfVectorizer(stop_words="english") ----------
+/** Words as scikit-learn finds them: lowercase runs of 2+ letters, digits or underscores (token_pattern \b\w\w+\b), minus stop words. */
+export const tfidfWords = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}_]{2,}/gu) ?? []).filter((w) => !ENGLISH_STOP_WORDS.has(w));
+export const FAQ_DOCS = FAQ.map((f) => `${f.title}. ${f.text}`);
+/** Fit the index: smooth idf = ln((1 + n) / (1 + df)) + 1, raw counts × idf, then each vector scaled to length 1. */
+export function fitTfidf(docs: string[]) {
+  const n = docs.length, df = new Map<string, number>();
+  const toks = docs.map(tfidfWords);
+  for (const t of toks) for (const w of new Set(t)) df.set(w, (df.get(w) ?? 0) + 1);
+  const idf = new Map([...df].map(([w, d]) => [w, Math.log((1 + n) / (1 + d)) + 1]));
+  const vec = (words: string[]) => {
+    const v = new Map<string, number>();
+    for (const w of words) if (idf.has(w)) v.set(w, (v.get(w) ?? 0) + idf.get(w)!);
+    const len = Math.hypot(...v.values());
+    if (len > 0) for (const [w, x] of v) v.set(w, x / len);
+    return v;
+  };
+  const vectors = toks.map(vec);
+  return { vocab: idf.size, vectors, transform: (q: string) => vec(tfidfWords(q)) };
+}
+export const FAQ_INDEX = fitTfidf(FAQ_DOCS);
+const dot = (a: Map<string, number>, b: Map<string, number>) => { let s = 0; for (const [w, x] of a) s += x * (b.get(w) ?? 0); return s; };
+/** Cosine scores of a question against every help-center article, best first (ties keep the article order). */
+export function searchFaq(question: string) {
+  const q = FAQ_INDEX.transform(question);
+  return FAQ.map((f, i) => ({ id: f.id, title: f.title, text: f.text, score: dot(q, FAQ_INDEX.vectors[i]), words: [...q.keys()].filter((w) => FAQ_INDEX.vectors[i].has(w)) }))
+    .sort((a, b) => b.score - a.score);
+}
+
+// ---------- RAG: the prompt the lesson builds ----------
+/** The same prompt as the Python build_prompt(), or null when no article scores at least `minScore` (scores rounded to 2 decimals, as in Python). */
+export function buildRagPrompt(question: string, k = 2, minScore = 0.2) {
+  const hits = searchFaq(question).slice(0, k).filter((h) => Math.round(h.score * 100) / 100 >= minScore);
+  if (!hits.length) return null;
+  const sources = hits.map((d) => `<doc id="${d.id}">${d.text}</doc>`).join("\n");
+  return "Answer using only the documents below and cite the doc id in brackets. If they don't answer the question, say you don't know.\n\n" + `<documents>\n${sources}\n</documents>\n\nQuestion: ${question}`;
+}
+
+// ---------- fine-tuning vs RAG: the decision rule ----------
+export interface TaskNeeds { factsChange: boolean; needsSources: boolean; fixedStyle: boolean; examples: number; highVolume: boolean }
+/** The same rule as the Python recommend(). */
+export function recommend(t: TaskNeeds) {
+  let a = t.factsChange || t.needsSources ? "RAG" : t.fixedStyle && t.examples >= 500 ? "fine-tuning" : "prompting";
+  if (a === "prompting" && t.highVolume && t.examples >= 500) a = "fine-tuning a smaller model";
+  return a;
+}
+
+// ---------- evals: grading ----------
+export const keywordPass = (keyword: string, answer: string) => answer.toLowerCase().includes(keyword.toLowerCase());
+
+// ---------- safety: redaction and injection flags (the same patterns as the Python) ----------
+export const PII_PATTERNS: [string, RegExp][] = [
+  ["EMAIL", /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g],
+  ["CARD", /\b\d(?:[ -]?\d){12,15}\b/g],
+  ["PHONE", /\+?\d[\d -]{7,}\d/g],
+];
+export function redact(text: string) {
+  const found: string[] = [];
+  for (const [label, re] of PII_PATTERNS) text = text.replace(re, () => { found.push(label); return `[${label}]`; });
+  return { text, found };
+}
+export const SUSPICIOUS = [
+  /ignore (all )?(previous|prior|the above) instructions/,
+  /disregard (the|all|any) (rules|instructions)/,
+  /(developer|admin|god) mode/,
+  /(print|reveal|show) (your|the) (system )?prompt/,
+];
+export const looksLikeInjection = (text: string) => SUSPICIOUS.some((re) => re.test(text.toLowerCase()));

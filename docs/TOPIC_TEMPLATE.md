@@ -132,4 +132,7 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
 - Data comes from `src/lib/llmdata.ts`. Quote numbers through `LLMF` and add any other quoted number to
   `tests/unit/llm-track-facts.test.ts`, which also checks the TypeScript tokenizer, next-word model and JSON
   checks in `src/lib/llmlab.ts` against the Python code.
+- Part 2 sources live in `src/data/llm2-sources.ts` and are merged into `LLM_SOURCES`. The search widgets use a
+  TypeScript TF-IDF that matches scikit-learn's `TfidfVectorizer(stop_words="english")` exactly (the stop-word list
+  is copied in `src/lib/stopwords.ts`).
 - Widget CSS uses the `llm-` prefix (grep `islands.css` before adding a class: shared names clash).

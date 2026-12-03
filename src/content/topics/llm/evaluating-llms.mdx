@@ -1,0 +1,154 @@
+---
+title: "Evaluating LLMs: knowing if it works"
+description: "Learn to evaluate LLM features like an engineer: build a test set, grade answers with code and with an LLM judge, find regressions, break results down and measure uncertainty, with pandas. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["llm/prompting", "ml/evaluation-metrics"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { GradeLab } from "../../../components/islands/LLMWidgets2.tsx";
+import { LLMT, LLMF } from "../../../data/llm";
+import { evalsSteps } from "../../../data/animations/llm";
+export const t = LLMT.evals;
+
+<Why>"It looked good when I tried it" is how AI features break in production. An eval, a fixed set of test cases graded the same way every time, tells you whether a prompt or model change made things better or worse. It's the single habit that most separates working AI products from demos.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Collect real questions, decide what a good answer must contain, and grade every version of your feature on the same set. Maya's new prompt (v2) passes **{Math.round(Number(LLMF.passV2) * 100)}%** of the questions against **{Math.round(Number(LLMF.passV1) * 100)}%** for v1, but it also breaks questions {LLMF.regressions.join(" and ")} that used to pass. Averages hide **regressions**; an eval shows them.
+
+<StepAnimation client:idle steps={evalsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Build a test set", "Start with 20 to 50 real questions, including hard and tricky ones. Add every production failure you find."],
+  ["Define good", "For each question: required facts, things it must not say, the format. Write them down."],
+  ["Grade", "Use code where you can (keywords, JSON checks, exact numbers), an LLM judge with a rubric for tone and helpfulness, and people to check the judge."],
+  ["Compare and decide", "Run old and new versions on the same set. Look at pass rates, by category, and at every regression before shipping."],
+]} />
+
+**Try it.** Switch between the keyword check and the LLM judge. Find the regressions.
+
+<GradeLab client:visible />
+
+<Deeper summary="Go deeper: judges, sample sizes and online evals">
+
+An LLM judge needs its own check: grade 50 answers by hand and see how often it agrees. Ask it for a score with a short reason, keep its rubric specific, and avoid having a model judge its own answers. Small test sets are noisy, so a few points of difference may be luck; that's why the bootstrap interval matters. Offline evals (before shipping) pair with online signals after: thumbs up/down, escalations to humans, and sampled reviews of real conversations.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads pandas, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Print the questions v2 fixed: passed v2 but failed v1." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: grading two prompts" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+The judge's mean score rises from {LLMF.judgeV1} to {LLMF.judgeV2}, but it agrees with the keyword check on only {LLMF.agreeV2}% of v2's answers. With 12 questions, the gain of {LLMF.evalDiff} could be anything from {LLMF.ciLow} to {LLMF.ciHigh}: test on more questions before betting on it.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Testing by vibes.">
+Trying five questions after each change misses regressions. Run the whole set, every time, the same way.
+</Mistake>
+
+<Mistake title="2. Trusting the average.">
+A better average can hide a broken category or a newly wrong answer to a common question. Look at regressions and breakdowns.
+</Mistake>
+
+<Mistake title="3. Trusting an unchecked judge.">
+An LLM judge can be lenient, fooled by confident wording, or biased toward longer answers. Measure how often it agrees with people.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="AI engineer" title="Running the eval in CI before every prompt change ships" code={"assert pass_rate(new) >= pass_rate(old) and not regressions"} />
+  <UseCase industry="Support" role="Data scientist" title="Comparing two models on cost and quality" code={"results.groupby(\"model\")[[\"pass\", \"cost\"]].mean()"} />
+  <UseCase industry="Legal" role="Product manager" title="Sampling real conversations for weekly human review" code={"sample = convos.sample(50, random_state=0)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What is a regression in an eval?" options={[
+  { text: "A question the old version passed and the new one fails", correct: true, why: "Users notice these first." },
+  { text: "A linear model", why: "Different meaning: here it's something that got worse." },
+]} />
+
+<Quiz q="2. When is an LLM judge most useful?" options={[
+  { text: "Grading tone, helpfulness or reasoning that code can't check", correct: true, why: "Use code for exact facts and formats." },
+  { text: "Checking that JSON parses", why: "Code does that perfectly and for free." },
+]} />
+
+<Quiz q="3. v2 beats v1 by 1 question out of 12. What can you conclude?" options={[
+  { text: "Not much yet: the difference could be chance", correct: true, why: "Grow the test set and check the interval." },
+  { text: "v2 is clearly better", why: "One question is within the noise." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "LLM judge (Anthropic API)", lang: "python", code: "response = client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=10,\n    messages=[{\"role\": \"user\", \"content\": RUBRIC.format(\n        question=q, facts=facts, answer=answer)}],\n)\nscore = int(response.content[0].text.strip())", note: "Grade one answer with a rubric. Read-only here: needs an API key." },
+  { label: "pytest", lang: "python", code: "@pytest.mark.parametrize(\"case\", load_cases(\"evals.jsonl\"))\ndef test_answer(case):\n    assert case[\"keyword\"] in ask(case[\"question\"]).lower()", note: "Run code-graded evals like unit tests, in CI." },
+  { label: "promptfoo", lang: "yaml", code: "tests:\n  - vars: { question: \"Do gift cards expire?\" }\n    assert:\n      - type: icontains\n        value: never", note: "An open-source tool for prompt test suites and side-by-side comparisons." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How do you evaluate an LLM feature?" say="A test set of real cases, clear criteria, automatic grading, run on every change." check="Has a repeatable process.">
+    Build a set of representative questions with what a good answer must contain, grade with code where possible and an LLM judge (checked against people) where not, and run it on every prompt or model change, looking at pass rates, breakdowns and regressions.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A new model is cheaper. How do you decide whether to switch?" say="Run the same eval; compare quality, cost and latency; check regressions." check="Decides with data.">
+    Run both models on the eval set, compare pass rates overall and by category, list regressions, and add cost per call and p95 latency. Switch if quality holds on what matters; consider routing only simple traffic to the cheaper model.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your LLM judge gives the new prompt higher scores, but users complain more. What's going on?" say="The judge doesn't measure what users care about; recalibrate it against human labels." check="Questions the metric.">
+    The judge may reward length, confidence or style rather than correctness, or the test set may not reflect real traffic. Label a sample of real conversations by hand, measure judge agreement, fix the rubric, and add the complaint cases to the test set.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="evaluating LLMs" items={["What's an eval set?", "What's LLM-as-a-judge?", "How many test cases do you need?", "Offline vs online evaluation?"]} />
+
+</Section>
+
+<Summary title="Evals in four lines">
+
+- A fixed test set, graded the same way, on every change.
+- Code for exact checks, an LLM judge for the rest, people to check the judge.
+- Look at regressions and categories, not just the average.
+- Small sets are noisy: grow them from real failures.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["eval", "A fixed set of test cases with a grading method."],
+  ["regression", "Something that used to work and now fails."],
+  ["LLM judge", "A model that grades answers against a rubric."],
+  ["rubric", "The written criteria for each score."],
+  ["bootstrap", "Resampling the test set to see how uncertain a result is."],
+]} />

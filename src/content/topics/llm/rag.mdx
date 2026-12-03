@@ -1,0 +1,158 @@
+---
+title: "RAG: answering from your own documents"
+description: "Learn retrieval-augmented generation step by step: retrieve articles, build a grounded prompt with citations, refuse when nothing matches, chunk documents and check citations, in Python. Code runs in your browser."
+minutes: 15
+level: Intermediate
+prereqs: ["llm/embeddings-and-vector-search", "llm/prompting"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { RAGLab } from "../../../components/islands/LLMWidgets2.tsx";
+import { LLMT, LLMF, RAG_CALL } from "../../../data/llm";
+import { ragSteps } from "../../../data/animations/llm";
+export const t = LLMT.rag;
+
+<Why>a model doesn't know your prices, policies or yesterday's meeting notes, and it will guess if you let it. RAG gives it the right documents at question time, so answers are current, specific and checkable. It's the most common pattern in real AI products.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Retrieval-augmented generation (RAG)** has three steps: **retrieve** the documents most relevant to the question, **augment** the prompt with them, and let the model **generate** an answer from them, citing its sources. If nothing relevant is found, say "I don't know" instead of letting the model guess.
+
+<StepAnimation client:idle steps={ragSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Index (once)", "Chunk your documents and store a vector for each chunk."],
+  ["Retrieve", "Find the top k chunks for the question; drop any below a minimum score."],
+  ["Build the prompt", "Rules (use only these, cite them, admit when they don't answer), the chunks in tagged blocks, then the question."],
+  ["Generate and check", "Call the model, check that every citation is a chunk you sent, and log the question, chunks and answer."],
+]} />
+
+**Try it.** Change the question, how many articles to retrieve, and the minimum score. Watch the prompt change, or disappear.
+
+<RAGLab client:visible />
+
+<Deeper summary="Go deeper: when RAG goes wrong">
+
+Most RAG failures are retrieval failures: the right chunk wasn't found (bad chunking, wording mismatch, too small a k), or too many weak chunks drowned it out. Fixes: better embeddings, hybrid search, re-ranking the top 20 with a stronger model, adding titles to chunks, and rewriting vague questions before searching. Evaluate retrieval and generation separately, so you know which half to fix.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** The first run downloads scikit-learn, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Lower min_score to 0 and see what the bicycle question would send." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: building a RAG prompt" />
+
+Then the prompt goes to a model. With the official SDK (read-only here, since it needs an API key):
+
+<CodeExplain client:idle lang="python" lines={RAG_CALL.code.split("\n").map((code, i) => ({ code, why: RAG_CALL.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+Retrieving 1 article finds the right one for {LLMF.ragK[0]} of 5 test questions; retrieving 2 finds {LLMF.ragK[1]}. Beyond that, more articles add tokens but not answers.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. No way to say &quot;I don't know&quot;.">
+If the prompt demands an answer and the documents don't have one, the model will invent one. Give it an explicit way out, and skip the call when retrieval finds nothing.
+</Mistake>
+
+<Mistake title="2. Stuffing in as many documents as fit.">
+More text costs more, runs slower and can bury the right passage. Retrieve a few good chunks.
+</Mistake>
+
+<Mistake title="3. Only testing the final answer.">
+When an answer is wrong, you need to know whether retrieval or generation failed. Log the retrieved chunks and evaluate both.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Support" role="AI engineer" title="A help-center assistant that cites articles" code={"answer = ask(build_prompt(question))"} />
+  <UseCase industry="HR" role="Platform engineer" title="Answering policy questions from the employee handbook" code={"chunks = retrieve(question, k=4, min_score=0.3)"} />
+  <UseCase industry="Finance" role="Analyst" title="Questions over quarterly reports, with page citations" code={"f'<doc id=\"{c.file}#p{c.page}\">{c.text}</doc>'"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does the &quot;R&quot; in RAG do?" options={[
+  { text: "Finds relevant documents to put in the prompt", correct: true, why: "Retrieval, before generation." },
+  { text: "Retrains the model on your documents", why: "No training happens: that's fine-tuning." },
+]} />
+
+<Quiz q="2. Retrieval finds nothing above the minimum score. Best response?" options={[
+  { text: "Say you don't know, or hand over to a person", correct: true, why: "Better than a confident guess." },
+  { text: "Call the model anyway with no documents", why: "It will answer from general knowledge, which may be wrong for your business." },
+]} />
+
+<Quiz q="3. Why tag each document with an id?" options={[
+  { text: "So the model can cite it, and code can check the citations", correct: true, why: "Citations make answers checkable." },
+  { text: "Tags make the model faster", why: "They're for grounding and checking." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Anthropic API (citations)", lang: "python", code: "messages=[{\"role\": \"user\", \"content\": [\n    {\"type\": \"document\",\n     \"source\": {\"type\": \"text\", \"media_type\": \"text/plain\", \"data\": article},\n     \"title\": \"Refunds\", \"citations\": {\"enabled\": True}},\n    {\"type\": \"text\", \"text\": question},\n]}]", note: "Pass documents as blocks and get answers with exact cited passages. Read-only here." },
+  { label: "LlamaIndex", lang: "python", code: "from llama_index.core import VectorStoreIndex, SimpleDirectoryReader\nindex = VectorStoreIndex.from_documents(SimpleDirectoryReader(\"docs\").load_data())\nprint(index.as_query_engine().query(\"How do refunds work?\"))", note: "A framework that chunks, indexes and queries for you." },
+  { label: "pgvector + SQL", lang: "sql", code: "SELECT text FROM chunks\nWHERE 1 - (embedding <=> :q) > 0.3\nORDER BY embedding <=> :q\nLIMIT 4;", note: "Retrieval with a minimum score, straight from Postgres." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is RAG and why use it?" say="Retrieve relevant documents, put them in the prompt, generate a grounded answer." check="Knows the three steps and the why.">
+    Retrieval-augmented generation retrieves the documents relevant to a question, adds them to the prompt and asks the model to answer only from them, with citations. It keeps answers current and specific without retraining, and makes them checkable.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your RAG bot gives wrong answers about refunds. How do you debug it?" say="Check retrieval first, then the prompt, then the model." check="Splits the pipeline.">
+    Log the retrieved chunks for failing questions. If the refund policy wasn't retrieved, fix retrieval (chunking, embeddings, hybrid search, k). If it was retrieved but ignored, fix the prompt (order, instructions, citations). Add these questions to the eval set.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="With million-token context windows, do we still need RAG?" say="Usually yes: cost, speed, focus and freshness." check="Weighs trade-offs.">
+    Putting everything in context costs more per call, is slower, and can make the model miss details. RAG sends only what's relevant and scales to collections far bigger than any window. Long context helps with RAG too: you can retrieve bigger chunks or whole documents.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="RAG" items={["What's retrieval-augmented generation?", "How do you chunk documents?", "How do you stop RAG from hallucinating?", "What's re-ranking?"]} />
+
+</Section>
+
+<Summary title="RAG in four lines">
+
+- Retrieve the relevant chunks, add them to the prompt, generate from them.
+- Tag sources and require citations; check them in code.
+- No good match? Say "I don't know".
+- Evaluate retrieval and answers separately.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["RAG", "Retrieval-augmented generation: answering from retrieved documents."],
+  ["retrieval", "Finding the chunks most relevant to a question."],
+  ["chunk", "A short piece of a document, indexed on its own."],
+  ["grounding", "Basing an answer on given sources, not memory."],
+  ["citation", "A pointer from the answer to the source it used."],
+]} />
