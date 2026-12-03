@@ -1,0 +1,158 @@
+---
+title: "Structured outputs: JSON you can trust"
+description: "Learn to get reliable JSON from a language model: check answers in Python, clean up common mistakes, describe the shape with JSON Schema, retry with the error, and use structured outputs. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["llm/calling-an-llm-api", "python/reading-csv-and-json"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { JSONValidator } from "../../../components/islands/LLMWidgets.tsx";
+import { LLMT, LLMF, PARSE_CALL } from "../../../data/llm";
+import { structuredSteps } from "../../../data/animations/llm";
+export const t = LLMT.structured;
+
+<Why>most AI features feed the model's answer into code: a database, a dashboard, another API. Code needs exact fields and types, not chatty text. Getting reliable structured output is what turns a demo into a product.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Ask a model for JSON in plain words and it usually complies, but not always: it wraps the JSON in code fences, adds "Sure! Here is…", forgets a field, or invents a label. Of Maya's eight saved answers only **{LLMF.usable} of 8** pass a strict check as they are. **Check every answer** in code. Better still, use **structured outputs**, where the API makes the model follow a schema you give it.
+
+<StepAnimation client:idle steps={structuredSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Describe the shape", "List the fields, their types and allowed values, as a JSON Schema or a Pydantic class."],
+  ["Ask with structured outputs", "Pass the schema to the API, which constrains the answer to match it."],
+  ["Validate anyway", "Parse and check in code: types, allowed values, and business rules no schema can express."],
+  ["Handle failures", "Without structured outputs: clean up wrapping, retry once with the error message, then fall back or flag for a human."],
+]} />
+
+**Try it.** Pick a model answer, or type your own, and see if it passes. Try the cleanup option.
+
+<JSONValidator client:visible />
+
+<Deeper summary="Go deeper: what schemas can't check">
+
+A schema guarantees the shape, not the truth. The model can return valid JSON with the wrong city or a rating that doesn't match the review. Keep business checks in code (does this store exist? is the date in the past?), measure accuracy on labeled examples, and log failures. Also keep schemas simple: very deep nesting and huge enums make answers slower and less reliable.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add a check that the rating is between 1 and 5." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: checking model JSON" />
+
+With the official SDK you can describe the shape as a Pydantic class and let the API enforce it. Shown without running, since it needs an API key:
+
+<CodeExplain client:idle lang="python" lines={PARSE_CALL.code.split("\n").map((code, i) => ({ code, why: PARSE_CALL.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+Cleanup rescues the wrapped answers: {LLMF.usableAfterClean} of 8 pass. The rest have wrong values, and no cleanup should "fix" those by guessing.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Calling json.loads and hoping.">
+One fenced answer crashes the pipeline at 3 a.m. Wrap parsing in a check, and decide what happens on failure.
+</Mistake>
+
+<Mistake title="2. Accepting any value for a label.">
+"happy" isn't one of your sentiments. Check enums, or the dashboard grows a fourth category nobody asked for.
+</Mistake>
+
+<Mistake title="3. Trusting valid JSON as correct.">
+A perfect shape can hold a wrong answer. Spot-check values against the source and measure accuracy.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="Data engineer" title="Extracting fields from thousands of reviews into a table" code={"rows = [check_and_parse(r) for r in replies]"} />
+  <UseCase industry="Finance" role="AI engineer" title="Reading invoice totals and dates into the accounting system" code={"invoice = response.parsed_output"} />
+  <UseCase industry="Support" role="Backend engineer" title="Routing tickets by a validated category label" code={"queue = ROUTES[ticket.category]"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. The model returns ```json {…} ```. What's wrong?" options={[
+  { text: "The code fences make it invalid JSON", correct: true, why: "Strip them, or better, use structured outputs." },
+  { text: "Nothing, json.loads handles fences", why: "It fails on the backticks." },
+]} />
+
+<Quiz q={'2. A rating comes back as "4", in quotes. Is it valid?'} options={[
+  { text: "It's valid JSON, but the wrong type: text, not a number", correct: true, why: "Type checks catch it." },
+  { text: "Yes, 4 is 4", why: "Code comparing numbers will break or behave oddly." },
+]} />
+
+<Quiz q="3. What do structured outputs guarantee?" options={[
+  { text: "The answer matches the schema's shape", correct: true, why: "Not that the values are right." },
+  { text: "The answer is correct", why: "Shape, not truth: still check the values." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Anthropic API (raw)", lang: "python", code: "client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=1000,\n    messages=messages,\n    output_config={\"format\": {\"type\": \"json_schema\", \"schema\": schema}},\n)", note: "Structured outputs with a JSON Schema dictionary. Read-only here." },
+  { label: "Pydantic", lang: "python", code: "from pydantic import BaseModel, ValidationError\ntry:\n    review = Review.model_validate_json(text)\nexcept ValidationError as e:\n    print(e)", note: "Validate any JSON text against a class, with clear error messages." },
+  { label: "jsonschema", lang: "python", code: "from jsonschema import validate\nvalidate(instance=data, schema=schema)", note: "Check data against a JSON Schema in Python." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How do you get reliable JSON from an LLM?" say="Structured outputs with a schema, plus validation in code." check="Doesn't rely on asking nicely.">
+    Use the API's structured outputs feature with a schema, so the answer is constrained to that shape. Still validate in code for business rules, and log and handle any failures. Without that feature: ask clearly, give an example, strip wrapping, validate, and retry once with the error.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="2% of extractions fail validation in production. What do you do?" say="Look at the failures, group them, then fix prompt, schema or cleanup." check="Data-driven debugging.">
+    Log and read the failing answers, group them by error (missing field, wrong label, cut off), and fix the biggest group: structured outputs for shape problems, a larger max_tokens for cut-offs, clearer label definitions for wrong labels. Add the failures to the test set.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your schema forces a sentiment label, but some reviews have none. What happens?" say="The model must pick something, so it guesses: add an explicit 'unclear' option." check="Thinks about forced choices.">
+    A schema with no way out forces a guess, which looks confident and is wrong. Add an option such as "unclear" or make the field nullable, describe when to use it, and measure how often it's chosen.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="structured outputs" items={["What's JSON Schema?", "Why validate LLM output?", "What's Pydantic?", "How do you retry a failed extraction?"]} />
+
+</Section>
+
+<Summary title="Structured outputs in four lines">
+
+- Code needs exact fields and types, so never trust free-text JSON.
+- Check: parses, has every field, right types, allowed values.
+- Structured outputs make the API follow your schema.
+- Valid shape isn't a correct answer: keep checking values.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["structured outputs", "An API feature that makes the answer match a schema."],
+  ["JSON Schema", "A standard way to describe a JSON shape."],
+  ["validation", "Checking data has the right fields, types and values."],
+  ["Pydantic", "A Python library that describes and validates data as classes."],
+  ["enum", "A field limited to a fixed list of values."],
+]} />

@@ -1,0 +1,156 @@
+---
+title: "Attention and the context window"
+description: "Learn how attention works inside a language model: causal self-attention in NumPy, attention heads, the context window, why long prompts cost more, and the KV cache. Code runs in your browser."
+minutes: 15
+level: Advanced
+prereqs: ["llm/tokens", "dl/transformers"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ContextLab } from "../../../components/islands/LLMWidgets.tsx";
+import { LLMT, LLMF } from "../../../data/llm";
+import { attentionSteps } from "../../../data/animations/llm";
+export const t = LLMT.attention;
+
+<Why>attention is how a language model uses everything you wrote: the instructions at the top, the document in the middle, the question at the end. It also explains the context window, why long prompts are slow and expensive, and why caching makes them cheaper.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Inside a language model, each token builds its meaning by **attending** to earlier tokens: it scores each of them, turns the scores into weights that add up to 1, and mixes in their information. A **causal mask** stops it from looking ahead, because when the model writes, the future doesn't exist yet. The **context window** is how many tokens it can attend to at once.
+
+<StepAnimation client:idle steps={attentionSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Project", "Each token's vector is multiplied by three learned matrices: query, key and value."],
+  ["Score and mask", "Score = query · key ÷ √d for each earlier token; later tokens are set to −∞."],
+  ["Softmax and mix", "Softmax gives weights that add up to 1; the output is the weighted sum of the values."],
+  ["Repeat", "Many heads per layer, dozens of layers. Generating text adds one token at a time, reusing saved keys and values (the KV cache)."],
+]} />
+
+**Try it.** Pick a token to see where it looks, then see how the work grows with the prompt length, with and without a KV cache.
+
+<ContextLab client:visible />
+
+<Deeper summary="Go deeper: why long contexts are hard">
+
+Reading a prompt of n tokens takes n × n attention scores per head and layer: {LLMF.pairs1m} pairs for a million tokens. Engineers use fast kernels (FlashAttention) that never store the whole square, and the KV cache so that writing each new token only adds one row. The cache itself grows with the context and has to stay in fast memory, which is a big part of why long-context calls cost more. Models also tend to use the start and end of a long prompt better than the middle, so put key instructions and questions where they're easy to find.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+The weights here come from random matrices, so they don't mean anything yet. Training is what makes "it" look at "latte".
+
+**Now try it yourself.** The first run downloads NumPy, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change d to 16 and see how the weights change." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: causal attention" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+Generating 100 tokens after a 1,000-token prompt: about {LLMF.kvRatio} times less work with the cache.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Filling the context window just because you can.">
+More tokens cost more, run slower and can bury the important part. Send what the task needs: relevant passages, not the whole wiki.
+</Mistake>
+
+<Mistake title="2. Assuming the model remembers earlier calls.">
+Attention only sees the tokens in this request. Memory across calls means sending the history again or storing facts yourself.
+</Mistake>
+
+<Mistake title="3. Changing the start of a prompt on every call.">
+Caching works on an identical beginning. A timestamp at the top of the system prompt makes every call a cache miss. Put things that change at the end.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Legal" role="AI engineer" title="Asking questions about a 300-page contract in one prompt" code={"messages=[{\"role\": \"user\", \"content\": contract + question}]"} />
+  <UseCase industry="Support" role="Backend engineer" title="Trimming chat history to fit the window" code={"history = history[-20:]"} />
+  <UseCase industry="Any" role="ML engineer" title="Caching a long system prompt shared by every call" code={"{\"type\": \"text\", \"text\": policy, \"cache_control\": {\"type\": \"ephemeral\"}}"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why does a language model use a causal mask?" options={[
+  { text: "When writing, later tokens don't exist yet, so it must learn without seeing them", correct: true, why: "Training matches how it will be used: predict the next token from earlier ones only." },
+  { text: "To save memory", why: "It's about not peeking at the answer, not memory." },
+]} />
+
+<Quiz q="2. The prompt doubles in length. Attention work to read it…" options={[
+  { text: "Roughly quadruples", correct: true, why: "Every token scores every earlier token: n × n." },
+  { text: "Doubles", why: "Pairs grow with the square of the length." },
+]} />
+
+<Quiz q="3. What does the KV cache store?" options={[
+  { text: "The keys and values of tokens already processed", correct: true, why: "So each new token only computes its own query, key and value." },
+  { text: "Earlier conversations with the user", why: "It lives only for one request (or a cached prompt prefix)." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "PyTorch", lang: "python", code: "import torch.nn.functional as F\nout = F.scaled_dot_product_attention(q, k, v, is_causal=True)", note: "Causal attention in one fast call. Read-only here: PyTorch doesn't run in browser Python." },
+  { label: "Anthropic API", lang: "python", code: "client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=1000,\n    system=[{\"type\": \"text\", \"text\": long_policy,\n             \"cache_control\": {\"type\": \"ephemeral\"}}],\n    messages=[{\"role\": \"user\", \"content\": question}],\n)", note: "Prompt caching: the long, unchanging beginning is processed once and reused. Read-only here." },
+  { label: "Hugging Face", lang: "python", code: "out = model.generate(input_ids, max_new_tokens=100, use_cache=True)", note: "The KV cache is on by default when generating." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's a context window?" say="The most tokens a model can attend to in one request, input and output together." check="Knows it's per request, in tokens.">
+    It's the limit on how many tokens one request can hold: system prompt, conversation, documents and the answer being written. Anything outside it simply doesn't exist for the model. Apps manage it by trimming, summarizing or retrieving only relevant text.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Responses got slow and costly after you added the full product catalog to every prompt. What do you do?" say="Retrieve only relevant items, and cache the stable prefix." check="Practical fixes.">
+    Every call now reads thousands of extra tokens. Send only the products related to the question (retrieval), keep the stable part at the start so prompt caching can reuse it, and measure latency and cost before and after.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why is writing a long answer slower per token than reading a long prompt?" say="The prompt is processed in parallel; output is one token at a time." check="Understands prefill vs decode.">
+    The whole prompt can be processed at once (prefill), using the hardware efficiently. The answer is generated one token at a time (decode), each step waiting for the last, reading the KV cache from memory. That's why output tokens cost more and why time-to-first-token and tokens-per-second are measured separately.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="attention in LLMs" items={["What's self-attention?", "What's the KV cache?", "What's a context window?", "Why are long prompts expensive?"]} />
+
+</Section>
+
+<Summary title="Attention in four lines">
+
+- Each token mixes in information from earlier tokens, weighted by relevance.
+- The causal mask stops it from seeing the future.
+- Work grows with the square of the context, so long prompts cost more.
+- The KV cache saves earlier keys and values, so each new token is cheap.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["self-attention", "Each token weighs and mixes the other tokens in the same text."],
+  ["causal mask", "Hides later tokens, so the model can't look ahead."],
+  ["attention head", "One of several attentions run side by side in a layer."],
+  ["context window", "The most tokens a model can handle in one request."],
+  ["KV cache", "Saved keys and values of earlier tokens, reused when generating."],
+]} />

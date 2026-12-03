@@ -13,6 +13,7 @@ const target = join(root, "src", "data", "pandas-outputs.json");
 if (!existsSync(target)) writeFileSync(target, "{}\n");
 const { SOURCES } = await import("../src/data/pandas.ts");
 
+if (!process.env.ONLY) {
 const outputs: Record<string, string> = {};
 for (const [id, t] of Object.entries(SOURCES) as [string, { main: string; patterns: { code: string }[]; challenge: { solution: string } }][]) {
   outputs[`${id}.main`] = runNative(t.main);
@@ -21,13 +22,17 @@ for (const [id, t] of Object.entries(SOURCES) as [string, { main: string; patter
 }
 writeFileSync(target, JSON.stringify(outputs, null, 2) + "\n");
 console.log(`Saved ${Object.keys(outputs).length} outputs to src/data/pandas-outputs.json`);
+}
 
 // ---- Charts and Statistics tracks: printed output + chart images ----
-for (const f of ["charts-outputs.json", "stats-outputs.json", "math-outputs.json", "ml-outputs.json", "dl-outputs.json"]) if (!existsSync(join(root, "src", "data", f))) writeFileSync(join(root, "src", "data", f), "{}\n");
+for (const f of ["charts-outputs.json", "stats-outputs.json", "math-outputs.json", "ml-outputs.json", "dl-outputs.json", "llm-outputs.json"]) if (!existsSync(join(root, "src", "data", f))) writeFileSync(join(root, "src", "data", f), "{}\n");
 const imgDir = join(root, "public", "lesson-charts");
 mkdirSync(imgDir, { recursive: true });
 type Gen = Record<string, { text: string; images: string[] }>;
+/** ONLY=dl-outputs.json npm run gen:outputs regenerates just one track's file (the others stay as they are). */
+const only = process.env.ONLY;
 const genAll = async (sources: Record<string, { main?: string; patterns: { code: string }[]; challenge?: { solution: string } }>, file: string) => {
+  if (only && only !== file) return;
   const target = join(root, "src", "data", file);
   const res: Gen = {};
   const save = (id: string, code: string) => {
@@ -52,3 +57,4 @@ await genAll((await import("../src/data/statistics.ts")).STATS_SOURCES, "stats-o
 await genAll((await import("../src/data/mathml.ts")).MATH_SOURCES, "math-outputs.json");
 await genAll((await import("../src/data/ml.ts")).ML_SOURCES, "ml-outputs.json");
 await genAll((await import("../src/data/dl.ts")).DL_SOURCES, "dl-outputs.json");
+await genAll((await import("../src/data/llm.ts")).LLM_SOURCES, "llm-outputs.json");

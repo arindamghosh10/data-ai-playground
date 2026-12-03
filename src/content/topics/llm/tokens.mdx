@@ -1,0 +1,158 @@
+---
+title: "Tokens: how language models read text"
+description: "Learn what tokens are and why they matter, shown visually: train a real byte-pair tokenizer in Python, see how words split into pieces, and estimate cost and length in tokens. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["dl/embeddings", "python/strings"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { TokenizerLab } from "../../../components/islands/LLMWidgets.tsx";
+import { LLMT, LLMF } from "../../../data/llm";
+import { tokensSteps } from "../../../data/animations/llm";
+export const t = LLMT.tokens;
+
+<Why>a language model never sees letters or words, only tokens. Tokens decide what a model costs, how much text fits in it, and why it sometimes stumbles on spelling, numbers and rare languages.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **token** is a piece of text: a whole common word, part of a rarer word, a digit or a symbol. A **tokenizer** cuts text into tokens and gives each one a number (its **ID**), and those numbers are all the model reads. Our tiny tokenizer, trained on 30 sentences from Maya's cafés, turns "The strawberry latte was perfect." into **{LLMF.sentenceTokens} tokens**.
+
+<StepAnimation client:idle steps={tokensSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+Most tokenizers use **byte-pair encoding** (BPE):
+
+<OrderSteps steps={[
+  ["Start small", "Split training text into single characters (real tokenizers start from bytes, so any text works)."],
+  ["Count pairs", "Count every pair of neighboring pieces across all the text."],
+  ["Merge", "Join the most frequent pair into one new token, everywhere. Repeat tens of thousands of times."],
+  ["Encode", "To tokenize new text, replay the merges in the order they were learned, then look up each token's ID."],
+]} />
+
+**Try it.** Type your own text. Drag the slider to see the tokenizer before it learned its merges.
+
+<TokenizerLab client:visible />
+
+<Deeper summary="Go deeper: bytes, vocabularies and other languages">
+
+Real tokenizers work on bytes (UTF-8), so emoji, accents and every language can be encoded, even ones they rarely saw. Vocabularies hold roughly 50,000 to 200,000 tokens. Text in languages that were rare in the training data splits into more tokens, so the same message can cost two or three times as much. Each model family has its own tokenizer, so token counts differ between providers.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+This is a real BPE tokenizer, just trained on very little text with very few merges.
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change range(60) to range(200) and see the sentence get fewer tokens." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a tokenizer" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+The rule of thumb for English with real tokenizers is about 4 characters per token. Ours, trained on 30 sentences, manages only {LLMF.charsPerToken}: more merges and more text make tokens longer.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Counting words instead of tokens.">
+Limits and prices are in tokens. English text has noticeably more tokens than words, and code, numbers or other languages have many more. Use the provider's token counter when it matters.
+</Mistake>
+
+<Mistake title="2. Expecting exact spelling and letter counting.">
+"strawberry" is {LLMF.strawberry} tokens to our tokenizer, not 10 letters. Models can't see letters directly, so counting them or reversing words is harder than it looks. Let code do it.
+</Mistake>
+
+<Mistake title="3. Assuming every model counts the same.">
+Each model family has its own tokenizer, so the same text gives different counts. Re-measure when you switch models.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="AI engineer" title="Checking a document fits the context window" code={"n = client.messages.count_tokens(model=MODEL, messages=msgs).input_tokens"} />
+  <UseCase industry="Finance" role="Analyst" title="Estimating the monthly bill before launch" code={"cost = tokens_per_call * calls * price / 1_000_000"} />
+  <UseCase industry="Search" role="ML engineer" title="Cutting long documents into chunks of 500 tokens" code={"chunks = [ids[i:i + 500] for i in range(0, len(ids), 500)]"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does the model actually receive?" options={[
+  { text: "A list of token IDs (numbers)", correct: true, why: "Text is tokenized, then each token becomes its ID." },
+  { text: "The letters of the text", why: "It never sees letters, only token IDs." },
+]} />
+
+<Quiz q="2. Why does a rare word take several tokens?" options={[
+  { text: "The tokenizer only merged pieces that were common in its training text", correct: true, why: "Rare words are built from smaller, common pieces." },
+  { text: "The model doesn't know the word's meaning", why: "Tokenizing happens before the model, and is just about frequency." },
+]} />
+
+<Quiz q="3. A message in a language that was rare in training data usually…" options={[
+  { text: "Uses more tokens, so it costs more", correct: true, why: "Fewer merges were learned for it, so pieces are shorter." },
+  { text: "Uses the same number of tokens as English", why: "Token counts depend on what the tokenizer saw." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Anthropic API", lang: "python", code: "import anthropic\nclient = anthropic.Anthropic()\nn = client.messages.count_tokens(\n    model=\"claude-opus-5-5\",\n    messages=[{\"role\": \"user\", \"content\": \"The strawberry latte was perfect.\"}],\n)\nprint(n.input_tokens)", note: "Counts tokens exactly as the model will. Read-only here: it needs an API key and the network." },
+  { label: "tiktoken", lang: "python", code: "import tiktoken\nenc = tiktoken.get_encoding(\"o200k_base\")\nprint(enc.encode(\"The strawberry latte was perfect.\"))", note: "OpenAI's open-source BPE tokenizer library." },
+  { label: "Hugging Face", lang: "python", code: "from transformers import AutoTokenizer\ntok = AutoTokenizer.from_pretrained(\"gpt2\")\nprint(tok.tokenize(\"The strawberry latte was perfect.\"))", note: "Tokenizers for thousands of open models, and tools to train your own." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's a token, and why not just use words?" say="A frequent piece of text; it keeps the vocabulary small and still covers any word." check="Knows the trade-off.">
+    Whole words would need millions of entries and still miss new words, names and typos. Characters would make every text very long. Subword tokens sit in between: common words are one token, and anything else is built from pieces, so the vocabulary stays around 100,000 and every text can be encoded.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your Japanese users' requests cost twice as much as English ones. Why?" say="Their text splits into more tokens with this tokenizer." check="Connects tokens to cost.">
+    Prices are per token. If the tokenizer saw less Japanese, it learned fewer merges for it, so the same meaning takes more tokens. Options: measure token counts per language, budget for it, or compare models whose tokenizers handle the language better.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why do LLMs make mistakes counting letters or doing digit-by-digit arithmetic?" say="They see tokens, not characters; digits can be grouped oddly." check="Spots the tokenization cause.">
+    "strawberry" may be two or three tokens, so the letters aren't directly visible; the model has to have learned the spelling of each token. Numbers may be split into irregular chunks. Giving the model a tool (code) for exact counting or arithmetic avoids the problem.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="tokens and tokenizers" items={["What's byte-pair encoding?", "Why do tokens matter for cost?", "What's a vocabulary?", "What's a context window in tokens?"]} />
+
+</Section>
+
+<Summary title="Tokens in four lines">
+
+- Models read token IDs, never letters or words.
+- BPE learns tokens by merging the most frequent pairs, again and again.
+- Common words are one token; rare words, numbers and some languages take several.
+- Length limits and prices are counted in tokens: about 4 characters each in English.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["token", "A piece of text the model reads as one unit."],
+  ["tokenizer", "Cuts text into tokens and maps them to IDs."],
+  ["byte-pair encoding (BPE)", "Builds tokens by repeatedly merging the most frequent pair."],
+  ["vocabulary", "All the tokens a tokenizer knows, each with an ID."],
+  ["token ID", "The number that stands for a token."],
+]} />

@@ -1,0 +1,156 @@
+---
+title: "How LLMs are trained"
+description: "Learn how large language models are trained: next-token prediction, sampling and temperature, loss, then instruction and preference tuning. Build a tiny next-word model in Python. Code runs in your browser."
+minutes: 15
+level: Intermediate
+prereqs: ["llm/tokens", "dl/training-loop"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { NextTokenLab } from "../../../components/islands/LLMWidgets.tsx";
+import { LLMT, LLMF } from "../../../data/llm";
+import { trainingSteps } from "../../../data/animations/llm";
+export const t = LLMT.training;
+
+<Why>knowing how a model was trained explains how it behaves: why it sounds confident when it's wrong, why the same question gets different answers, and why "temperature" exists. It's the mental model behind every good prompt.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+An LLM is trained on one simple task: **predict the next token**. Given "the latte was", it outputs a probability for every token in its vocabulary. To write, it **samples** one, adds it to the text and repeats. Our tiny model just counts which word follows which in the café text. After "the" it predicts **{LLMF.afterTheText}**. An LLM does the same job with a transformer that reads the whole context.
+
+<StepAnimation client:idle steps={trainingSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Pre-train", "Predict the next token on trillions of tokens of text and code. The loss is how surprised the model is by the real next token; gradient descent lowers it."],
+  ["Instruction-tune", "Fine-tune on example conversations, so it answers questions instead of just continuing text."],
+  ["Preference-tune", "Learn from which of two answers people (or rules) prefer: more helpful, more honest, safer."],
+  ["Generate", "At use time: predict, sample with a temperature, add the token, repeat until done."],
+]} />
+
+**Try it.** See the next-word probabilities, change the temperature, and generate text with our tiny model.
+
+<NextTokenLab client:visible />
+
+<Deeper summary="Go deeper: why next-token prediction is so powerful">
+
+To predict the next token well across all of the web, books and code, a model has to pick up grammar, facts, styles and some reasoning. But it learns what's likely, not what's true. When it doesn't know, a fluent, plausible guess is still the likely continuation. That's where **hallucinations** come from, and why grounding answers in your own documents (RAG) and checking them (evals) matter. Training also has a cutoff date: the model knows nothing after it unless you give it the information.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+The generated sentence starts well and then drifts ("{LLMF.story}"), because this model only ever looks at one previous word. Attention over the whole context is what keeps an LLM on track.
+
+**Now try it yourself.** The first run downloads NumPy, once per visit.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change the seed in default_rng(1) to get a different sentence." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a next-word model" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+On its own training text our model's average loss is {LLMF.trainLoss}. Real models are judged on text they haven't seen, where a word-counting model does far worse.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Treating fluent answers as facts.">
+The model writes what's likely, and a likely-sounding answer can be wrong. Ground it in your data and check important facts.
+</Mistake>
+
+<Mistake title="2. Expecting the same answer every time.">
+Sampling is random by design. Ask for a fixed format, test on many examples, and don't rely on one lucky output.
+</Mistake>
+
+<Mistake title="3. Assuming the model knows recent events or your company.">
+It knows its training data up to a cutoff date, and nothing private. Put the facts it needs into the prompt.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="AI engineer" title="Choosing a model for a task, knowing its training cutoff" code={"model = \"claude-opus-5-5\""} />
+  <UseCase industry="Retail" role="ML engineer" title="Preparing chat examples to fine-tune a small model" code={"f.write(json.dumps({\"messages\": convo}) + \"\\n\")"} />
+  <UseCase industry="Research" role="Data scientist" title="Measuring a model's loss (perplexity) on held-out text" code={"perplexity = np.exp(np.mean(losses))"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What is an LLM trained to do during pre-training?" options={[
+  { text: "Predict the next token", correct: true, why: "On huge amounts of text. Everything else builds on that." },
+  { text: "Answer questions correctly", why: "That comes later, from instruction and preference tuning." },
+]} />
+
+<Quiz q="2. Lowering the temperature makes the output…" options={[
+  { text: "More predictable: the most likely tokens win more often", correct: true, why: "Low temperature sharpens the probabilities." },
+  { text: "More accurate", why: "It's more consistent, not necessarily more correct." },
+]} />
+
+<Quiz q="3. Why do models sometimes make up facts?" options={[
+  { text: "They generate likely text, and a plausible guess can be likely", correct: true, why: "Nothing in next-token prediction checks the truth." },
+  { text: "Their tokenizer is broken", why: "It's about how they're trained, not tokens." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Hugging Face", lang: "python", code: "out = model.generate(ids, do_sample=True, temperature=0.7, max_new_tokens=50)", note: "Sampling settings for open models. Read-only here: the model doesn't run in browser Python." },
+  { label: "PyTorch", lang: "python", code: "logits = model(ids)\nloss = F.cross_entropy(logits[:, :-1].flatten(0, 1), ids[:, 1:].flatten())", note: "The pre-training loss: predict each next token from the ones before." },
+  { label: "Anthropic API", lang: "python", code: "client.messages.create(\n    model=\"claude-opus-5-5\",\n    max_tokens=500,\n    messages=[{\"role\": \"user\", \"content\": \"Describe a latte in one line.\"}],\n)", note: "Hosted models handle sampling for you; some newer models don't accept a temperature at all. Read-only here." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How does an LLM generate text?" say="Predict a distribution over the next token, sample one, append, repeat." check="Knows it's autoregressive.">
+    It reads the context, outputs a probability for every token in its vocabulary, picks one (sampling, shaped by temperature), adds it to the context, and repeats until it writes a stop token or reaches a limit.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A product manager asks why the chatbot gives different answers to the same question. What do you say?" say="Sampling is random; consistency comes from clear prompts, formats and tests." check="Doesn't promise determinism.">
+    Each token is sampled, so different runs can take different paths. Lower randomness helps where the API allows it, but the reliable fixes are a precise prompt, a fixed output format, grounding in our documents, and evaluating on many questions rather than one.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="What's the difference between pre-training, instruction tuning and preference tuning?" say="Raw text prediction; example conversations; ranking good vs bad answers." check="Knows all three stages.">
+    Pre-training on raw text gives broad knowledge but only continues text. Instruction tuning (supervised fine-tuning) on example dialogs teaches the assistant format. Preference tuning (RLHF, DPO or rule-based feedback) pushes the model toward answers people prefer: helpful, honest and safe.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="how LLMs are trained" items={["What's next-token prediction?", "What's temperature?", "What's RLHF?", "Why do LLMs hallucinate?"]} />
+
+</Section>
+
+<Summary title="Training in four lines">
+
+- Pre-training: predict the next token on huge amounts of text.
+- Generating: sample a token, add it, repeat; temperature controls the randomness.
+- Instruction and preference tuning turn a text predictor into an assistant.
+- Likely isn't the same as true: ground and check important answers.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["pre-training", "Learning to predict the next token on a huge amount of text."],
+  ["sampling", "Picking the next token at random, following the model's probabilities."],
+  ["temperature", "Reshapes probabilities: low is predictable, high is varied."],
+  ["instruction tuning", "Fine-tuning on example conversations."],
+  ["hallucination", "A fluent answer that isn't true."],
+]} />

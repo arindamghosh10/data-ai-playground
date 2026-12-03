@@ -871,3 +871,101 @@ test.describe("Deep learning topics", () => {
     await expect(w.locator(".dl-bars")).toContainText("hidden");
   });
 });
+
+test.describe("LLM topics", () => {
+  test.setTimeout(120_000);
+  const slugs = ["tokens", "attention", "how-llms-are-trained", "prompting", "calling-an-llm-api", "structured-outputs"];
+  for (const slug of slugs) {
+    test(`LLM topic "${slug}" loads, animates and runs (or explains a failed download)`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/llm/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
+      for (const src of await page.locator("#patterns img").evaluateAll((els) => els.map((e) => e.getAttribute("src")!))) {
+        expect((await page.request.get(src)).status(), src).toBe(200);
+      }
+      const widget = page.locator('astro-island[component-url*="LLMWidgets"]').first();
+      await widget.scrollIntoViewIfNeeded();
+      await expect(widget).not.toHaveAttribute("ssr", "");
+      await noSideScroll(page);
+      await pyReady(page);
+      await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).first().click();
+      const outcome = page.locator("#code .py-out pre, #code .isl-error:has-text(\"Couldn't download\")");
+      await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
+      await expect(page.locator("#code .py-out", { hasText: "Failed to load" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("API lessons show real SDK calls read-only, with no key in the code", async ({ page }) => {
+    await page.goto("/topics/llm/calling-an-llm-api/");
+    await expect(page.locator("#code")).toContainText("client.messages.create(");
+    await expect(page.locator("#code")).not.toContainText("sk-ant");
+    await page.goto("/topics/llm/structured-outputs/");
+    await expect(page.locator("#code")).toContainText("output_format=Review");
+  });
+
+  test("widgets respond to input", async ({ page }) => {
+    const open = async (slug: string) => {
+      await page.goto(`/topics/llm/${slug}/`);
+      const w = page.locator('astro-island[component-url*="LLMWidgets"]').first();
+      await w.scrollIntoViewIfNeeded();
+      await expect(w).not.toHaveAttribute("ssr", "");
+      return w;
+    };
+    let w = await open("tokens");
+    await expect(w.locator(".db-tile").nth(2)).toContainText("12");
+    await w.getByRole("textbox", { name: /Text to tokenize/ }).fill("blueberry");
+    await expect(w.locator(".db-tile").nth(2)).toContainText("8");
+    const merges = w.getByRole("slider", { name: /Merges learned/ });
+    await merges.focus();
+    await page.keyboard.press("Home");
+    await expect(w.locator(".db-tile").nth(2)).toContainText("9");
+    await expect(w.locator(".isl-status")).toContainText("every letter is its own token");
+
+    w = await open("attention");
+    await w.getByRole("button", { name: "latte", exact: true }).click();
+    await expect(w.locator(".dl-bars")).toContainText("masked");
+    const len = w.getByRole("slider", { name: /Prompt length/ });
+    await len.focus();
+    await page.keyboard.press("End");
+    await expect(w.locator(".db-tile").nth(1)).toContainText("1 trillion");
+    await w.getByRole("checkbox", { name: /KV cache/ }).uncheck();
+    await expect(w.locator(".isl-status")).toContainText("explodes");
+
+    w = await open("how-llms-are-trained");
+    await w.getByRole("combobox", { name: /After the word/ }).selectOption("cold");
+    await expect(w.locator(".dl-bars")).toContainText("brew");
+    await expect(w.locator(".dl-bars")).toContainText("67%");
+    const before = await w.locator(".llm-gen").textContent();
+    await w.getByRole("button", { name: "Generate again" }).click();
+    await expect(w.locator(".llm-gen")).not.toHaveText(before!);
+
+    w = await open("prompting");
+    for (const name of ["Role", "Context", "Output format", "An example"]) await w.getByRole("checkbox", { name }).check();
+    await expect(w.locator(".isl-status")).toContainText("A complete prompt");
+    await expect(w.locator(".db-tile").first()).toContainText("6 of 6");
+
+    w = await open("calling-an-llm-api");
+    const answer = w.getByRole("slider", { name: /Length of the answer/ });
+    await answer.focus();
+    await page.keyboard.press("End");
+    await expect(w.locator(".db-tile").nth(1)).toContainText("stop_reason: max_tokens");
+    await expect(w.locator(".isl-status")).toContainText("cut off");
+
+    w = await open("structured-outputs");
+    await expect(w.locator(".llm-verdict")).toContainText("not valid JSON");
+    await w.getByRole("checkbox", { name: /Clean up first/ }).check();
+    await expect(w.locator(".llm-verdict")).toContainText("ok");
+    await w.getByRole("button", { name: "Answer 6" }).click();
+    await expect(w.locator(".llm-verdict")).toContainText("rating should be int");
+  });
+});

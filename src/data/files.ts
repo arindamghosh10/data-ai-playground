@@ -1,5 +1,6 @@
 /** Small files available to Python lessons at /data/… (written into Python's virtual disk). */
 import { COFFEE_ORDERS, LONDON_DAYS } from "../lib/statdata";
+import { CORPUS_TEXT, RAW_OUTPUTS, SAVED_RESPONSE } from "../lib/llmdata";
 import { MEMBERS, STORE_DAYS } from "../lib/mldata";
 import { BASKETS, ICED, TASTE } from "../lib/dldata";
 import { cities, customers, orders, sales, SALES_COLUMNS, CUSTOMER_COLUMNS } from "./datasets";
@@ -62,4 +63,7 @@ export const FILES: Record<string, string> = {
   "/data/iced.csv": ICED_CSV,
   "/data/taste.csv": TASTE_CSV,
   "/data/baskets.csv": BASKETS_CSV,
+  "/data/cafe_text.txt": CORPUS_TEXT,
+  "/data/api_response.json": JSON.stringify(SAVED_RESPONSE, null, 2),
+  "/data/raw_outputs.json": JSON.stringify(RAW_OUTPUTS, null, 2),
 };

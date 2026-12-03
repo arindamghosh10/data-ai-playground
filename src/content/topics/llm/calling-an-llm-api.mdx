@@ -1,0 +1,158 @@
+---
+title: "Calling an LLM API"
+description: "Learn how to call a language model from code: the request, the response, stop reasons, token usage and cost, conversations, and retries, with the official Python SDK. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["llm/prompting", "python/calling-apis"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { RequestBuilder } from "../../../components/islands/LLMWidgets.tsx";
+import { LLMT, LLMF, API_CALL } from "../../../data/llm";
+import { apiSteps } from "../../../data/animations/llm";
+export const t = LLMT.api;
+
+<Why>every AI feature, from a support bot to a document summarizer, is code that sends a request to a model and handles the response. Knowing the request, the response, the costs and the failure cases is the core skill of an AI engineer.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+You send an HTTPS **request** with your API key: which **model**, the most tokens it may write (**max_tokens**), an optional **system** prompt and the **messages** so far. You get back a **response**: the answer as content blocks, a **stop reason**, and **usage** (tokens in and out), which is what you pay for. Maya's support reply used {LLMF.apiIn} input and {LLMF.apiOut} output tokens: about **${LLMF.apiCost}** at example prices.
+
+<StepAnimation client:idle steps={apiSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Authenticate", "Create an API key in the provider's console. Keep it in an environment variable or secret manager, never in code or git."],
+  ["Send", "Use the official SDK: pick the model, set max_tokens, add the system prompt and messages."],
+  ["Check", "Read stop_reason first: end_turn is a finished answer; max_tokens means cut off; refusal means declined."],
+  ["Log", "Record usage (tokens), latency and errors for every call. That's how you control cost and spot problems."],
+]} />
+
+**Try it.** Build a request and watch its body, token count and cost change.
+
+<RequestBuilder client:visible />
+
+<Deeper summary="Go deeper: streaming, errors and rate limits">
+
+For long answers, **stream** the response: tokens arrive as they're written, so the user sees progress and long requests don't time out. Calls fail sometimes: too many requests (rate limits, HTTP 429), an overloaded service (529) or a network error. The official SDKs retry these a couple of times with growing waits; your code should still catch errors, show a fallback and log them. Never retry a request that failed because it was invalid (400): fix it instead.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+This is a real call with the official Python SDK. It needs an API key and the network, so it's shown here without running:
+
+<CodeExplain client:idle lang="python" lines={API_CALL.code.split("\n").map((code, i) => ({ code, why: API_CALL.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+The response comes back as JSON. This code reads a saved response with exactly that shape (written for this lesson, so it runs offline in your browser):
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Print response['model'] and response['id'] too." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: reading an API response" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Putting the API key in code.">
+Keys in code end up in git, screenshots and front-end bundles, and anyone who finds one can spend your money. Load it from the environment, and call the API from your server, never from the browser.
+</Mistake>
+
+<Mistake title="2. Ignoring the stop reason.">
+An answer cut off at max_tokens looks complete in a quick test and breaks your JSON parser in production. Check stop_reason every time.
+</Mistake>
+
+<Mistake title="3. Not logging usage.">
+Without token counts per call, a prompt change that triples the cost goes unnoticed until the bill arrives.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Support" role="Backend engineer" title="A help-desk endpoint that drafts replies" code={"reply = client.messages.create(model=MODEL, max_tokens=500, messages=msgs)"} />
+  <UseCase industry="Finance" role="Data engineer" title="Summarizing 10,000 reports overnight with the Batches API" code={"client.messages.batches.create(requests=requests)"} />
+  <UseCase industry="Any" role="Platform engineer" title="Logging tokens and latency per call" code={"log.info(\"llm_call\", tokens_in=u.input_tokens, tokens_out=u.output_tokens)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Where should the API key live?" options={[
+  { text: "In an environment variable or secret manager on the server", correct: true, why: "Never in code, git or the browser." },
+  { text: "In the front-end code, so the browser can call the API", why: "Anyone could copy it from the page." },
+]} />
+
+<Quiz q="2. stop_reason is max_tokens. What happened?" options={[
+  { text: "The answer was cut off at the limit", correct: true, why: "Raise max_tokens or ask for a shorter answer." },
+  { text: "The model finished normally", why: "That's end_turn." },
+]} />
+
+<Quiz q="3. How does the API remember earlier turns of a chat?" options={[
+  { text: "It doesn't: you send the whole history with each request", correct: true, why: "Each call is independent." },
+  { text: "It stores the conversation by your API key", why: "The Messages API is stateless." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "TypeScript", lang: "typescript", code: "import Anthropic from \"@anthropic-ai/sdk\";\nconst client = new Anthropic();\nconst msg = await client.messages.create({\n  model: \"claude-opus-5-5\",\n  max_tokens: 1000,\n  messages: [{ role: \"user\", content: \"My latte arrived cold. Can you help?\" }],\n});", note: "The official TypeScript SDK, for Node.js servers. Read-only here." },
+  { label: "curl", lang: "bash", code: "curl https://api.anthropic.com/v1/messages \\\n  -H \"x-api-key: $ANTHROPIC_API_KEY\" \\\n  -H \"anthropic-version: 2023-06-01\" \\\n  -H \"content-type: application/json\" \\\n  -d '{\"model\": \"claude-opus-5-5\", \"max_tokens\": 1000,\n       \"messages\": [{\"role\": \"user\", \"content\": \"Hello\"}]}'", note: "The raw HTTP request the SDKs send for you." },
+  { label: "Streaming", lang: "python", code: "with client.messages.stream(\n    model=\"claude-opus-5-5\", max_tokens=1000, messages=messages,\n) as stream:\n    for text in stream.text_stream:\n        print(text, end=\"\")", note: "Show the answer as it's written. Read-only here." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What's in an LLM API request and response?" say="Model, max_tokens, system, messages in; content, stop_reason, usage out." check="Knows the fields.">
+    The request names the model, the maximum output tokens, an optional system prompt and the list of messages. The response holds content blocks (the answer), the stop reason, and usage: input and output token counts, which drive cost.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your app gets rate-limit errors at lunchtime. What do you do?" say="Retry with backoff, smooth the load, cache, and raise limits if needed." check="Handles failures calmly.">
+    Retry 429s with exponential backoff and jitter (the SDKs do some of this), queue non-urgent work, cache repeated answers and shared prompt prefixes, move bulk jobs to a batch API, and if real traffic needs it, request higher limits.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Why do output tokens cost more than input tokens?" say="Input is processed in parallel; output is generated one token at a time." check="Links cost to how generation works.">
+    The prompt is processed in one parallel pass. Each output token needs its own step through the model, waiting for the one before, so it uses far more compute time per token. That's also why long answers are slow and why limiting output length saves money.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="calling LLM APIs" items={["What's max_tokens?", "What's a stop reason?", "How do you handle rate limits?", "What's streaming?"]} />
+
+</Section>
+
+<Summary title="LLM APIs in four lines">
+
+- Request: model, max_tokens, system, messages. Keep the key on the server.
+- Response: content blocks, stop_reason and usage.
+- Check stop_reason, log tokens, retry only temporary errors.
+- The API is stateless: send the whole conversation each time.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["API key", "A secret that identifies you and pays for calls."],
+  ["max_tokens", "The most tokens the model may write in its answer."],
+  ["stop reason", "Why the model stopped: finished, cut off, refused…"],
+  ["usage", "Input and output token counts for a call."],
+  ["streaming", "Receiving the answer token by token as it's written."],
+]} />

@@ -382,3 +382,23 @@ button.dl-cell { cursor: pointer; }
 .dl-bar-val { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 380px) { .dl-g8 { grid-template-columns: repeat(8, 30px); } .dl-px { width: 30px; height: 30px; } .dl-g6 { grid-template-columns: repeat(6, 36px); } .dl-g3 { grid-template-columns: repeat(3, 36px); } .dl-cell { width: 36px; height: 36px; } }
 @media (prefers-reduced-motion: reduce) { .dl-edge, .att-bar span { transition: none; } }
+
+/* ---------- LLMs & GenAI widgets ---------- */
+.llm-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .92rem; }
+.llm-field input, .llm-field textarea { font: 15px/1.5 var(--mono); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; min-height: 44px; }
+.llm-field textarea { resize: vertical; }
+.llm-toks { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; min-height: 2em; }
+.llm-tok { font: 15px/1.4 var(--mono); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--c1); background: var(--c1s); color: var(--ink); white-space: pre; }
+.llm-tok[data-c="1"] { border-color: var(--c2); background: var(--c2s); }
+.llm-tok[data-c="2"] { border-color: var(--c3); background: var(--c3s); }
+.llm-sub { margin: 4px 0 0; font-weight: 700; }
+.llm-gen { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); font-family: var(--mono); font-size: .95rem; }
+.llm-parts { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+.llm-parts legend { font-weight: 700; padding: 0 4px; }
+.llm-pre { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--code-bg); color: var(--code-fg); font: 13px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18em; overflow: auto; }
+.llm-list { margin: 0; padding-left: 1.2em; font-size: .92rem; color: var(--muted); }
+.llm-verdict { margin: 0; padding: 8px 12px; border-radius: 10px; font-weight: 700; border: 1.5px solid; }
+.llm-ok { color: var(--good); border-color: var(--good); }
+.llm-bad { color: var(--bad); border-color: var(--bad); }
+.llm-bars li { grid-template-columns: 5.2em minmax(0, 1fr) 4.6em; }
+.llm-json { white-space: pre; overflow-wrap: normal; max-height: 24em; }

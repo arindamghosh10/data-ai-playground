@@ -120,3 +120,16 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
   `tests/unit/dl-track-facts.test.ts`.
 - Widgets train real (small) networks in TypeScript with `src/lib/dllab.ts`; train only on demand and cache the
   result (`memo` in `src/lib/dlwidgets.ts`) so pages stay fast on phones.
+
+## LLMs & GenAI topics
+
+- Examples live in `src/data/llm.ts` (`LLM_SOURCES`). No language model runs in browser Python, so runnable code
+  works offline: a real BPE tokenizer, a word-count next-word model, attention in NumPy, and code that reads,
+  checks and prices saved API responses (`/data/api_response.json`, `/data/raw_outputs.json`, written for the
+  lessons and labeled as such). Regenerate only this track with `ONLY=llm-outputs.json npm run gen:outputs`.
+- Real API calls (`API_CALL`, `PARSE_CALL`, `ToolTabs`) use the official SDK shapes, are shown read-only with a
+  note, never claim an output and never contain a key. Prices are "example prices" ($4 / $20 per million tokens).
+- Data comes from `src/lib/llmdata.ts`. Quote numbers through `LLMF` and add any other quoted number to
+  `tests/unit/llm-track-facts.test.ts`, which also checks the TypeScript tokenizer, next-word model and JSON
+  checks in `src/lib/llmlab.ts` against the Python code.
+- Widget CSS uses the `llm-` prefix (grep `islands.css` before adding a class: shared names clash).
