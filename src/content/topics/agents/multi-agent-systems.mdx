@@ -1,0 +1,152 @@
+---
+title: "Multi-agent systems"
+description: "Learn when and how to split work between several AI agents: routers, specialists, orchestrator and workers, and reviewers, with their costs and trade-offs, in Python. Code runs in your browser."
+minutes: 14
+level: Advanced
+prereqs: ["agents/tool-use", "agents/planning"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { RouterLab } from "../../../components/islands/AgentWidgets2.tsx";
+import { AGENTT, AGENTF } from "../../../data/agents";
+import { multiSteps } from "../../../data/animations/agents";
+export const t = AGENTT.multi;
+
+<Why>as an agent's job grows, so do its tools and instructions, until it starts picking the wrong ones. Splitting the work between focused agents can fix that, and lets independent work run in parallel. But every extra agent adds calls, cost and hand-offs, so knowing when not to split matters as much as knowing how.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **multi-agent system** splits a job between several agents, each with its own instructions and tools. Common shapes: a **router** sends each request to a **specialist**; an **orchestrator** breaks a task into pieces for **workers** and combines their results; a **reviewer** checks another agent's work. For Maya's tickets, specialists used {AGENTF.splitTokens} input tokens against {AGENTF.oneAgentTokens} for one agent with every tool.
+
+<StepAnimation client:idle steps={multiSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Start with one agent", "Measure it with an eval. Split only where it struggles: too many tools, mixed instructions, or work that could run in parallel."],
+  ["Give each agent one job", "Its own short instructions and only the tools that job needs."],
+  ["Connect them in code", "A router, an orchestrator or a hand-off decides who works next and what context they get."],
+  ["Check the result", "A reviewer (code or another model) checks actions before they count."],
+]} />
+
+**Try it.** Type a ticket and see where the router sends it, what the specialist does, and what it costs.
+
+<RouterLab client:visible />
+
+<Deeper summary="Go deeper: what goes wrong between agents">
+
+Agents only know what you pass them. A worker given "check stock" without the city fails; one given the whole conversation wastes tokens. Write hand-offs like instructions to a colleague: the goal, the facts it needs, what to return and in what format. Parallel workers multiply cost: research systems that use many agents can use several times more tokens than a single chat. And splitting doesn't make anything safe: each agent can still be fooled, so guards and reviews still apply.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add a ticket of your own to the loop, like &quot;Is matcha in stock in London?&quot;" goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a router and specialist agents" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Splitting too early.">
+Five agents for a job one agent handles well means more calls, more cost and more places to fail. Start with one; split when an eval shows a reason.
+</Mistake>
+
+<Mistake title="2. Hand-offs without context.">
+A worker that gets only "check this" can't do it well. Pass the goal, the facts it needs, and the format of the answer you expect.
+</Mistake>
+
+<Mistake title="3. Assuming specialists are safe.">
+A specialist with a refund tool can be tricked just like a general agent. Keep guards and reviews on every agent that acts.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Support" role="AI engineer" title="A router sending billing, delivery and menu questions to specialists" code={"team = route(ticket); run_agent(ticket, tools=TEAMS[team])"} />
+  <UseCase industry="Research" role="ML engineer" title="An orchestrator sending parallel workers to search different sources" code={"results = await gather(*(worker(q) for q in subqueries))"} />
+  <UseCase industry="Software" role="Developer" title="A reviewer agent checking a coding agent's changes before merge" code={"verdict = review(diff, tests_output)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does a router do?" options={[
+  { text: "Sends each request to the agent (or person) best suited to it", correct: true, why: "Often a quick call to a small model, or simple code." },
+  { text: "Runs every agent on every request", why: "That would multiply cost for nothing." },
+]} />
+
+<Quiz q="2. When does splitting into several agents help most?" options={[
+  { text: "When one agent has too many tools or instructions, or work can run in parallel", correct: true, why: "Focus and parallelism are the real gains." },
+  { text: "Always: more agents are smarter", why: "More agents add cost and failure points." },
+]} />
+
+<Quiz q="3. Why do specialists use fewer tokens per call?" options={[
+  { text: "They're sent fewer tool descriptions and shorter instructions", correct: true, why: "Every call carries its tools." },
+  { text: "They use a different tokenizer", why: "Same model, smaller prompts." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "A model as router", lang: "python", code: "response = client.messages.create(\n    model=\"claude-haiku-5-5\", max_tokens=10,\n    system=\"Reply with one word: orders, stock or person.\",\n    messages=[{\"role\": \"user\", \"content\": ticket}],\n)\nteam = response.content[0].text.strip()", note: "A small, fast model is enough to route. Check its answer is one of the allowed teams. Read-only here." },
+  { label: "Agents as tools", lang: "python", code: "TOOLS = [{\n    \"name\": \"ask_stock_agent\",\n    \"description\": \"Ask the stock specialist a question about what's in stock.\",\n    \"input_schema\": {\"type\": \"object\", \"properties\": {\"question\": {\"type\": \"string\"}}, \"required\": [\"question\"]},\n}]\n# run_tool(\"ask_stock_agent\", ...) calls run_agent(question, tools=stock_tools)", note: "An orchestrator calls other agents through ordinary tools." },
+  { label: "Parallel workers", lang: "python", code: "from concurrent.futures import ThreadPoolExecutor\n\nwith ThreadPoolExecutor() as pool:\n    answers = list(pool.map(run_worker, subtasks))", note: "Independent workers run at the same time; the orchestrator waits for all." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is a multi-agent system?" say="Several agents with separate roles and tools, coordinated by code or another agent." check="Names a pattern.">
+    It splits work between agents that each have focused instructions and tools: a router sends requests to specialists, an orchestrator hands sub-tasks to workers and merges their results, or a reviewer checks another agent's output. Code or a coordinating agent connects them.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your single support agent has 25 tools and keeps choosing wrong ones. What do you do?" say="Group tools by job, route to specialists, measure before and after." check="Uses evals to decide.">
+    Group the tools by job (orders, billing, account), give each group to a specialist with its own instructions, and add a router. Run the eval set before and after: tool-choice accuracy should go up, and cost per request often goes down.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your orchestrator's answers are worse than one agent's. Why might that be?" say="Context lost in hand-offs, conflicting workers, errors compounding." check="Knows the failure modes.">
+    Workers may miss context the orchestrator didn't pass, produce results in inconsistent formats, or duplicate work, and errors compound across steps. Fix the hand-off instructions and output formats, or go back to one agent if the task didn't need splitting.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="multi-agent systems" items={["What's an orchestrator-worker pattern?", "What's agent routing?", "When should you use multiple agents?", "What are agent hand-offs?"]} />
+
+</Section>
+
+<Summary title="Multi-agent systems in four lines">
+
+- Router to specialists, orchestrator to workers, reviewers to check.
+- Each agent gets one job, short instructions and only its tools.
+- More agents means more calls, cost and hand-offs: split only when an eval says so.
+- Guards and reviews still apply to every agent that acts.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["router", "Decides which agent or person handles a request."],
+  ["specialist", "An agent focused on one job, with only its tools."],
+  ["orchestrator", "An agent or program that splits a task and combines workers' results."],
+  ["worker", "An agent that handles one piece of a bigger task."],
+  ["hand-off", "Passing a task and its context from one agent to another."],
+]} />

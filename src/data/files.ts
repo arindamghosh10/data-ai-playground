@@ -2,6 +2,7 @@
 import { COFFEE_ORDERS, LONDON_DAYS } from "../lib/statdata";
 import { CORPUS_TEXT, EVAL_ROWS, FAQ, RAW_OUTPUTS, SAVED_RESPONSE, SUPPORT_REPLIES, TICKETS, USAGE_LOG } from "../lib/llmdata";
 import { MEMBERS, STORE_DAYS } from "../lib/mldata";
+import { AGENT_PY, AGENT_TESTS, AGENT_TRIALS, CAFE_TOOLS_PY, CHAT, PLAN, ROUTER_TICKETS, STAND_IN_PY } from "../lib/agentdata";
 import { BASKETS, ICED, TASTE } from "../lib/dldata";
 import { cities, customers, orders, sales, SALES_COLUMNS, CUSTOMER_COLUMNS } from "./datasets";
 
@@ -77,4 +78,12 @@ export const FILES: Record<string, string> = {
   "/data/eval_answers.csv": quotedCsv(EVAL_ROWS),
   "/data/usage_log.csv": quotedCsv(USAGE_LOG),
   "/data/tickets.json": JSON.stringify(TICKETS, null, 2),
+  "/data/cafe_tools.py": CAFE_TOOLS_PY,
+  "/data/stand_in.py": STAND_IN_PY,
+  "/data/agent.py": AGENT_PY,
+  "/data/chat.json": JSON.stringify(CHAT, null, 2),
+  "/data/plan.json": JSON.stringify(PLAN, null, 2),
+  "/data/agent_tickets.json": JSON.stringify(ROUTER_TICKETS, null, 2),
+  "/data/agent_tests.json": JSON.stringify(AGENT_TESTS, null, 2),
+  "/data/agent_trials.csv": csv(["task", "trial", "success", "steps", "tokens"], AGENT_TRIALS as unknown as Record<string, number>[]),
 };

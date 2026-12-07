@@ -1,0 +1,156 @@
+---
+title: "Build your own agent"
+description: "Put it all together: build a complete support agent in Python with tools, a step limit, a guard that enforces rules in code, human approval, logging and tests, then see the same agent with a real model. Code runs in your browser."
+minutes: 16
+level: Advanced
+prereqs: ["agents/evaluating-agents", "llm/safety-and-guardrails"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { AgentBuilder } from "../../../components/islands/AgentWidgets2.tsx";
+import { AGENTT, AGENTF, REAL_AGENT } from "../../../data/agents";
+import { buildSteps } from "../../../data/animations/agents";
+export const t = AGENTT.build;
+
+<Why>a demo agent is easy; one you'd let near customers' money is not. The difference isn't a cleverer model: it's the code around it that limits what it can do, asks a person when it matters, records everything and is tested on every change. This lesson builds that code.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A production agent is the **loop** plus **guardrails**: a step limit, an allow-list of tools, rules enforced in code (refunds over $20 need a manager), **human approval** for big actions, a **log** of every call, and **tests**. In the lesson's three requests the agent makes {AGENTF.buildCalls} tool calls and the guard blocks {AGENTF.blocked}: the refund a hidden note tried to trick it into.
+
+<StepAnimation client:idle steps={buildSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Start from the loop", "Model, tools, results back, repeat, with a step limit and a safe way to give up."],
+  ["Guard every action", "Before any tool runs, code checks it: allowed tool, valid inputs, within limits."],
+  ["Ask a person when it matters", "Big or irreversible actions wait for approval; the agent explains and hands over."],
+  ["Log and test", "Record every call; run your eval set on every change to prompts, tools or model."],
+]} />
+
+**Try it.** Switch the guard off and on, move the limits, and watch what the agent does and how much money moves.
+
+<AgentBuilder client:visible />
+
+<Deeper summary="Go deeper: going to production">
+
+Before launch, decide what the agent may never do and enforce it outside the model: database permissions, API scopes, spending caps. Add timeouts and retries for tools, rate limits per user, and alerts on unusual patterns (many refunds in an hour). Start with a small share of traffic, with people reviewing a sample of conversations, and widen access as evals and reviews hold up. Keep the model, prompts and tools versioned together, so you can roll back.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Remove issue_refund from ALLOWED and run the three requests again." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: a guarded support agent" />
+
+The same agent with a real model and the official SDK (read-only here, since it needs an API key). Only the model call changes:
+
+<CodeExplain client:idle lang="python" lines={REAL_AGENT.code.split("\n").map((code, i) => ({ code, why: REAL_AGENT.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Putting the rules only in the prompt.">
+"Never refund more than $20" in a prompt is a request. A hidden note or a clever customer can talk past it. Enforce limits in code.
+</Mistake>
+
+<Mistake title="2. No way to stop.">
+Without a step limit, a timeout and a hand-over to a person, a stuck agent keeps spending and the customer keeps waiting.
+</Mistake>
+
+<Mistake title="3. Shipping without logs and tests.">
+When something goes wrong (it will), you need to see exactly what the agent did, and a test that proves the fix works.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="AI engineer" title="A support agent that refunds small amounts and escalates the rest" code={"if amount > LIMIT: return ask_manager(order_id, amount)"} />
+  <UseCase industry="IT" role="Platform engineer" title="An internal agent that resets access only after a person approves" code={"if not approved(request): return \"Waiting for approval\""} />
+  <UseCase industry="Any" role="Security engineer" title="Weekly review of every blocked or unusual agent action" code={"blocked = [e for e in log if e[\"blocked\"]]"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Where should a rule like &quot;refunds over $20 need a manager&quot; live?" options={[
+  { text: "In code that checks every tool call", correct: true, why: "The model can't talk its way past code." },
+  { text: "In the system prompt only", why: "Prompts guide; they don't enforce." },
+]} />
+
+<Quiz q="2. The agent hits its step limit. What should happen?" options={[
+  { text: "Stop, and hand over to a person with what was done so far", correct: true, why: "Fail safely and visibly." },
+  { text: "Raise the limit and keep going", why: "That hides the problem and keeps spending." },
+]} />
+
+<Quiz q="3. What changes when you swap the stand-in for a real model?" options={[
+  { text: "Only the model call; the loop, guard, log and tests stay", correct: true, why: "That's why the code around the model matters." },
+  { text: "Everything: real agents need different code", why: "The structure is the same." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Approval inside the tool", lang: "python", code: "@beta_tool\ndef issue_refund(order_id: str, amount: float) -> str:\n    \"\"\"Refund a delivered order.\"\"\"\n    if amount > 20 and not ask_manager(order_id, amount):\n        return \"Error: a manager declined this refund\"\n    return json.dumps(refund(order_id, amount))", note: "With the SDK's tool runner, put the guard inside the tool function. Read-only here." },
+  { label: "Claude Agent SDK hooks", lang: "python", code: "async def check_tool(input_data, tool_use_id, context):\n    if input_data[\"tool_name\"] == \"Bash\" and \"rm \" in input_data[\"tool_input\"][\"command\"]:\n        return {\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\",\n                \"permissionDecision\": \"deny\", \"permissionDecisionReason\": \"No deleting files\"}}\n    return {}", note: "A PreToolUse hook checks every tool call before it runs. Read-only here." },
+  { label: "Structured logs", lang: "python", code: "import logging, json\nlog = logging.getLogger(\"agent\")\nlog.info(json.dumps({\"tool\": name, \"input\": redact(args), \"blocked\": bool(blocked)}))", note: "Send one JSON line per action to your usual logging system." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What makes an agent production-ready?" say="Guardrails in code, human approval for big actions, limits, logging and tests." check="Thinks beyond the prompt.">
+    Beyond the model and tools: a step limit and timeouts, an allow-list and input checks for every tool, limits enforced in code, human approval for consequential actions, full logging with personal data redacted, an eval suite run on every change, and monitoring after launch.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A customer got a $500 refund from your agent by asking cleverly. How do you fix it?" say="Enforce the limit in code, add approval, add the case to the tests." check="Fixes the system, not just the prompt.">
+    Add a hard limit in the refund tool or a guard before it, so large refunds always need a person. Review logs for similar cases, add this conversation as an adversarial test, and alert on unusual refund patterns. A prompt change alone isn't a fix.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Human approval slows everything down. How do you keep it without frustrating users?" say="Approve only what's risky; make approvals fast; widen limits as trust grows." check="Balances safety and speed.">
+    Require approval only above clear thresholds or for irreversible actions, batch approvals, show the approver a short summary with the evidence, and let the agent tell the customer what happens next. Track approval rates: if nearly everything is approved, raise the threshold carefully.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="building AI agents" items={["How do you add human approval to an agent?", "How do you log agent actions?", "How do you test an agent?", "How do you stop an agent going wrong in production?"]} />
+
+</Section>
+
+<Summary title="Your own agent in four lines">
+
+- The loop plus guardrails: step limit, allow-list, limits in code.
+- Big actions wait for a person; stuck agents hand over.
+- Log every action; test on every change.
+- Swapping in a real model changes one call, not the safety code.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["guardrail", "Code that checks or limits what an agent can do."],
+  ["allow-list", "The only tools or actions that may run."],
+  ["human in the loop", "A person approves certain actions before they happen."],
+  ["audit log", "A record of every action, for review and debugging."],
+  ["fail safely", "Stop and hand over instead of guessing or looping."],
+]} />

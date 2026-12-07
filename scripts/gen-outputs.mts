@@ -25,7 +25,7 @@ console.log(`Saved ${Object.keys(outputs).length} outputs to src/data/pandas-out
 }
 
 // ---- Charts and Statistics tracks: printed output + chart images ----
-for (const f of ["charts-outputs.json", "stats-outputs.json", "math-outputs.json", "ml-outputs.json", "dl-outputs.json", "llm-outputs.json"]) if (!existsSync(join(root, "src", "data", f))) writeFileSync(join(root, "src", "data", f), "{}\n");
+for (const f of ["charts-outputs.json", "stats-outputs.json", "math-outputs.json", "ml-outputs.json", "dl-outputs.json", "llm-outputs.json", "agents-outputs.json"]) if (!existsSync(join(root, "src", "data", f))) writeFileSync(join(root, "src", "data", f), "{}\n");
 const imgDir = join(root, "public", "lesson-charts");
 mkdirSync(imgDir, { recursive: true });
 type Gen = Record<string, { text: string; images: string[] }>;
@@ -58,3 +58,4 @@ await genAll((await import("../src/data/mathml.ts")).MATH_SOURCES, "math-outputs
 await genAll((await import("../src/data/ml.ts")).ML_SOURCES, "ml-outputs.json");
 await genAll((await import("../src/data/dl.ts")).DL_SOURCES, "dl-outputs.json");
 await genAll((await import("../src/data/llm.ts")).LLM_SOURCES, "llm-outputs.json");
+await genAll((await import("../src/data/agents.ts")).AGENT_SOURCES, "agents-outputs.json");

@@ -1022,3 +1022,107 @@ test.describe("LLM topics", () => {
     await expect(w.locator(".llm-gen")).toHaveText("Card [CARD], call [PHONE]");
   });
 });
+
+test.describe("AI agents topics", () => {
+  test.setTimeout(120_000);
+  const slugs = ["what-is-an-agent", "tool-use", "mcp", "memory", "planning", "multi-agent-systems", "evaluating-agents", "build-your-own-agent"];
+  for (const slug of slugs) {
+    test(`agents topic "${slug}" loads, animates and runs`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(`/topics/agents/${slug}/`);
+      await noSideScroll(page);
+      const island = page.locator('astro-island[component-url*="StepAnimation"]').first();
+      await island.scrollIntoViewIfNeeded();
+      await expect(island).not.toHaveAttribute("ssr", "");
+      await island.getByRole("button", { name: /Explain with animation/ }).click();
+      const next = island.getByRole("button", { name: "Next →" });
+      const isPhone = test.info().project.name === "phone";
+      while (await next.isVisible()) { await animTablesFit(page, island, isPhone); await next.click(); }
+      await animTablesFit(page, island, isPhone);
+      const widget = page.locator('astro-island[component-url*="AgentWidgets"]').first();
+      await widget.scrollIntoViewIfNeeded();
+      await expect(widget).not.toHaveAttribute("ssr", "");
+      await noSideScroll(page);
+      await pyReady(page);
+      await page.locator("#code").getByRole("button", { name: "▶ Run", exact: true }).first().click();
+      const outcome = page.locator("#code .py-out pre, #code .isl-error:has-text(\"Couldn't download\")");
+      await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
+      await expect(page.locator("#code .py-out", { hasText: "Failed to load" })).toHaveCount(0);
+      await expect(page.locator("#code .py-out", { hasText: "Traceback" })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("SDK examples are read-only, with no key in the code", async ({ page }) => {
+    await page.goto("/topics/agents/tool-use/");
+    await expect(page.locator("#code")).toContainText("client.messages.create(");
+    await page.goto("/topics/agents/build-your-own-agent/");
+    await expect(page.locator("#code")).toContainText("system=SYSTEM");
+    await expect(page.locator("#code")).not.toContainText("sk-ant");
+  });
+
+  test("widgets respond to input", async ({ page }) => {
+    const open = async (slug: string) => {
+      await page.goto(`/topics/agents/${slug}/`);
+      const w = page.locator('astro-island[component-url*="AgentWidgets"]').first();
+      await w.scrollIntoViewIfNeeded();
+      await expect(w).not.toHaveAttribute("ssr", "");
+      return w;
+    };
+    let w = await open("what-is-an-agent");
+    await w.getByRole("button", { name: "Next step →" }).click();
+    await expect(w.locator(".ag-feed")).toContainText("get_order");
+    await w.getByRole("button", { name: "Show all" }).click();
+    await expect(w.locator(".ag-feed")).toContainText("I've refunded $9.50.");
+    await expect(w.locator(".db-tile").first()).toContainText("3");
+
+    w = await open("tool-use");
+    await w.getByRole("button", { name: "check_stock" }).click();
+    await w.getByRole("button", { name: "city not allowed" }).click();
+    await expect(w.locator(".llm-verdict")).toContainText("is_error: true");
+    await w.getByRole("textbox").fill("not json");
+    await expect(w.locator("pre")).toContainText("must be a JSON object");
+
+    w = await open("mcp");
+    await w.getByRole("button", { name: "tools/list" }).click();
+    await expect(w.getByLabel("Reply")).toContainText("inputSchema");
+    await w.getByRole("button", { name: "unknown method" }).click();
+    await expect(w.getByLabel("Reply")).toContainText("-32601");
+
+    w = await open("memory");
+    const budget = w.getByRole("slider", { name: /Token budget/ });
+    await budget.focus();
+    await page.keyboard.press("Home");
+    await expect(w.locator(".ag-dropped")).toHaveCount(10);
+    await w.getByRole("combobox").selectOption("Does Sam have any allergies?");
+    await expect(w.locator(".isl-status")).toContainText("Word matching fails");
+
+    w = await open("planning");
+    await w.getByRole("checkbox", { name: "weather" }).check();
+    await expect(w.locator("tbody")).toContainText("stuck");
+    await expect(w.locator(".isl-status")).toContainText("can't run without weather");
+
+    w = await open("multi-agent-systems");
+    await w.getByRole("button", { name: /book the London cafe/ }).click();
+    await expect(w.locator(".llm-verdict")).toContainText("a person");
+    await w.getByRole("textbox", { name: /customer ticket/ }).fill("Do you have matcha in Tokyo?");
+    await expect(w.locator(".ag-feed")).toContainText("Tokyo has 30 matcha");
+
+    for (const slug of ["planning", "evaluating-agents"]) {
+      w = await open(slug);
+      const overflow = await w.locator(".ag-table").evaluate((t) => t.scrollWidth - (t.parentElement as HTMLElement).clientWidth);
+      expect(overflow, `${slug} table fits its box`).toBeLessThanOrEqual(1);
+    }
+    w = await open("evaluating-agents");
+    const k = w.getByRole("slider", { name: /Runs per task/ });
+    await k.focus();
+    await page.keyboard.press("Home");
+    await expect(w.locator(".isl-status")).toContainText("plain success rate");
+
+    w = await open("build-your-own-agent");
+    await expect(w.locator(".db-tile").first()).toContainText("$0.00");
+    await w.getByRole("checkbox", { name: /Guard/ }).uncheck();
+    await expect(w.locator(".db-tile").first()).toContainText("$64.50");
+  });
+});

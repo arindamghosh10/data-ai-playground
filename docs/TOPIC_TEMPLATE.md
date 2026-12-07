@@ -136,3 +136,15 @@ Animations use `<StepAnimation>` with step data in `src/data/animations/`. Numbe
   TypeScript TF-IDF that matches scikit-learn's `TfidfVectorizer(stop_words="english")` exactly (the stop-word list
   is copied in `src/lib/stopwords.ts`).
 - Widget CSS uses the `llm-` prefix (grep `islands.css` before adding a class: shared names clash).
+
+## AI agents topics
+
+- Examples live in `src/data/agents.ts` (`AGENT_SOURCES`). Agents use the cafe's real tools (`/data/cafe_tools.py`),
+  a rule-based stand-in for the model (`/data/stand_in.py`, answers in the Messages API's shape, labeled as a
+  stand-in in every lesson) and the loop as a function (`/data/agent.py`). The module sources are generated from
+  `src/lib/agentdata.ts`. Regenerate only this track with `ONLY=agents-outputs.json npm run gen:outputs`.
+- `src/lib/agentlab.ts` is an exact TypeScript copy of those modules (tools, stand-in, loop, MCP server, memory,
+  plan waves, router, pass@k, guard); `tests/unit/agents-track-facts.test.ts` compares them with the Python call
+  for call and token for token. Keep agent data plain ASCII so character counts match.
+- Real SDK code (`TOOL_CALL`, `REAL_AGENT`, `ToolTabs`) is read-only and never claims an output. Quote numbers
+  through `AGENTF`. Widget CSS uses the `ag-` prefix.

@@ -1,0 +1,152 @@
+---
+title: "Memory for AI agents"
+description: "Learn how agents remember: trim the conversation to a token budget, summarize what you drop, and save and recall long-term notes, in Python. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["agents/what-is-an-agent", "llm/embeddings-and-vector-search"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { MemoryLab } from "../../../components/islands/AgentWidgets.tsx";
+import { AGENTT, AGENTF } from "../../../data/agents";
+import { memorySteps } from "../../../data/animations/agents";
+export const t = AGENTT.memory;
+
+<Why>a model forgets everything between calls. An agent that can't remember the goal, what it already tried, or that a customer is allergic to nuts makes the same mistakes again and again. Memory is code you write: deciding what to keep, what to drop and what to bring back.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+**Short-term memory** is the conversation you send with every call. It grows each turn ({AGENTF.chatTokens} tokens for a {AGENTF.chatMessages}-message chat) and must be **trimmed** or **summarized** to fit a budget. **Long-term memory** is notes saved outside the conversation (a file, a database) and **recalled** when they're relevant to the current question.
+
+<StepAnimation client:idle steps={memorySteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Keep the goal", "The first message (what the user wants) stays, whatever else is dropped."],
+  ["Trim to a budget", "Keep the newest messages that fit; summarize the facts in the ones you drop."],
+  ["Save what lasts", "Preferences, facts and decisions worth keeping go to long-term storage."],
+  ["Recall before answering", "Search the saved notes for the current question and add the matches to the system prompt."],
+]} />
+
+**Try it.** Shrink the token budget and see what's dropped, then recall notes for different questions.
+
+<MemoryLab client:visible />
+
+<Deeper summary="Go deeper: what's worth remembering">
+
+Remember facts that change future answers (allergies, preferences, decisions, what failed last time), not every sentence. Let users see and delete what's stored about them, and follow privacy rules: personal data needs a reason and an expiry date. Agents can also manage memory themselves through tools (save_note, search_notes), and some APIs offer this built in. For recall, embeddings beat word matching, and adding dates lets the agent prefer recent notes when facts change.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Ask what Priya does, then save a new note about Leo." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: saving and recalling notes" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Sending the whole history forever.">
+Cost and delay grow with every turn until the context window overflows. Trim to a budget, and summarize.
+</Mistake>
+
+<Mistake title="2. Dropping the goal.">
+Trimming from the start throws away what the user asked for. Always keep the first message (or a summary of the task).
+</Mistake>
+
+<Mistake title="3. Remembering everything, forever.">
+Saving every message makes recall noisy and stores personal data you don't need. Save facts worth keeping, with a way to delete them.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Retail" role="AI engineer" title="A shopping assistant that remembers sizes and allergies" code={"system += recall(question, user_id=user.id)"} />
+  <UseCase industry="Software" role="Developer" title="Coding agents that keep project notes between sessions" code={"open(\"NOTES.md\", \"a\").write(lesson_learned)"} />
+  <UseCase industry="Support" role="Product engineer" title="Long chats summarized so the agent stays fast" code={"messages = trim(messages, budget=8000)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Where does a model's short-term memory live?" options={[
+  { text: "In the conversation you send with each call", correct: true, why: "The model itself keeps nothing between calls." },
+  { text: "Inside the model's weights", why: "Weights don't change while you use it." },
+]} />
+
+<Quiz q="2. The chat no longer fits the budget. Which message must you keep?" options={[
+  { text: "The first one, with the goal", correct: true, why: "Plus the newest ones; summarize the middle." },
+  { text: "The longest one", why: "Length doesn't make a message important." },
+]} />
+
+<Quiz q="3. Why do memory stores use embeddings instead of word matching?" options={[
+  { text: "They match meaning: \"allergies\" finds \"allergic\"", correct: true, why: "Word matching misses different words for the same thing." },
+  { text: "They store less data", why: "They store more (a vector per note)." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "SQLite", lang: "python", code: "import sqlite3\ndb = sqlite3.connect(\"memory.db\")\ndb.execute(\"CREATE TABLE IF NOT EXISTS notes (user TEXT, note TEXT, saved TEXT)\")\ndb.execute(\"INSERT INTO notes VALUES (?, ?, date('now'))\", (\"sam\", \"Allergic to nuts\"))\ndb.commit()", note: "A small database is plenty for per-user notes." },
+  { label: "pgvector", lang: "sql", code: "SELECT note FROM notes\nWHERE user_id = :user\nORDER BY embedding <=> :question_embedding\nLIMIT 3;", note: "Recall by meaning, with notes stored next to your other data." },
+  { label: "Memory as tools", lang: "python", code: "TOOLS += [\n    {\"name\": \"save_note\", \"description\": \"Save a fact about the user worth remembering next time.\",\n     \"input_schema\": {\"type\": \"object\", \"properties\": {\"note\": {\"type\": \"string\"}}, \"required\": [\"note\"]}},\n]", note: "Let the agent decide what to remember, through a tool you control." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How do LLM agents remember things?" say="Short-term: the conversation; long-term: saved notes recalled into the prompt." check="Knows the model is stateless.">
+    The model is stateless. Short-term memory is the message history sent each call, trimmed or summarized to fit. Long-term memory is stored outside (files, databases, vector stores) and the relevant parts are retrieved and added to the prompt when needed.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your support chats get slow and expensive after 30 turns. What do you do?" say="Trim to a budget, keep the goal, summarize the rest, cache the stable prefix." check="Controls context growth.">
+    Set a token budget; keep the system prompt, the first message and the latest turns; replace older turns with a running summary of key facts (order IDs, decisions). Prompt caching helps with the parts that don't change.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="A user says &quot;forget my address&quot;. What has to happen?" say="Delete it from every store, including summaries and logs." check="Thinks about privacy end to end.">
+    Remove it from long-term memory, from any stored summaries and conversation logs, and from vector indexes, then confirm. Design memory so each note is tied to a user and can be found and deleted, and avoid storing personal data you don't need.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="agent memory" items={["What's the difference between short-term and long-term memory?", "How do you summarize a conversation?", "When should an agent save a memory?", "How do you keep memory private?"]} />
+
+</Section>
+
+<Summary title="Memory in four lines">
+
+- Short-term memory is the conversation; long-term memory is saved notes.
+- Trim to a budget, keep the goal, summarize what you drop.
+- Recall relevant notes into the system prompt; embeddings beat word matching.
+- Save only what's worth keeping, and make it deletable.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["short-term memory", "The conversation sent with each model call."],
+  ["long-term memory", "Notes stored outside the conversation and recalled later."],
+  ["token budget", "The most tokens you allow the conversation to use."],
+  ["trimming", "Dropping older messages to fit the budget."],
+  ["recall", "Finding the saved notes relevant to the current question."],
+]} />

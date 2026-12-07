@@ -1,0 +1,156 @@
+---
+title: "What is an AI agent?"
+description: "Learn what makes an AI agent: a model that picks tools in a loop until the job is done. Build the agent loop in Python, compare it with a workflow, set a step limit and count the cost. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["llm/calling-an-llm-api", "python/loops"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { AgentLoopLab } from "../../../components/islands/AgentWidgets.tsx";
+import { AGENTT, AGENTF } from "../../../data/agents";
+import { agentSteps } from "../../../data/animations/agents";
+export const t = AGENTT.agent;
+
+<Why>a chatbot can only talk. An agent can look things up, take actions and check the results, so it can finish a job like "refund this cold order" instead of explaining how. Agents are how LLMs go from answering questions to doing work, and the core idea fits on one screen of code.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+An **agent** is a model that works in a **loop**: it looks at the goal and what's happened so far, picks the next action (usually a **tool** call), your code runs it, and the result goes back to the model. It repeats until the model decides it's done. For Maya's cold-order request, that takes **{AGENTF.agentCalls} model calls**: look up the order, issue the refund, answer.
+
+<StepAnimation client:idle steps={agentSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Send the goal and the tools", "The conversation so far plus a description of each tool the model may use."],
+  ["The model decides", "It either answers (stop_reason \"end_turn\") or asks for one or more tools (\"tool_use\")."],
+  ["Your code acts", "Check each request, run the tool, and add the results to the conversation."],
+  ["Repeat, with a limit", "Loop back to the model until it answers, or until a step limit stops it."],
+]} />
+
+**Try it.** Pick a request and step through the loop. Watch who decides and who acts.
+
+<AgentLoopLab client:visible />
+
+<Deeper summary="Go deeper: chatbots, workflows and agents">
+
+These are points on a scale, not separate things. A **chatbot** makes one model call per message. A **workflow** chains model calls and tools along a path you wrote in code (classify, then look up, then reply). An **agent** lets the model choose the path. Workflows are cheaper, faster and easier to test, so use them whenever the steps are predictable. Use an agent when the steps depend on what it finds along the way: debugging code, research, or support requests that can go many ways.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+The model here is a small rule-based **stand-in** (in `/data/stand_in.py`), so the code runs offline with no API key. It answers in exactly the same shape as a real API call, so the loop around it is the real thing.
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.** It runs instantly: there are no packages to download.
+
+<PythonPlayground client:idle initial={t.main.code} hint="Change the task to ask about order A1044, which is still on the way." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: an agent loop" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+One request used {AGENTF.runIn} input tokens and {AGENTF.runOut} output tokens: about ${AGENTF.runCost}. At 10,000 requests a day, that's about ${AGENTF.dailyCost} a day, and it grows with every extra step.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Building an agent when a workflow would do.">
+If the steps are always the same, an agent adds cost, delay and unpredictability for nothing. Write the steps in code and use the model only where judgment is needed.
+</Mistake>
+
+<Mistake title="2. No step limit.">
+A confused agent can call tools forever, and every step costs money. Always cap the steps, and fail safely when the cap is hit.
+</Mistake>
+
+<Mistake title="3. Letting the model act directly.">
+The model only asks for actions. Your code runs them, so your code is where checks, limits and logging belong.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Support" role="AI engineer" title="Resolving refund and delivery requests end to end" code={"result = run_agent(ticket, tools=support_tools)"} />
+  <UseCase industry="Software" role="Developer" title="Coding agents that read files, run tests and fix failures" code={"tools = [read_file, edit_file, run_tests]"} />
+  <UseCase industry="Finance" role="Analyst" title="Research agents that gather figures from several sources" code={"run_agent(\"Compare Q3 revenue for our top 5 competitors\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What makes a system an agent rather than a workflow?" options={[
+  { text: "The model chooses the next step, in a loop", correct: true, why: "In a workflow, your code fixes the steps." },
+  { text: "It uses a very large model", why: "Size has nothing to do with it: a small model can drive an agent." },
+]} />
+
+<Quiz q="2. The model's reply has stop_reason &quot;tool_use&quot;. What happens next?" options={[
+  { text: "Your code runs the requested tools and sends the results back", correct: true, why: "Then the loop calls the model again." },
+  { text: "The model runs the tools itself", why: "The model only asks; your code acts." },
+]} />
+
+<Quiz q="3. Why does each step cost more than the last?" options={[
+  { text: "Every call resends the whole, growing conversation", correct: true, why: "Tool results pile up in the conversation." },
+  { text: "Later steps use a bigger model", why: "Same model; more input tokens." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Anthropic tool runner", lang: "python", code: "from anthropic import Anthropic, beta_tool\n\n@beta_tool\ndef get_order(order_id: str) -> str:\n    \"\"\"Look up a delivery order by its ID, like A1042.\"\"\"\n    return json.dumps(ORDERS[order_id])\n\nrunner = Anthropic().beta.messages.tool_runner(\n    model=\"claude-opus-5-5\", max_tokens=4000, tools=[get_order],\n    messages=[{\"role\": \"user\", \"content\": task}],\n)\nfor message in runner:\n    print(message)", note: "The SDK runs the loop for you: it calls your functions and sends the results back. Read-only here: needs an API key." },
+  { label: "Claude Agent SDK", lang: "python", code: "from claude_agent_sdk import query, ClaudeAgentOptions\n\nasync for message in query(\n    prompt=\"Find and fix the failing test\",\n    options=ClaudeAgentOptions(allowed_tools=[\"Read\", \"Edit\", \"Bash\"]),\n):\n    print(message)", note: "A ready-made agent with file, shell and web tools, the same engine as Claude Code. Read-only here." },
+  { label: "Plain loop (any API)", lang: "python", code: "while response.stop_reason == \"tool_use\":\n    results = [run(call) for call in tool_calls(response)]\n    messages += [assistant(response), user(results)]\n    response = call_model(messages, tools)", note: "Every agent framework is this loop underneath, plus helpers." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is an AI agent?" say="A model that chooses actions in a loop, using tools, until the goal is met." check="Mentions the loop and tools.">
+    An agent gives a model a goal and a set of tools, then loops: the model picks a tool call, the application runs it and returns the result, and the model decides the next step, until it can answer. The model decides the path; the code executes and controls it.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your team wants an agent for password resets. Would you build one?" say="Probably not: the steps are fixed, so a workflow is cheaper and safer." check="Chooses the simplest thing that works.">
+    Password reset is the same few steps every time (verify identity, send a link), so a coded workflow is cheaper, faster, easier to test and safer. I'd use a model only to understand the request and route it, and save agents for requests whose steps vary.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your agent sometimes gets stuck calling the same tool again and again. How do you handle it?" say="Step limit, detect repeats, better tool errors, then fix the cause from logs." check="Guards first, then diagnoses.">
+    First, a hard step limit with a safe fallback, and a check that stops repeated identical calls. Then read the logs: usually a tool returns an unclear error or an empty result, so the model retries. Make errors specific ("no order A1099, IDs look like A1042"), and add the case to the eval set.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="AI agents" items={["What's the difference between an agent and a workflow?", "What's the agent loop?", "When shouldn't you use an agent?", "Why do agents need step limits?"]} />
+
+</Section>
+
+<Summary title="Agents in four lines">
+
+- An agent is a model choosing tool calls in a loop until the job is done.
+- The model asks; your code checks, runs and returns the results.
+- Use a workflow when the steps are fixed; an agent when they depend on what it finds.
+- Always set a step limit and watch the cost: each step resends everything.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["agent", "A model that picks actions in a loop to reach a goal."],
+  ["tool", "A function the model can ask your code to run."],
+  ["agent loop", "Call the model, run the tools it asks for, send the results back, repeat."],
+  ["workflow", "Steps fixed in code, with model calls inside them."],
+  ["stop_reason", "Why the model stopped: end_turn (answered) or tool_use (wants a tool)."],
+]} />

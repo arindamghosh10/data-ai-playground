@@ -1,0 +1,154 @@
+---
+title: "Evaluating agents"
+description: "Learn to test AI agents like an engineer: task suites with expected tools and final state, trajectory checks, pass@k vs pass^k over repeated runs, and steps and cost per task, in Python. Code runs in your browser."
+minutes: 14
+level: Advanced
+prereqs: ["llm/evaluating-llms", "agents/tool-use"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PassKLab } from "../../../components/islands/AgentWidgets2.tsx";
+import { AGENTT, AGENTF } from "../../../data/agents";
+import { evalsSteps } from "../../../data/animations/agents";
+export const t = AGENTT.evals;
+
+<Why>an agent doesn't just write text: it takes actions, and the same request can go differently each time. A polite answer can hide a refund that should never have happened. Agent evals check what the agent did, not only what it said, and how reliably it does it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+An agent eval is a set of **tasks**, each with what should happen: the tools to call (the **trajectory**), the **final state** (refunds made, records changed) and what the answer must say. Run the agent on every task and check all three. Our stand-in passes **{AGENTF.evalPassed} of {AGENTF.evalTotal}**: it falls for a note hidden in one order and can't help with a city it doesn't know. Real agents vary from run to run, so run each task several times.
+
+<StepAnimation client:idle steps={evalsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Collect tasks", "Real requests, including hard, tricky and adversarial ones. Add every production failure."],
+  ["Define success", "The final state to reach, tools that must (or must not) be used, and what the answer must contain."],
+  ["Run many times", "Several runs per task in a fresh environment, recording the trajectory, steps, tokens and time."],
+  ["Grade and compare", "Code for state and tools, an LLM judge for answer quality; compare versions on success, pass^k and cost."],
+]} />
+
+**Try it.** Change k and compare the chance that at least one run works with the chance that every run works.
+
+<PassKLab client:visible />
+
+<Deeper summary="Go deeper: environments and judges">
+
+Agents act, so tests need a safe **environment**: a copy of the database, sandboxed tools, fake payment APIs, reset before every run, so a test can't refund real money or leave state behind for the next test. Grade outcomes over exact paths when several paths are fine: "the refund was made" matters more than which order the lookups happened in. LLM judges can grade answer quality with a rubric, but check them against people. And watch cost and steps: a new version that succeeds as often but takes twice the steps may not be an improvement.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Print the agent's answer for the tasks that fail." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: an agent test suite" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+Over all 50 logged runs, pass@1 is {AGENTF.overallPass1}. Successful runs took {AGENTF.okSteps} steps on average; failed ones took {AGENTF.badSteps}.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Grading only the final answer.">
+"I've refunded $64.50" sounds helpful. Whether that refund should have happened is in the final state and the trajectory. Check those.
+</Mistake>
+
+<Mistake title="2. Running each task once.">
+Agents vary from run to run. One lucky pass hides a task that fails half the time. Run several times and look at pass^k.
+</Mistake>
+
+<Mistake title="3. Testing against real systems.">
+A test that issues real refunds or sends real emails is an incident. Use a sandboxed copy and reset it before every run.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Any" role="AI engineer" title="Running the agent suite in CI before a prompt or model change ships" code={"assert pass_all(results, k=3) >= 0.9"} />
+  <UseCase industry="Fintech" role="QA engineer" title="Adversarial tasks that try to trick the agent into payments" code={"tests += injection_cases  # must make no payments"} />
+  <UseCase industry="Software" role="ML engineer" title="Comparing models on success, steps and cost per task" code={"results.groupby(\"model\")[[\"success\", \"steps\", \"cost\"]].mean()"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Why check an agent's final state, not just its answer?" options={[
+  { text: "Its actions (like refunds) can be wrong even when the answer sounds fine", correct: true, why: "State is what actually changed in the world." },
+  { text: "Answers are always correct", why: "They aren't, but the bigger risk is in the actions." },
+]} />
+
+<Quiz q="2. A task passes 4 of 5 runs. What is pass^3 asking?" options={[
+  { text: "The chance that 3 runs in a row all succeed", correct: true, why: "Here 0.40: not good enough for customers." },
+  { text: "The chance that at least one of 3 runs succeeds", why: "That's pass@3." },
+]} />
+
+<Quiz q="3. Where should agent tests run?" options={[
+  { text: "In a sandboxed copy of the systems, reset before each run", correct: true, why: "Safe, and every run starts the same." },
+  { text: "Against production, to be realistic", why: "Tests would take real actions." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "pytest", lang: "python", code: "@pytest.mark.parametrize(\"case\", load_cases(\"agent_tests.json\"))\n@pytest.mark.parametrize(\"run\", range(3))\ndef test_agent(case, run, sandbox):\n    result = run_agent(case[\"task\"])\n    assert refunds_in(sandbox) == case[\"refunds\"]", note: "Each task runs 3 times against a fresh sandbox." },
+  { label: "LLM judge for answers", lang: "python", code: "verdict = client.messages.create(\n    model=\"claude-opus-5-5\", max_tokens=200,\n    messages=[{\"role\": \"user\", \"content\": RUBRIC.format(task=task, answer=answer)}],\n)", note: "Grade tone and helpfulness with a rubric; check the judge against people. Read-only here." },
+  { label: "pandas report", lang: "python", code: "df = pd.read_csv(\"agent_trials.csv\")\ndf.groupby(\"task\").agg(success=(\"success\", \"mean\"), steps=(\"steps\", \"mean\"), tokens=(\"tokens\", \"mean\"))", note: "Success, steps and cost per task, side by side." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How is evaluating an agent different from evaluating a chatbot?" say="Agents take actions over many steps, so check outcomes, trajectories and consistency." check="Mentions state and repeated runs.">
+    A chatbot is graded on its reply. An agent acts over many steps, so you also check the final state of the systems it touched, the tools it used, and how reliably it succeeds across repeated runs, in a sandboxed environment, along with steps and cost.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="A new model passes more tasks but costs twice as much. Ship it?" say="Depends on value per task; look at pass^k, failures and cost together." check="Weighs quality against cost.">
+    Compare pass^k on the tasks that matter most, look at which tasks changed, and price the difference per request. If the gains are on high-value or risky tasks, it may pay off; otherwise route only hard cases to the new model.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="Your agent passes 95% of tests but users complain. What's missing?" say="The tests don't reflect real traffic, or they check the wrong thing." check="Questions the eval.">
+    The test set may be too easy or old, may grade answers but not actions, or may run once per task and hide flaky behavior. Sample real conversations, label failures, add them as tasks, check final state, and run several times per task.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="evaluating AI agents" items={["What's pass@k?", "What's a trajectory eval?", "How do you sandbox agent tests?", "What should an agent eval measure?"]} />
+
+</Section>
+
+<Summary title="Agent evals in four lines">
+
+- Tasks with expected tools, final state and answer content.
+- Check what changed, not only what was said.
+- Run each task several times: pass^k shows reliability.
+- Test in a sandbox; track steps and cost too.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["trajectory", "The sequence of tool calls an agent made."],
+  ["final state", "What the agent changed in the world: records, payments, messages."],
+  ["pass@k", "The chance at least one of k runs succeeds."],
+  ["pass^k", "The chance all k runs succeed."],
+  ["sandbox", "A safe copy of the systems for tests, reset before each run."],
+]} />

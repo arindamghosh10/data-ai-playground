@@ -1,0 +1,154 @@
+---
+title: "MCP: the Model Context Protocol"
+description: "Learn the Model Context Protocol (MCP) by building one: a server that offers tools and resources over JSON-RPC, a client that discovers and calls them, and an agent that uses them, in Python. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["agents/tool-use", "python/reading-csv-and-json"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { MCPLab } from "../../../components/islands/AgentWidgets.tsx";
+import { AGENTT, AGENTF } from "../../../data/agents";
+import { mcpSteps } from "../../../data/animations/agents";
+export const t = AGENTT.mcp;
+
+<Why>every company wants its AI apps to reach its data and tools: tickets, docs, databases, calendars. MCP is the open standard for that connection. Write a server once and it works in Claude, IDEs and any other app that speaks MCP; learn the protocol once and you can connect to thousands of existing servers.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+The **Model Context Protocol (MCP)** is a standard way for an AI app (the **client**) to discover and use what a **server** offers: **tools** (actions), **resources** (data) and **prompts** (templates). The messages are plain **JSON-RPC**: the client asks `tools/list` to learn the tools, then `tools/call` to run one. Below, the café's three tools from the last lesson become an MCP server in about 30 lines of Python.
+
+<StepAnimation client:idle steps={mcpSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Connect", "The app starts the server as a local program (talking over its input and output) or reaches it over HTTP."],
+  ["Handshake", "initialize: both sides agree on the protocol version and say what they support."],
+  ["Discover", "tools/list and resources/list return names, descriptions and input schemas."],
+  ["Use", "When the model asks for a tool, the client sends tools/call and hands the result back to the model."],
+]} />
+
+**Try it.** Send requests to the café's MCP server and read the raw JSON that travels each way.
+
+<MCPLab client:visible />
+
+<Deeper summary="Go deeper: transports, security and who does what">
+
+Local servers usually run over **stdio**: the app starts the server program and they exchange one JSON message per line. Remote servers use **Streamable HTTP**, with OAuth for sign-in. The **host** (say, a desktop app) runs one client per server and decides which tools the model sees. Treat servers like any dependency: install only ones you trust, give them the least access they need (read-only database users, scoped tokens), and remember that tool results can carry prompt injections like any other text.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+Both sides run in one program here, so you can see every message. Real servers and clients do exactly this over a pipe or HTTP.
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Ask resources/list, then resources/read for cafe://menu." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: an MCP server and client" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Installing servers you haven't checked.">
+An MCP server runs code on your machine or holds your tokens. Use official or well-reviewed servers, and read what each tool can do.
+</Mistake>
+
+<Mistake title="2. Giving a server more access than it needs.">
+A reporting server needs a read-only database user, not the admin password. Scope every credential.
+</Mistake>
+
+<Mistake title="3. Connecting every server at once.">
+Each server's tools are described to the model on every call: the café's three alone take about {AGENTF.toolsTokens} tokens. Fifty tools cost a lot and confuse the model. Enable what the task needs.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Software" role="Developer" title="Giving a coding assistant access to the issue tracker and docs" code={"claude mcp add tracker -- npx tracker-mcp"} />
+  <UseCase industry="Data" role="Data engineer" title="A warehouse server so analysts can ask questions in chat" code={"@mcp.tool()\ndef run_query(sql: str) -> str: ..."} />
+  <UseCase industry="Any" role="Platform engineer" title="One internal server for HR, IT and policy lookups, used by every AI app" code={"mcp = FastMCP(\"company-internal\")"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does tools/list return?" options={[
+  { text: "Each tool's name, description and input schema", correct: true, why: "The client learns the tools at run time." },
+  { text: "The result of running every tool", why: "That's tools/call, one tool at a time." },
+]} />
+
+<Quiz q="2. What problem does MCP solve?" options={[
+  { text: "Every app needing a custom connector for every service", correct: true, why: "One standard: build a server once, use it everywhere." },
+  { text: "Models being too slow", why: "MCP is about connecting, not speed." },
+]} />
+
+<Quiz q="3. A tool ran but couldn't find the order. How does the server report it?" options={[
+  { text: "As a result with isError true and a message", correct: true, why: "The model can read it and react." },
+  { text: "As a JSON-RPC protocol error", why: "Those are for protocol problems, like an unknown method." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Python SDK (FastMCP)", lang: "python", code: "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"cafe\")\n\n@mcp.tool()\ndef check_stock(city: str, item: str) -> dict:\n    \"\"\"How many of an item the cafes in a city have in stock.\"\"\"\n    return {\"in_stock\": STOCK[city][item]}\n\nif __name__ == \"__main__\":\n    mcp.run()", note: "The official Python SDK builds the schemas and handles the protocol. Read-only here: it needs a separate process." },
+  { label: "Add it to Claude Code", lang: "bash", code: "claude mcp add cafe -- python server.py", note: "Registers the server; its tools then appear in your sessions." },
+  { label: "Desktop app config", lang: "json", code: "{\n  \"mcpServers\": {\n    \"cafe\": { \"command\": \"python\", \"args\": [\"server.py\"] }\n  }\n}", note: "Most MCP apps use a config file like this to start local servers." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="What is MCP?" say="An open protocol for AI apps to discover and use tools and data from servers." check="Knows client, server, tools/resources.">
+    The Model Context Protocol standardizes how AI applications connect to external capabilities. A server exposes tools, resources and prompts; a client inside the app discovers them (tools/list) and uses them (tools/call) over JSON-RPC, so one server works with any MCP-compatible app.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="You need to give an assistant access to your Postgres database. How?" say="An MCP server with a read-only user and narrow tools." check="Least privilege.">
+    Run or write an MCP server that connects with a read-only database user, offers a few specific tools (list tables, describe a table, run a SELECT with a row limit and timeout), logs every query, and never exposes credentials to the model.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="What's the difference between an MCP tool and a tool defined in your API request?" say="Same thing to the model; MCP is about where it comes from and who runs it." check="Separates the model's view from the plumbing.">
+    To the model they're identical: a name, description and schema. The difference is in the app: request tools are defined and run by your own code, while MCP tools are discovered from a server at run time and executed by that server, so they're reusable across apps and maintained separately.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="the Model Context Protocol" items={["What's an MCP server?", "What are MCP resources?", "How does MCP use JSON-RPC?", "Is MCP secure?"]} />
+
+</Section>
+
+<Summary title="MCP in four lines">
+
+- A standard connection between AI apps (clients) and tools and data (servers).
+- JSON-RPC messages: initialize, tools/list, tools/call, resources/read.
+- Tools act, resources share data, prompts are templates.
+- Trust and scope servers like any code with access to your systems.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["MCP", "Model Context Protocol: a standard for connecting AI apps to tools and data."],
+  ["MCP server", "A program that offers tools, resources and prompts."],
+  ["MCP client", "The part of an AI app that connects to a server."],
+  ["JSON-RPC", "A simple format for requests and responses in JSON, each with a method and an id."],
+  ["resource", "Data a server shares, like a file or a menu, identified by a URI."],
+]} />

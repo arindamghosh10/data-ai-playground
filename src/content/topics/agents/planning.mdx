@@ -1,0 +1,154 @@
+---
+title: "Planning: breaking big tasks into steps"
+description: "Learn how agents plan: get a plan as JSON, check it with code, order the steps with their dependencies, run independent steps in parallel, and replan when a step fails, in Python. Code runs in your browser."
+minutes: 13
+level: Intermediate
+prereqs: ["agents/what-is-an-agent", "llm/structured-outputs"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { PlanLab } from "../../../components/islands/AgentWidgets2.tsx";
+import { AGENTT, AGENTF } from "../../../data/agents";
+import { planningSteps } from "../../../data/animations/agents";
+export const t = AGENTT.planning;
+
+<Why>"Write the weekly report" isn't one tool call. Agents that dive in step by step on long tasks lose track, repeat work and forget pieces. A plan written down first, checked by code and updated as work happens keeps them on course, and shows you what they're about to do before they do it.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+Ask the model for a **plan**: a list of steps as JSON, each saying which steps must finish first (its **dependencies**). Code checks the plan, then runs the steps in an order that respects those dependencies. Steps that don't depend on each other run together in **waves**: Maya's weekly report has {AGENTF.steps} steps in {AGENTF.waves} waves. If a step fails, **replan** around it.
+
+<StepAnimation client:idle steps={planningSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Ask for a plan", "Have the model return steps as JSON (structured outputs): id, what to do, and which steps come first."],
+  ["Check it", "Allowed steps only, real dependencies, no loops. Show it to a person if the stakes are high."],
+  ["Run it in order", "Run each wave of ready steps, possibly at the same time; tick them off a to-do list."],
+  ["Adapt", "When a step fails or finds something new, update the plan instead of starting over."],
+]} />
+
+**Try it.** Make steps fail and see which others get stuck, and how waves save time.
+
+<PlanLab client:visible />
+
+<Deeper summary="Go deeper: plan first, or one step at a time?">
+
+**Plan-then-execute** writes the whole plan first: easy to check, show and run in parallel, but it can't react to surprises until you replan. **ReAct-style** agents (reason, act, observe) decide one step at a time from what they just saw: flexible, but harder to predict. Strong agents mix both: a written plan kept as a to-do list, updated after each step. Reasoning models with extended thinking also plan internally before acting, which often removes the need for a separate planning call on medium-sized tasks.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Make report wait for stock too, and check the waves don't change." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: ordering a plan into waves" />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+One step at a time, the report takes {AGENTF.oneByOne} seconds; running each wave in parallel takes {AGENTF.parallel}.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Running a plan without checking it.">
+A plan is model output. It can include steps you don't allow, depend on steps that don't exist, or loop. Check it with code first.
+</Mistake>
+
+<Mistake title="2. Planning everything up front, then never looking back.">
+Things change as steps run. Keep the plan as a to-do list and update it after each step.
+</Mistake>
+
+<Mistake title="3. Starting over when one step fails.">
+Most of the work is usually fine. Find what depended on the failed step and replace just that part.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="Software" role="Developer" title="Coding agents that list the files to change before editing" code={"todo = [\"read tests\", \"fix parser\", \"run tests\"]"} />
+  <UseCase industry="Data" role="Analyst" title="Research agents that plan which sources to query in parallel" code={"for wave in waves(plan): run_parallel(wave)"} />
+  <UseCase industry="Operations" role="Ops engineer" title="Showing a plan to a person for approval before changes run" code={"if approve(plan): execute(plan)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. Which steps can run at the same time?" options={[
+  { text: "Steps that don't depend on each other", correct: true, why: "They're in the same wave." },
+  { text: "Steps with the same length", why: "Timing doesn't matter; dependencies do." },
+]} />
+
+<Quiz q="2. The weather step fails. What's the best response?" options={[
+  { text: "Find what depended on it and use a fallback for that step", correct: true, why: "Everything else can carry on." },
+  { text: "Throw away the plan and start again", why: "That wastes the steps that already worked." },
+]} />
+
+<Quiz q="3. Why ask for the plan as JSON?" options={[
+  { text: "So code can check it and run it", correct: true, why: "Free text can't be validated or ordered reliably." },
+  { text: "JSON makes the model smarter", why: "It makes the output usable, not the model smarter." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "Plan with structured outputs", lang: "python", code: "class Step(BaseModel):\n    id: str\n    do: str\n    after: list[str]\n\nclass Plan(BaseModel):\n    steps: list[Step]\n\nplan = client.messages.parse(model=\"claude-opus-5-5\", max_tokens=2000,\n    messages=[{\"role\": \"user\", \"content\": task}], output_format=Plan).parsed_output", note: "Get the plan in a guaranteed shape. Read-only here: needs an API key." },
+  { label: "asyncio (run a wave)", lang: "python", code: "import asyncio\n\nasync def run_wave(step_ids):\n    return await asyncio.gather(*(run_step(s) for s in step_ids))", note: "Run the steps of one wave at the same time." },
+  { label: "Airflow / Dagster", lang: "python", code: "sales >> compare >> explain >> report\n[sales, stock] >> waste >> report", note: "Data pipelines use the same dependency graphs, written by people instead of models." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="Why do agents plan?" say="To break big tasks into checkable steps and keep track on long tasks." check="Mentions checking and tracking.">
+    A plan turns a vague goal into concrete steps with dependencies. It can be checked before anything runs, shown to people, run in parallel where steps are independent, and used as a to-do list so the agent doesn't lose track or repeat work.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="Your research agent takes 4 minutes. How could planning speed it up?" say="Find independent steps and run them in parallel." check="Uses the dependency graph.">
+    Have it plan first, then group steps by dependencies: independent searches and lookups can run at the same time, so total time is set by the longest chain of dependent steps rather than the sum of all steps. Also cache repeated lookups.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="When is planning up front a bad idea?" say="When each step depends on what the last one found." check="Knows plan-then-execute vs ReAct.">
+    When the task is exploratory, like debugging, each result changes what to do next, so a fixed plan goes stale immediately. There a step-by-step (ReAct) approach, or a short plan that's revised after every step, works better.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="agent planning" items={["What's plan-then-execute?", "What's ReAct?", "How do you run plan steps in parallel?", "How do agents replan?"]} />
+
+</Section>
+
+<Summary title="Planning in four lines">
+
+- Ask for the plan as JSON: steps and what each waits for.
+- Check it with code before running anything.
+- Run independent steps in waves; keep a to-do list.
+- When a step fails, replan that part, not everything.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["plan", "A list of steps toward a goal, with their dependencies."],
+  ["dependency", "A step that must finish before another can start."],
+  ["wave", "A group of steps that can run at the same time."],
+  ["replanning", "Changing the plan when a step fails or something new turns up."],
+  ["ReAct", "Deciding one step at a time: reason, act, observe."],
+]} />

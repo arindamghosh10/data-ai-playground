@@ -1,0 +1,158 @@
+---
+title: "Tool use: giving a model functions to call"
+description: "Learn tool use (function calling) step by step: describe tools with JSON Schema, check the model's calls, run them, and send results and errors back, in Python. Code runs in your browser."
+minutes: 14
+level: Intermediate
+prereqs: ["agents/what-is-an-agent", "llm/structured-outputs"]
+---
+import { Section, Why, Deeper, OrderSteps, Mistake, UseCases, UseCase, Quiz, ToolTabs, Interview, InterviewQ, Variants, Summary, KeyTerms, CodeOutputTabs } from "../../../components/lesson";
+import StepAnimation from "../../../components/animations/StepAnimation.tsx";
+import CodeExplain from "../../../components/islands/CodeExplain.tsx";
+import PythonPlayground from "../../../components/islands/PythonPlayground.tsx";
+import { ToolCallLab } from "../../../components/islands/AgentWidgets.tsx";
+import { AGENTT, AGENTF, TOOL_CALL } from "../../../data/agents";
+import { toolsSteps } from "../../../data/animations/agents";
+export const t = AGENTT.tools;
+
+<Why>tools are how a model reaches the real world: your database, your APIs, your business rules. The model can't run code; it can only ask. How well you describe tools, and how carefully you check and answer each request, decides whether an agent is useful or dangerous.</Why>
+
+<Section id="idea" n={1} title="The idea">
+
+A **tool** is an ordinary function plus a description the model reads: a name, what it does, and its inputs as a **JSON Schema**. The model replies with a **tool_use** block (which tool, which inputs). Your code checks the inputs, runs the function and answers with a **tool_result**, including errors, so the model can recover.
+
+<StepAnimation client:idle steps={toolsSteps} />
+
+</Section>
+
+<Section id="how" n={2} title="How it works">
+
+<OrderSteps steps={[
+  ["Describe", "Name, a description that says when to use it, and an input schema with types, allowed values and required fields."],
+  ["Receive a call", "A tool_use block with an id, the tool's name and its inputs."],
+  ["Check and run", "Validate the inputs against the schema, then run the function. Never trust inputs from a model."],
+  ["Answer every call", "A tool_result with the same id: the result as text, or an error message with is_error."],
+]} />
+
+**Try it.** Pick a tool, edit the inputs the model sent, and see the tool_result your code would send back.
+
+<ToolCallLab client:visible />
+
+<Deeper summary="Go deeper: writing tools models use well">
+
+Write descriptions for a new colleague: what the tool does, when to use it (and when not), what each input means, and what comes back. Keep tools few and distinct: two tools that overlap confuse the model. Prefer one tool that does a whole job ("get_order") over several tiny ones. Return only what the model needs (long results cost tokens), and make errors specific enough to act on. Many APIs also offer **strict** tool schemas, which guarantee the inputs match the schema.
+
+</Deeper>
+
+</Section>
+
+<Section id="code" n={3} title="The code">
+
+<CodeExplain client:idle lang="python" lines={t.main.code.split("\n").map((code, i) => ({ code, why: t.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+**Now try it yourself.**
+
+<PythonPlayground client:idle initial={t.main.code} hint="Add an order A1043 to ORDERS and look it up." goal={{ output: t.challenge.output, text: t.challenge.text }} label="Python editor: running tool calls" />
+
+With a real model and the official SDK, one round trip looks like this (read-only here, since it needs an API key):
+
+<CodeExplain client:idle lang="python" lines={TOOL_CALL.code.split("\n").map((code, i) => ({ code, why: TOOL_CALL.whys[i] || "An empty line, to make the code easier to read." }))} />
+
+</Section>
+
+<Section id="patterns" n={4} title="Patterns you'll use every day">
+
+<CodeOutputTabs tabs={t.patterns} />
+
+The café's three tool descriptions take about {AGENTF.toolsTokens} tokens, sent with every model call.
+
+</Section>
+
+<Section id="mistakes" n={5} title="Common mistakes">
+
+<Mistake title="1. Vague descriptions.">
+"Gets data" doesn't tell the model when to use a tool or what to pass. Say what it does, when to use it, and what each input looks like.
+</Mistake>
+
+<Mistake title="2. Trusting the inputs.">
+A model can send a wrong type, a made-up ID or a huge refund. Check every input in code before the function runs.
+</Mistake>
+
+<Mistake title="3. Crashing on errors.">
+If a tool raises and your loop crashes, the model never learns what went wrong. Send the error back as a tool_result with is_error, so it can try again or explain.
+</Mistake>
+
+</Section>
+
+<Section id="uses" n={6} title="Where it's used in real jobs">
+
+<UseCases>
+  <UseCase industry="E-commerce" role="Backend engineer" title="Order lookup, returns and stock checks for an assistant" code={"TOOLS = [get_order, check_stock, start_return]"} />
+  <UseCase industry="Data" role="Analytics engineer" title="Letting a model run read-only SQL on a warehouse" code={"run_sql(query)  # read-only user, row limit"} />
+  <UseCase industry="Travel" role="AI engineer" title="Searching flights and holding seats while a customer decides" code={"search_flights(origin=\"LHR\", dest=\"NRT\", date=d)"} />
+</UseCases>
+
+</Section>
+
+<Section id="practice" n={7} title="Practice">
+
+<Quiz q="1. What does the model send when it wants a tool?" options={[
+  { text: "A tool_use block with the tool's name, inputs and an id", correct: true, why: "Your code runs it and answers with that id." },
+  { text: "The tool's result", why: "It can't run anything: it only asks." },
+]} />
+
+<Quiz q="2. A tool call fails because the order doesn't exist. What should you send back?" options={[
+  { text: "A tool_result with a clear error message and is_error true", correct: true, why: "The model can then ask the customer or try again." },
+  { text: "Nothing: skip that call", why: "Every tool_use needs a matching tool_result." },
+]} />
+
+<Quiz q="3. Why limit how many tools an agent gets?" options={[
+  { text: "Every description costs tokens on every call, and similar tools confuse the model", correct: true, why: "Fewer, clearer tools work better." },
+  { text: "APIs only accept three tools", why: "They accept many; that's exactly the risk." },
+]} />
+
+</Section>
+
+<Section id="tools" n={8} title="Same idea, other tools">
+
+<ToolTabs tabs={[
+  { label: "@beta_tool (Anthropic SDK)", lang: "python", code: "from anthropic import beta_tool\n\n@beta_tool\ndef check_stock(city: str, item: str) -> str:\n    \"\"\"How many of an item the cafes in a city have in stock.\n\n    Args:\n        city: London, New York or Tokyo.\n        item: oat milk, matcha or croissant.\n    \"\"\"\n    return json.dumps({\"in_stock\": STOCK[city][item]})", note: "The schema is built from the function's type hints and docstring. Read-only here." },
+  { label: "Pydantic", lang: "python", code: "from pydantic import BaseModel\nfrom typing import Literal\n\nclass CheckStock(BaseModel):\n    city: Literal[\"London\", \"New York\", \"Tokyo\"]\n    item: Literal[\"oat milk\", \"matcha\", \"croissant\"]\n\nschema = CheckStock.model_json_schema()\nargs = CheckStock.model_validate(block.input)", note: "Generate the schema and validate inputs from one class." },
+  { label: "TypeScript (Zod)", lang: "typescript", code: "const CheckStock = z.object({\n  city: z.enum([\"London\", \"New York\", \"Tokyo\"]),\n  item: z.enum([\"oat milk\", \"matcha\", \"croissant\"]),\n});\nconst args = CheckStock.parse(block.input);", note: "The same check in TypeScript." },
+]} />
+
+</Section>
+
+<Section id="interview" n={9} title="Interview questions">
+
+<Interview>
+  <InterviewQ type="Explain it" level="Easy" q="How does tool use (function calling) work?" say="You describe tools; the model asks for one; your code runs it and returns the result." check="Knows the model doesn't execute.">
+    You send tool descriptions (name, description, JSON Schema for inputs) with the request. The model can reply with a tool_use block naming a tool and its inputs. Your application validates and runs it, then sends a tool_result with the same id, and the model continues with that information.
+  </InterviewQ>
+  <InterviewQ type="Real scenario" level="Medium" q="The model keeps calling search_orders when it should call get_order. What do you change?" say="Clarify the descriptions, or merge the tools." check="Fixes the tool design first.">
+    Make each description say when to use it and when not ("get_order: when you have an exact ID; search_orders: only without an ID"), make inputs distinct, or merge the two into one tool. Then add these cases to the eval set to confirm the fix.
+  </InterviewQ>
+  <InterviewQ type="Tricky" level="Hard" q="A tool returns 5,000 rows. What goes wrong and what do you do?" say="Tokens, cost and focus: return a summary or a page." check="Thinks about context size.">
+    The result fills the context window, costs money on every later call and buries what matters. Return only the fields needed, paginate or summarize in code (counts, top 10), and let the model ask for more if it needs it.
+  </InterviewQ>
+</Interview>
+
+<Variants topic="tool use" items={["What's function calling?", "What's a JSON Schema?", "How do you handle tool errors?", "How many tools should an agent have?"]} />
+
+</Section>
+
+<Summary title="Tool use in four lines">
+
+- A tool is a function plus a description and an input schema.
+- The model sends tool_use; your code checks the inputs and runs the function.
+- Answer every call with a tool_result, errors included, matched by id.
+- Few, clear tools; short results; specific errors.
+
+</Summary>
+
+<KeyTerms terms={[
+  ["tool use", "A model asking your code to run a function (also called function calling)."],
+  ["JSON Schema", "A standard way to describe the shape of JSON data: fields, types, allowed values."],
+  ["tool_use", "The model's request: tool name, inputs and an id."],
+  ["tool_result", "Your answer: the output or an error, with the same id."],
+  ["is_error", "Marks a tool_result as a failure the model should react to."],
+]} />
