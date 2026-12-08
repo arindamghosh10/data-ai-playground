@@ -41,6 +41,20 @@
 4. Self-host the fonts (faster on slow networks, no third-party requests).
 5. Sitemap and per-topic social images.
 
+## Planned: voice teacher (in scope, details to discuss)
+A teacher the learner talks to and learns from by voice.
+- Speech-to-text from a free, open-source alternative to Wispr Flow on GitHub (which one: to be chosen together).
+- A teacher persona that listens, explains, asks questions and adapts to the learner. (The "no avatar" decision stands unless changed.)
+- Must follow the site rules: works on a phone and with a keyboard (typing is always an option), loads only when the learner turns it on, open license recorded in CREDITS, no tracking.
+
+Questions to settle before building:
+1. Which GitHub project for speech-to-text, and does it run in the browser or on a server?
+2. What powers the teacher's answers (an LLM API needs a small server for the key; the site is static today)?
+3. Does the teacher speak back (text-to-speech), and with which voice tool?
+4. Where does it live: a "talk to the teacher" button on every lesson, a separate page, or both?
+5. Privacy: is audio processed on the device or sent to a server, and is anything stored?
+6. Cost: free for learners, or part of what's charged for later?
+
 ## Decisions still open
 - Name and domain.
 - What to charge for later (not before there's an audience).
